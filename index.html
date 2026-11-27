@@ -3,56 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Game Forge Player</title>
-<meta name="theme-color" content="#2140c9">
+<title>Game Forge</title>
+<meta name="theme-color" content="#1d3fe0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Game Forge">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#1d3fe0;--card:#fff;--ink:#14185a;--sun:#FFD426;--tom:#ff5a36;--mut:#5a4fc8;--line:#e2e5f7;--r:24px;--sh:0 10px 28px rgba(8,20,120,.30),0 2px 6px rgba(8,20,120,.16);--bsh:0 6px 16px rgba(8,20,120,.28);--spring:cubic-bezier(.34,1.56,.64,1)}
+/* VOICE: a toy workshop for 8-11 year olds; loud, friendly, chunky, but calm type for reading.
+   IDEA: building blocks dropping onto a blueprint grid; ideas snap into place.
+   PICTURE: the isometric block board in the big "Make your own game" card, blocks dropping in a loop.
+   COLOUR and TYPE: royal blue field with dot grid, sky-blue hero, white cards with soft blue shadows, #FFD426 only for primary actions; Lilita One for logo and big headers, Nunito for everything else.
+   LAYOUT: iPad = big hero left, sample + friends right; phone = hero, friends, sample in the thumb zone; shelf below. */
+:root{color-scheme:light;--bg:#1d3fe0;--card:#fff;--ink:#14185a;--sun:#FFD426;--cob:#1957f5;--tom:#ff5a36;--mut:#5a4fc8;--line:#e2e5f7;--sky:#a5dcfb;--r:24px;
+--sh:0 10px 28px rgba(8,20,120,.30),0 2px 6px rgba(8,20,120,.16);--sh-hi:0 20px 44px rgba(8,20,120,.42),0 4px 12px rgba(8,20,120,.22);--bsh:0 6px 16px rgba(8,20,120,.28);--spring:cubic-bezier(.34,1.56,.64,1)}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden}
-button,input{font:inherit;color:inherit}
-.btn{border:0;border-radius:var(--r);min-height:50px;padding:10px 20px;font:800 18px/1.1 Nunito,system-ui,sans-serif;background:var(--sun);color:var(--ink);box-shadow:var(--bsh);cursor:pointer;touch-action:manipulation;transition:transform .45s var(--spring)}
-.btn:active,.icon-btn:active{transform:scale(.95);transition-duration:.08s}
-.btn.alt{background:#fff;box-shadow:0 4px 14px rgba(8,20,120,.2),inset 0 0 0 2px #dde3ff}
-.icon-btn{width:48px;height:48px;border-radius:50%;border:0;background:rgba(10,16,60,.55);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none;pointer-events:auto;transition:transform .45s var(--spring)}
-.icon-btn svg{width:24px;height:24px}.mute .off{display:none}.mute[aria-pressed=true] .off{display:inline}.mute[aria-pressed=true] .on{display:none}
-.card .icon-btn{background:#eef0fb;color:var(--ink)}
-.btn:disabled{opacity:.5}
-#stage{position:fixed;inset:0;background:#000}
-#menu{position:fixed;inset:0;z-index:40;overflow:auto;background:var(--bg);padding:max(18px,env(safe-area-inset-top)) 16px 30px;display:grid;place-items:start center}
-#menu.off{display:none}
-.card{background:var(--card);border-radius:var(--r);padding:24px;width:min(560px,100%);box-shadow:var(--sh);display:grid;gap:14px;margin-top:10px}
-.logo{font:clamp(36px,8vw,52px)/1.05 "Lilita One",sans-serif;color:#fff;margin:0;text-align:center;text-shadow:0 4px 0 #0c1a7a}
-.logo span{color:var(--sun)}
-h2{font:32px/1.05 "Lilita One",sans-serif;margin:0}
-.mut,.status{font-weight:700!important}
-.mut{color:var(--mut);font-weight:800;margin:0}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.row .btn{flex:1 1 140px}
-.name{display:flex;gap:10px;align-items:center}
-.name input{flex:1;font-size:20px;padding:10px 12px;border:0;box-shadow:inset 0 0 0 2px var(--line);border-radius:16px;min-height:48px}
-.sw{display:flex;gap:8px;flex-wrap:wrap}
-.sw button{width:48px;height:48px;border-radius:50%;border:4px solid transparent;cursor:pointer}
-.sw button[aria-pressed=true]{border-color:var(--ink)}
-.code{font:800 30px Nunito,sans-serif;letter-spacing:.25em;text-transform:uppercase;text-align:center;border:0;background:#f1f3fd;box-shadow:inset 0 0 0 2px var(--line);border-radius:16px;padding:8px;width:100%;min-height:52px}
-.big{font:800 56px/1 Nunito,sans-serif;letter-spacing:.18em;text-align:center;color:var(--tom);margin:4px 0}
-.plist{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-weight:800}
-.plist li{display:flex;gap:8px;align-items:center}
-.dot{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px var(--line);flex:none}
-.status{font-weight:800;color:var(--tom);min-height:1.5em;margin:0}
-hr{border:0;border-top:3px dashed var(--line);margin:4px 0;width:100%}
-.bar{position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:8px;z-index:20;align-items:center;pointer-events:none}
-.bar .btn{pointer-events:auto;font-size:16px;min-height:48px;padding:8px 16px}
-.bar .ttl{color:#fff;font:800 19px Nunito,sans-serif;text-shadow:0 2px 0 #0008;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
-.note{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:rgba(10,16,60,.88);color:#fff;padding:12px 18px;border-radius:16px;font-weight:800;max-width:min(560px,90%);text-align:center;z-index:30;display:none}
-.note.on{display:block}
-.copybox{width:100%;font-size:13px;border:2px solid var(--line);border-radius:10px;padding:8px;height:70px;display:none}
-.copybox.on{display:block}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(rgba(255,255,255,.13) 1.4px,transparent 1.6px) 0 0/26px 26px,linear-gradient(180deg,#2349ee,#1a35c6);background-attachment:fixed;color:var(--ink);font:400 17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:"Lilita One",Nunito,system-ui,sans-serif;font-weight:400;letter-spacing:.01em}
+h3,h4,.lbl{font-family:Nunito,system-ui,sans-serif;font-weight:800}
+button,input,textarea,select{font:inherit;color:inherit}
+.btn,.pill,.ghost,.chip,.icon-btn,.who{transition:transform .45s var(--spring),box-shadow .25s ease}
+.btn{border:0;border-radius:var(--r);min-height:48px;padding:10px 20px;font:800 18px/1.1 Nunito,system-ui,sans-serif;background:var(--sun);color:var(--ink);box-shadow:var(--bsh);cursor:pointer;touch-action:manipulation}
+.btn.alt{background:#fff}
+.btn.red{background:var(--tom);color:#fff}
+.btn:active,.pill:active,.ghost:active,.chip:active,.icon-btn:active,.who:active{transform:scale(.95);transition-duration:.08s}
+.btn:disabled,.pill:disabled,.ghost:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--tom);outline-offset:3px}
+.pill{border:0;border-radius:var(--r);cursor:pointer;touch-action:manipulation;color:var(--ink);background:var(--sun);box-shadow:var(--bsh);min-height:60px;padding:12px 34px;font:800 clamp(20px,2.4vw,28px)/1.1 Nunito,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.pill.blue{background:var(--cob);color:#fff;font-size:18px;min-height:48px;padding:10px 22px}
+.pill .plus{font-size:1.25em;line-height:0;margin-top:-2px}
+.ghost{border:0;background:#fff;border-radius:var(--r);box-shadow:0 4px 14px rgba(8,20,120,.2),inset 0 0 0 2px #dde3ff;min-height:52px;padding:8px 16px;font:800 clamp(16px,1.8vw,20px)/1.1 Nunito,system-ui,sans-serif;cursor:pointer;color:var(--ink);flex:1 1 0}
+.icon-btn{width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.icon-btn svg{width:24px;height:24px}
+.mute .off{display:none}.mute[aria-pressed=true] .off{display:inline}.mute[aria-pressed=true] .on{display:none}
+.wrap{max-width:1180px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(3vw,14px) 40px}
+header{position:relative;display:flex;justify-content:center;padding:14px 0 18px}
+.logo{position:relative;display:flex;align-items:center;gap:.24em;font:clamp(40px,6vw,72px)/1 "Lilita One",sans-serif;padding:.3em .2em;letter-spacing:.045em}
+.logo .w1,.logo .w2{position:relative;z-index:1;-webkit-text-stroke:.055em #0d1366;paint-order:stroke fill;text-shadow:0 .07em 0 #0d1366}
+.logo .w1{color:#fff}.logo .w2{color:var(--sun)}
+.logo .gear{position:absolute;left:50%;top:50%;width:1.55em;height:1.55em;margin:-.8em 0 0 -.9em;z-index:0;overflow:visible}
+.gp{transform-box:fill-box;transform-origin:50% 50%}
+.logo:hover .gp{animation:spin 1.1s cubic-bezier(.45,0,.2,1)}
+body.forging .gp{animation:rock 1.2s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rock{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
+.logo .ray{width:.45em;height:.66em;flex:none;z-index:1}
+.tools{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:8px;align-items:center}
+.who{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.18);border:0;border-radius:999px;padding:6px 16px 6px 6px;color:#fff;min-height:48px;cursor:pointer;font-weight:800}
+.dot{width:36px;height:36px;border-radius:50%;border:3px solid #fff;flex:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:22px}
+.side{display:grid;gap:22px;grid-template-rows:1fr 1fr}
+.side .card{display:flex;flex-direction:column;justify-content:center}
+.card{background:var(--card);border-radius:var(--r);padding:clamp(18px,2.4vw,30px);box-shadow:var(--sh);transition:transform .35s var(--spring),box-shadow .3s ease}
+@media(hover:hover){.card:hover,.cart:hover{transform:translateY(-4px);box-shadow:var(--sh-hi)}}
+.card h2{margin:0;font-size:clamp(24px,3vw,36px);line-height:1.05}
+.hero{background:var(--sky);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px}
+.hero .iso{width:100%;max-width:560px;height:auto;max-height:44vh;overflow:visible}
+.drop{animation:drop 7s ease-in-out infinite both}
+.float{animation:bob 2.4s ease-in-out infinite alternate}
+@keyframes drop{0%{transform:translateY(-170px);opacity:0}5%{opacity:1}13%{transform:translateY(0)}17%{transform:translateY(-14px)}21%{transform:translateY(0)}84%{transform:translateY(0);opacity:1}93%,100%{transform:translateY(0);opacity:0}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+.hero h2{font-size:clamp(28px,3.8vw,46px)}
+.hero .start{display:contents}
+.hero[data-step=idea] .start,.hero[data-step=start] .idea{display:none}
+.hero .idea{width:100%;display:grid;gap:12px;text-align:left}
+textarea#idea{width:100%;min-height:120px;border:0;border-radius:18px;padding:14px 16px;font-size:20px;background:#fff;resize:vertical;box-shadow:inset 0 0 0 2px #cfe9fb}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:0;background:rgba(255,255,255,.7);box-shadow:0 2px 8px rgba(8,20,120,.12);border-radius:999px;padding:10px 16px;min-height:48px;font-size:15px;font-weight:700;cursor:pointer}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.status{font-weight:700;color:var(--mut)}
+.forging{display:none;align-items:center;gap:14px}
+.forging.on{display:flex}
+.hammer{width:46px;height:46px;flex:none;animation:bang .6s ease-in-out infinite alternate;transform-origin:80% 80%}
+@keyframes bang{from{transform:rotate(-25deg)}to{transform:rotate(10deg)}}
+.link{background:none;border:0;color:var(--ink);font-weight:800;text-decoration:underline;cursor:pointer;min-height:48px;padding:0 6px}
+.sample h2{margin-bottom:14px}
+.sample .in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:center}
+.thumb{width:100%;aspect-ratio:240/170;border-radius:18px;display:block}
+.sample h3{margin:0 0 12px;font-size:clamp(20px,2.2vw,26px);line-height:1.1}
+.friends-card .in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.friends{width:clamp(84px,11vw,120px);height:auto}
+.friends-card p{margin:4px 0 0;color:var(--mut);font-weight:700;font-size:clamp(16px,1.8vw,20px)}
+.friends-card .row{margin-top:18px;gap:10px}
+.shelfcard{margin-top:22px}
+.shelfcard h2{margin-bottom:12px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.cart{border:0;border-radius:18px;padding:0;overflow:hidden;text-align:left;cursor:pointer;background:#eef0fb;display:flex;flex-direction:column;min-height:150px;position:relative;transition:transform .35s var(--spring),box-shadow .3s ease}
+.cart .sky{height:84px;position:relative}
+.cart .sky i{position:absolute;bottom:0;height:22px;border-radius:4px 4px 0 0}
+.cart b{display:block;padding:8px 10px 0;font-weight:800;font-size:17px;line-height:1.15}
+.cart small{display:block;padding:2px 10px 10px;color:var(--mut);font-weight:700}
+.cart .x{position:absolute;top:2px;right:2px;width:48px;height:48px;border:0;background:radial-gradient(circle,rgba(0,0,0,.38) 0 17px,transparent 18px);color:#fff;font-size:18px;cursor:pointer}
+.empty{color:var(--mut);font-weight:700;margin:0}
+.code{width:100%;font:800 32px Nunito,sans-serif;letter-spacing:.25em;text-transform:uppercase;text-align:center;border:0;border-radius:16px;padding:8px;background:#f1f3fd;box-shadow:inset 0 0 0 2px var(--line)}
+.hint{color:var(--mut);font-size:15px;margin:8px 0 0}
+.picklist{display:grid;gap:8px;max-height:50vh;overflow:auto;margin:10px 0}
+.picklist button{display:flex;align-items:center;gap:10px;border:0;background:#f4f5fd;border-radius:16px;padding:10px 12px;min-height:52px;font-weight:700;text-align:left;cursor:pointer}
+.picklist i{width:26px;height:26px;border-radius:8px;flex:none}
+@media(max-width:1100px){header{flex-direction:column;align-items:center;gap:6px}.tools{position:static;transform:none}}
+@media(max-width:760px){
+  .grid{grid-template-columns:minmax(0,1fr);gap:14px}.side{display:contents}
+  .friends-card{order:1}.sample{order:2}
+  header{padding:4px 0 10px;flex-direction:column;align-items:center;gap:4px}
+  .logo{font-size:clamp(36px,11vw,52px);padding:.25em .1em}
+  .tools{position:static;transform:none}
+  .hero{padding:14px 16px 20px;gap:8px}
+  .hero .iso{max-height:23vh}
+  .hero h2{font-size:clamp(24px,7vw,32px)}
+  .pill{min-height:56px;font-size:20px;padding:10px 26px}
+  .sample h2{display:none}
+  .sample .in{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+  .sample .in>div:last-child::before{content:"Try a sample";display:block;font:22px/1.05 "Lilita One",sans-serif;margin-bottom:4px}
+  .sample h3{font-size:16px;margin-bottom:10px}
+  .pill.blue{font-size:16px;padding:8px 14px;min-height:48px}
+  .friends-card{padding:16px}
+  .friends-card .in{gap:12px}.friends{width:72px}
+  .friends-card .row{margin-top:12px;gap:8px}
+  .ghost{font-size:16px;min-height:48px;padding:6px 8px}
+}
+@media(prefers-reduced-motion:reduce){.drop,.float,.hammer,.gp{animation:none!important}.card,.btn,.pill,.ghost,.cart{transition:none}}
 
 .gf-root{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Nunito,system-ui,sans-serif}
 .gf-root canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -84,6 +156,36 @@ hr{border:0;border-top:3px dashed var(--line);margin:4px 0;width:100%}
 .gf-end button{border:0;border-radius:24px;min-height:52px;padding:10px 26px;font:800 20px Nunito,sans-serif;background:#FFD426;color:#14185a;box-shadow:0 6px 16px rgba(8,20,120,.3);cursor:pointer;transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
 .gf-end button:active{transform:scale(.95);transition-duration:.08s}
 
+
+#menu{position:fixed;inset:0;z-index:40;overflow:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(rgba(255,255,255,.13) 1.4px,transparent 1.6px) 0 0/26px 26px,linear-gradient(180deg,#2349ee,#1a35c6)}
+.bar[hidden]{display:none}
+#menu.off{display:none}
+html,body{overflow:hidden}
+#stage{position:fixed;inset:0;background:#000}
+.bar{position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:8px;z-index:20;align-items:center;pointer-events:none}
+.bar .btn,.bar .icon-btn{pointer-events:auto}
+.bar .btn{font-size:16px;min-height:48px;padding:8px 16px}
+.bar .icon-btn{background:rgba(10,16,60,.55)}
+.bar .ttl{color:#fff;font:800 19px Nunito,sans-serif;text-shadow:0 2px 0 #0008;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.note{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:rgba(10,16,60,.9);color:#fff;padding:12px 18px;border-radius:16px;font-weight:700;max-width:min(560px,90%);text-align:center;z-index:60;display:none}
+.note.on{display:block}
+dialog{border:0;border-radius:var(--r);padding:22px;background:#fff;color:var(--ink);width:min(420px,92vw);box-shadow:var(--sh-hi)}
+dialog::backdrop{background:rgba(5,10,50,.6)}
+dialog h2{margin:0 0 10px;font-size:28px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.swatches button{width:48px;height:48px;border-radius:50%;border:4px solid transparent;cursor:pointer}
+.swatches button[aria-pressed=true]{border-color:var(--ink)}
+dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box-shadow:inset 0 0 0 2px var(--line);border-radius:16px;min-height:48px}
+.big{font:800 56px/1 Nunito,sans-serif;letter-spacing:.18em;text-align:center;color:var(--tom);margin:6px 0 10px}
+.plist{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px;font-weight:700}
+.plist li{display:flex;gap:8px;align-items:center}
+.plist .dot{width:24px;height:24px;border-width:2px;box-shadow:0 0 0 2px var(--line)}
+.copybox{width:100%;font-size:13px;border:0;box-shadow:inset 0 0 0 2px var(--line);border-radius:12px;padding:8px;height:70px;display:none;margin-top:8px}
+.copybox.on{display:block}
+.sample .acts{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.sample .link{min-height:44px;font-size:15px}
+.thumb-gen{width:100%;aspect-ratio:240/170;border-radius:18px;display:block}
+.status-line{min-height:1.4em;font-weight:700;color:var(--tom);margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -96,38 +198,106 @@ hr{border:0;border-top:3px dashed var(--line);margin:4px 0;width:100%}
 <div class="note" id="note"></div>
 
 <div id="menu">
-  <h1 class="logo">Game <span>Forge</span></h1>
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="gTitle">Loading…</h2><button class="icon-btn mute" id="muteBtn" type="button" aria-label="Sound on" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><g class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18.5 7a7 7 0 0 1 0 10"/></g><g class="off" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></g></svg></button></div>
-    <p class="mut" id="gSub"></p>
-    <div class="name"><input id="nm" maxlength="16" placeholder="Your name" aria-label="Your name"></div>
-    <div class="sw" id="sw"></div>
-    <div class="row" id="soloRow">
-      <button class="btn" id="playBtn" type="button">Play</button>
-      <button class="btn alt" id="shareBtn" type="button">Share link</button>
-    </div>
-    <textarea class="copybox" id="copybox" readonly aria-label="Link to copy"></textarea>
-    <hr>
-    <h2 style="font-size:26px">Play together</h2>
-    <div id="hostArea">
-      <p class="mut">Up to 4 players on any devices with internet.</p>
-      <div class="row"><button class="btn alt" id="hostBtn" type="button">Start a room</button></div>
-    </div>
-    <div id="roomArea" hidden>
-      <div class="big" id="roomCode"></div>
-      <ul class="plist" id="plist"></ul>
-      <div class="row">
-        <button class="btn" id="goBtn" type="button">Play!</button>
-        <button class="btn alt" id="inviteBtn" type="button">Invite link</button>
-        <button class="btn alt" id="leaveBtn" type="button">Leave</button>
-      </div>
-    </div>
-    <div id="joinArea">
-      <div class="row"><input class="code" id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code" style="flex:1 1 140px"><button class="btn alt" id="joinBtn" type="button">Join</button></div>
-    </div>
-    <p class="status" id="status"></p>
-  </div>
+ <div class="wrap">
+  <header>
+    <div class="logo" role="img" aria-label="Game Forge">
+<svg class="gear" viewBox="0 0 160 160" aria-hidden="true"><polygon class="gp" points="80.0,20.0 92.8,7.1 105.3,10.5 110.0,28.0 118.6,34.0 136.7,32.4 144.1,43.0 136.4,59.5 139.1,69.6 154.0,80.0 152.9,92.8 136.4,100.5 132.0,110.0 136.7,127.6 127.6,136.7 110.0,132.0 100.5,136.4 92.8,152.9 80.0,154.0 69.6,139.1 59.5,136.4 43.0,144.1 32.4,136.7 34.0,118.6 28.0,110.0 10.5,105.3 7.1,92.8 20.0,80.0 20.9,69.6 10.5,54.7 15.9,43.0 34.0,41.4 41.4,34.0 43.0,15.9 54.7,10.5 69.6,20.9" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg>
+<svg class="ray l" viewBox="0 0 40 60" aria-hidden="true"><g stroke="#FFD426" stroke-width="7" stroke-linecap="round"><line x1="30" y1="14" x2="14" y2="6"/><line x1="30" y1="30" x2="8" y2="30"/><line x1="30" y1="46" x2="14" y2="54"/></g></svg>
+<span class="w1">Game</span><span class="w2">Forge</span>
+<svg class="ray r" viewBox="0 0 40 60" aria-hidden="true"><g stroke="#FFD426" stroke-width="7" stroke-linecap="round"><line x1="10" y1="14" x2="26" y2="6"/><line x1="10" y1="30" x2="32" y2="30"/><line x1="10" y1="46" x2="26" y2="54"/></g></svg>
 </div>
+    <div class="tools">
+      <button class="who" id="whoBtn" type="button"><span class="dot" id="whoDot"></span><span id="whoName">Who's playing?</span></button>
+      <button class="icon-btn mute" id="muteBtn" type="button" aria-label="Sound on" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><g class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18.5 7a7 7 0 0 1 0 10"/></g><g class="off" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></g></svg></button>
+    </div>
+  </header>
+  <div class="grid">
+    <section class="card hero" data-step="start" aria-labelledby="makeH">
+      <div class="start">
+        <svg class="iso" viewBox="88 65 424 308" aria-hidden="true"><polygon points="300.0,120.0 506.1,239.0 300.0,358.0 93.9,239.0" fill="#3d8bff"/><line x1="300.0" y1="120.0" x2="93.9" y2="239.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="300.0" y1="120.0" x2="506.1" y2="239.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="329.4" y1="137.0" x2="123.3" y2="256.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="270.6" y1="137.0" x2="476.7" y2="256.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="358.9" y1="154.0" x2="152.8" y2="273.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="241.1" y1="154.0" x2="447.2" y2="273.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="388.3" y1="171.0" x2="182.2" y2="290.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="211.7" y1="171.0" x2="417.8" y2="290.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="417.8" y1="188.0" x2="211.7" y2="307.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="182.2" y1="188.0" x2="388.3" y2="307.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="447.2" y1="205.0" x2="241.1" y2="324.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="152.8" y1="205.0" x2="358.9" y2="324.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="476.7" y1="222.0" x2="270.6" y2="341.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="123.3" y1="222.0" x2="329.4" y2="341.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="506.1" y1="239.0" x2="300.0" y2="358.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="93.9" y1="239.0" x2="300.0" y2="358.0" stroke="#7fb8ff" stroke-width="1.5"/><polygon points="93.9,239.0 300.0,358.0 300.0,366.5 93.9,247.5" fill="#2a63d6"/><polygon points="506.1,239.0 300.0,358.0 300.0,366.5 506.1,247.5" fill="#1f4fb8"/><polygon points="341.2,183.9 388.3,211.1 347.1,234.9 300.0,207.7" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round"/><g class="drop" style="animation-delay:0.00s"><polygon points="176.3,211.8 235.2,245.8 235.2,215.2 176.3,181.2" fill="#c64a7e"/><polygon points="282.3,218.6 235.2,245.8 235.2,215.2 282.3,188.0" fill="#9e3a64"/><polygon points="223.4,154.0 282.3,188.0 235.2,215.2 176.3,181.2" fill="#ff5fa2"/></g><g class="drop" style="animation-delay:0.45s"><polygon points="358.9,256.0 406.0,283.2 406.0,252.6 358.9,225.4" fill="#56ab39"/><polygon points="470.8,245.8 406.0,283.2 406.0,252.6 470.8,215.2" fill="#44882d"/><polygon points="423.7,188.0 470.8,215.2 406.0,252.6 358.9,225.4" fill="#6fdc4a"/></g><g class="float"><polygon points="294.1,130.2 347.1,160.8 347.1,130.2 294.1,99.6" fill="#c6a331"/><polygon points="397.2,131.9 347.1,160.8 347.1,130.2 397.2,101.3" fill="#9e8227"/><polygon points="344.2,70.7 397.2,101.3 347.1,130.2 294.1,99.6" fill="#ffd23f"/><line x1="413.0" y1="84.1" x2="423.0" y2="66.8" stroke="#ffc400" stroke-width="7" stroke-linecap="round"/><line x1="418.1" y1="89.2" x2="437.2" y2="78.2" stroke="#ffc400" stroke-width="7" stroke-linecap="round"/><line x1="420.0" y1="96.2" x2="438.0" y2="96.2" stroke="#ffc400" stroke-width="7" stroke-linecap="round"/></g><g class="drop" style="animation-delay:0.90s"><polygon points="188.1,266.2 264.7,310.4 264.7,279.8 188.1,235.6" fill="#2e55c6"/><polygon points="317.7,279.8 264.7,310.4 264.7,279.8 317.7,249.2" fill="#24439e"/><polygon points="241.1,205.0 317.7,249.2 264.7,279.8 188.1,235.6" fill="#3b6dff"/></g></svg>
+        <h2 id="makeH">Make your own game</h2>
+        <button class="pill" id="createBtn" type="button"><span class="plus">+</span>Create a game</button>
+      </div>
+    </section>
+    <div class="side">
+      <section class="card sample" aria-labelledby="gameH">
+        <h2 id="gameH">Try a sample</h2>
+        <div class="in">
+          <div id="thumbBox"><svg class="thumb" viewBox="0 0 240 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="tsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb488"/><stop offset="1" stop-color="#ff9a5c"/></linearGradient></defs>
+<rect width="240" height="170" fill="url(#tsky)"/>
+<path d="M0 62 L240 52 L240 170 L0 170Z" fill="#ff7a1f"/>
+<g fill="#ff5a12"><path d="M20 90 l30 -4 l10 8 l-30 4z"/><path d="M150 80 l40 -5 l12 7 l-38 5z"/><path d="M70 120 l45 -6 l14 10 l-44 6z"/><path d="M185 112 l35 -4 l12 9 l-35 4z"/><path d="M10 140 l40 -5 l12 9 l-40 5z"/></g>
+<g fill="#9b7d6e"><ellipse cx="22" cy="58" rx="13" ry="9"/><ellipse cx="60" cy="56" rx="9" ry="7"/><ellipse cx="88" cy="58" rx="11" ry="8"/><ellipse cx="160" cy="51" rx="12" ry="9"/></g>
+<g fill="#c8a594"><ellipse cx="19" cy="55" rx="6" ry="4"/><ellipse cx="157" cy="48" rx="6" ry="4"/></g>
+<path d="M170 70 l46 -4 l0 8 l-46 4z" fill="#ff5fa2"/><path d="M170 78 l46 -4 l0 5 l-46 4z" fill="#c43d78"/>
+<path d="M205 62 l28 -2 l0 7 l-28 2z" fill="#6fdc4a"/>
+<path d="M120 88 l40 -3 l0 7 l-40 3z" fill="#5aa0ff"/><path d="M120 95 l40 -3 l0 5 l-40 3z" fill="#2f6bd6"/>
+<path d="M75 104 l52 -4 l6 10 l-52 4z" fill="#ffd23f"/><path d="M81 114 l52 -4 l0 7 l-52 4z" fill="#d9a400"/>
+<path d="M0 140 L110 130 L140 170 L0 170Z" fill="#fff3ea"/>
+<g fill="none" stroke="#ffd23f" stroke-width="3"><ellipse cx="100" cy="92" rx="4" ry="6"/><ellipse cx="148" cy="76" rx="4" ry="6"/><ellipse cx="196" cy="56" rx="3.5" ry="5"/></g>
+<ellipse cx="66" cy="160" rx="16" ry="5" fill="#000" opacity=".15"/>
+<rect x="54" y="128" width="24" height="32" rx="11" fill="#2f6bff"/><rect x="54" y="140" width="24" height="20" rx="10" fill="#2a55c8"/>
+<circle cx="66" cy="124" r="11" fill="#ffe0bd"/><path d="M55 122 a11 11 0 0 1 22 0z" fill="#2f6bff"/>
+</svg></div>
+          <div class="acts"><h3 id="gTitle">Lava Leap</h3><button class="pill blue" id="playBtn" type="button">Play sample</button><button class="link" id="shareBtn" type="button" hidden>Share link</button></div>
+        </div>
+        <textarea class="copybox" id="copybox" readonly aria-label="Link to copy"></textarea>
+      </section>
+      <section class="card friends-card" aria-labelledby="friendsH">
+        <div class="in">
+          <svg class="friends" viewBox="0 0 120 96" aria-hidden="true">
+<g stroke="#ffc400" stroke-width="6" stroke-linecap="round"><line x1="60" y1="6" x2="60" y2="16"/><line x1="42" y1="12" x2="47" y2="20"/><line x1="78" y1="12" x2="73" y2="20"/></g>
+<circle cx="26" cy="50" r="11" fill="#ff5fa2"/><path d="M6 92 a20 20 0 0 1 40 0z" fill="#ff5fa2"/>
+<circle cx="94" cy="50" r="11" fill="#ffd23f"/><path d="M74 92 a20 20 0 0 1 40 0z" fill="#ffd23f"/>
+<circle cx="60" cy="40" r="14" fill="#2f6bff"/><path d="M33 94 a27 27 0 0 1 54 0z" fill="#2f6bff"/>
+</svg>
+          <div><h2 id="friendsH">Play with friends</h2><p>Up to 4 players</p></div>
+        </div>
+        <div class="row">
+          <button class="ghost" id="hostBtn" type="button">Start a room</button>
+          <button class="ghost" id="joinOpen" type="button">Join a room</button>
+        </div>
+      </section>
+    </div>
+  </div>
+ </div>
+</div>
+
+<dialog id="whoDlg">
+  <h2>Who's playing?</h2>
+  <input type="text" id="nm" maxlength="16" placeholder="Your name" aria-label="Your name">
+  <div class="swatches" id="sw"></div>
+  <button class="btn" id="whoOk" type="button">That's me!</button>
+</dialog>
+
+<dialog id="joinDlg">
+  <h2>Join a room</h2>
+  <input class="code" id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code">
+  <p class="status-line" id="joinStatus"></p>
+  <div class="row" style="margin-top:10px"><button class="btn" id="joinBtn" type="button">Join</button><button class="btn alt" id="joinClose" type="button">Cancel</button></div>
+</dialog>
+
+<dialog id="roomDlg">
+  <h2>Your room</h2>
+  <p class="hint" style="margin-top:0">Friends type this code, or tap Invite link to send it.</p>
+  <div class="big" id="roomCode">····</div>
+  <ul class="plist" id="plist"></ul>
+  <div class="row">
+    <button class="btn" id="goBtn" type="button">Play!</button>
+    <button class="btn alt" id="inviteBtn" type="button">Invite link</button>
+    <button class="btn alt" id="leaveBtn" type="button">Leave</button>
+  </div>
+  <textarea class="copybox" id="copybox2" readonly aria-label="Link to copy"></textarea>
+  <p class="status-line" id="roomStatus"></p>
+</dialog>
+
+<dialog id="makeDlg">
+  <h2>Make your own game</h2>
+  <p>Games are made in <b>Game Forge</b> on Claude. Type an idea and it builds a 3D game in about 30 seconds.</p>
+  <p class="hint">Don't have it? Ask the person who sent you this game to make one for you!</p>
+  <div class="row" style="margin-top:12px"><a class="btn" id="forgeLink" href="https://claude.ai/artifact/5bNKFLMPm7ryjzEw6UwckF" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Open Game Forge</a><button class="btn alt" id="makeClose" type="button">Close</button></div>
+</dialog>
 
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script crossorigin="anonymous" src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -676,7 +846,12 @@ const COLORS=['#ff5a36','#2f6bff','#47d16a','#ffd23f','#c58cff','#ff6fae','#1ec8
 const HEX=/^#[0-9a-fA-F]{6}$/;
 const me={nm:store.get('gf-nm')||'',col:store.get('gf-col')||COLORS[Math.floor(Math.random()*COLORS.length)]};
 const PRE='gameforge-v1-',LET='ABCDEFGHJKLMNPQRSTUVWXYZ';
-let spec=null,game=null,peer=null,net=null,myFinish=null,lastSend=0;
+let spec=null,game=null,peer=null,net=null,myFinish=null,lastSend=0,isSample=true,afterName=null;
+
+// ---------- dialogs ----------
+function dlgOpen(id){try{$(id).showModal();}catch(e){$(id).setAttribute('open','');}}
+function dlgClose(id){try{$(id).close();}catch(e){$(id).removeAttribute('open');}}
+function note(m,ms){const el=$('note');el.textContent=m;el.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>el.classList.remove('on'),ms||4000);}
 
 // ---------- link encoding ----------
 function b64u(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
@@ -690,38 +865,53 @@ async function decode(s){const body=unb64u(s.slice(1));
 function hashParams(){const o={};for(const part of location.hash.slice(1).split('&')){const i=part.indexOf('=');if(i>0)o[part.slice(0,i)]=part.slice(i+1);}return o;}
 const base=()=>location.href.split('#')[0];
 
-// ---------- UI ----------
-function status(m){$('status').textContent=m||'';}
-function note(m,ms){const el=$('note');el.textContent=m;el.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>el.classList.remove('on'),ms||4000);}
-$('nm').value=me.nm;
-$('nm').addEventListener('input',()=>{me.nm=$('nm').value.trim().slice(0,16);store.set('gf-nm',me.nm);});
+// ---------- who ----------
+function paintWho(){$('whoDot').style.background=me.col;$('whoName').textContent=me.nm||"Who's playing?";}
 COLORS.forEach(c=>{const b=document.createElement('button');b.type='button';b.style.background=c;b.setAttribute('aria-label','Colour');b.setAttribute('aria-pressed',String(c===me.col));
-  b.addEventListener('click',()=>{me.col=c;store.set('gf-col',c);[...$('sw').children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});$('sw').appendChild(b);});
-function needName(){if(me.nm)return false;status('Type your name first!');$('nm').focus();return true;}
+  b.addEventListener('click',()=>{me.col=c;[...$('sw').children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});$('sw').appendChild(b);});
+function openWho(then){afterName=then||null;$('nm').value=me.nm;dlgOpen('whoDlg');}
+$('whoBtn').addEventListener('click',()=>openWho());
+$('whoOk').addEventListener('click',()=>{me.nm=$('nm').value.trim().slice(0,16)||'Player';store.set('gf-nm',me.nm);store.set('gf-col',me.col);paintWho();dlgClose('whoDlg');renderPeople();const f=afterName;afterName=null;if(f)f();});
+function needName(then){if(me.nm)return false;openWho(then);return true;}
+paintWho();
+
+// ---------- the game card ----------
+function thumbFor(s){
+  const th=s.theme,sky=th.sky,floor=th.floor==='lava'?'#ff7a1f':th.floor==='water'?'#2f8fff':th.floor==='grass'?th.ground:'#0d1366';
+  const cols=s.platforms.slice(0,6).map(p=>p.color);while(cols.length<5)cols.push('#ffd23f');
+  let plats='';[[150,128,60],[118,108,52],[88,90,46],[60,74,40],[36,60,34]].forEach((q,i)=>{plats+=`<path d="M${q[0]} ${q[1]} l${q[2]} -6 l0 9 l-${q[2]} 6z" fill="${cols[i]}"/><path d="M${q[0]} ${q[1]+9} l${q[2]} -6 l0 6 l-${q[2]} 6z" fill="#00000033"/>`;});
+  return `<svg class="thumb-gen" viewBox="0 0 240 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="170" fill="${sky}"/><path d="M0 70 L240 58 L240 170 L0 170Z" fill="${floor}"/>${plats}<g fill="none" stroke="#ffd23f" stroke-width="3"><ellipse cx="74" cy="60" rx="4" ry="6"/><ellipse cx="120" cy="84" rx="4" ry="6"/><ellipse cx="174" cy="108" rx="4" ry="6"/></g><path d="M178 170 L240 150 L240 170Z" fill="#fff3ea"/><rect x="196" y="122" width="22" height="30" rx="10" fill="${s.player.color}"/><circle cx="207" cy="118" r="10" fill="#ffe0bd"/><path d="M197 116 a10 10 0 0 1 20 0z" fill="${s.player.color}"/></svg>`;
+}
+let sampleThumb='';
 function showGame(){
-  $('gTitle').textContent=spec?spec.title:'No game yet';
-  $('gSub').textContent=spec?(spec.note||'Made with Game Forge'):'Open a game link from a friend, or join a room code below.';
-  $('playBtn').disabled=!spec;$('shareBtn').disabled=!spec;$('hostBtn').disabled=!spec;
+  if(!spec)return;
+  if(!sampleThumb)sampleThumb=$('thumbBox').innerHTML;
+  $('gameH').textContent=isSample?'Try a sample':'Your game';
+  $('gTitle').textContent=spec.title;
+  $('playBtn').textContent=isSample?'Play sample':'Play';
+  $('thumbBox').innerHTML=isSample?sampleThumb:thumbFor(spec);
+  $('shareBtn').hidden=isSample||!soloLink;
 }
 function openMenu(){$('menu').classList.remove('off');$('bar').hidden=true;if(game)game.pause(true);}
 function startGame(){
-  if(!spec)return;$('menu').classList.add('off');$('bar').hidden=false;$('ttl').textContent=spec.title;myFinish=null;
+  if(!spec)return;$('menu').classList.add('off');$('bar').hidden=false;$('ttl').textContent=spec.title;myFinish=null;dlgClose('roomDlg');
   if(!game){game=Engine.create($('stage'),spec,{onFrame:tick,onEnd:r=>{myFinish=r.win?r.time:null;},onRestart:()=>{myFinish=null;}});}
-  else{game.pause(false);}
-  renderPeople();
+  else game.pause(false);
+  game.unlockAudio();renderPeople();
 }
-$('playBtn').addEventListener('click',()=>{if(!needName())startGame();});
+$('playBtn').addEventListener('click',()=>{if(!needName(startGame))startGame();});
 $('menuBtn').addEventListener('click',openMenu);
+$('createBtn').addEventListener('click',()=>dlgOpen('makeDlg'));
+$('makeClose').addEventListener('click',()=>dlgClose('makeDlg'));
 
-async function shareLink(url,title){
-  const box=$('copybox');
+async function shareLink(url,title,box){
   if(navigator.share){try{await navigator.share({title:title,text:'Play '+title+' with me!',url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
-  try{await navigator.clipboard.writeText(url);status('Link copied! Paste it in a message.');return;}catch(e){}
-  box.value=url;box.classList.add('on');box.select();status('Copy this link:');
+  try{await navigator.clipboard.writeText(url);note('Link copied! Paste it in a message.');return;}catch(e){}
+  box.value=url;box.classList.add('on');box.select();
 }
 let soloLink='';
-$('shareBtn').addEventListener('click',()=>{if(soloLink)shareLink(soloLink,spec.title);});
-$('inviteBtn').addEventListener('click',()=>{if(net)shareLink(base()+'#r='+net.code+(soloLink?'&'+soloLink.split('#')[1]:''),spec.title);});
+$('shareBtn').addEventListener('click',()=>{if(soloLink)shareLink(soloLink,spec.title,$('copybox'));});
+$('inviteBtn').addEventListener('click',()=>{if(net)shareLink(base()+'#r='+net.code+(soloLink?'&'+soloLink.split('#')[1]:''),spec.title,$('copybox2'));});
 
 // ---------- network ----------
 function cleanPlayer(d){if(!d||typeof d!=='object')return null;const p=Array.isArray(d.p)?d.p.slice(0,3).map(n=>Number(n)||0):null;
@@ -744,24 +934,27 @@ function tick(){
   else if(net.conn&&net.conn.open){try{net.conn.send(Object.assign({t:'s'},myState()));}catch(e){}}
 }
 setInterval(()=>{if(net&&(!game||$('bar').hidden))tick();},250);
-function leave(msg){
+function leave(msg,where){
   if(peer){try{peer.destroy();}catch(e){}}peer=null;net=null;
-  $('hostArea').hidden=false;$('roomArea').hidden=true;$('joinArea').hidden=false;
   if(game){game.setGhosts([]);game.setPlayers([]);}
-  if(msg)status(msg);
+  if(msg)$(where||'roomStatus').textContent=msg;
+  $('hostBtn').textContent='Start a room';
 }
-$('leaveBtn').addEventListener('click',()=>leave(''));
-$('goBtn').addEventListener('click',()=>{if(!needName())startGame();});
-function showRoom(code){$('hostArea').hidden=true;$('joinArea').hidden=true;$('roomArea').hidden=false;$('roomCode').textContent=code;renderPeople();}
-function noPeer(){if(window.Peer)return false;status('Playing together needs the internet. Check your connection and reload.');return true;}
+$('leaveBtn').addEventListener('click',()=>{leave('');dlgClose('roomDlg');});
+$('goBtn').addEventListener('click',startGame);
+function noPeer(where){if(window.Peer)return false;$(where).textContent='Playing together needs the internet. Check your connection and reload.';return true;}
+function showRoom(code){$('roomCode').textContent=code;$('hostBtn').textContent='Room '+code;renderPeople();}
 
 function hostRoom(tries){
-  if(noPeer()||!spec||needName())return;leave('');
+  if(!spec)return;
+  if(net&&net.host){dlgOpen('roomDlg');return;}
+  $('roomStatus').textContent='';$('roomCode').textContent='····';$('copybox2').classList.remove('on');dlgOpen('roomDlg');
+  if(noPeer('roomStatus'))return;leave('');
   let code='';for(let i=0;i<4;i++)code+=LET[Math.floor(Math.random()*LET.length)];
-  status('Starting a room…');
+  $('roomStatus').textContent='Starting a room…';
   peer=new Peer(PRE+code.toLowerCase(),{debug:0});
   net={host:true,code,conns:new Map(),players:{}};
-  peer.on('open',()=>{status('Room ready! Others type this code, or tap Invite link.');showRoom(code);});
+  peer.on('open',()=>{$('roomStatus').textContent='';showRoom(code);});
   peer.on('error',e=>{if(e.type==='unavailable-id'&&(tries||0)<4){hostRoom((tries||0)+1);return;}if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='unavailable-id')leave('Couldn\'t start a room. Check the internet and try again.');});
   peer.on('connection',conn=>{
     conn.on('open',()=>{
@@ -774,27 +967,30 @@ function hostRoom(tries){
   });
   peer.on('disconnected',()=>{try{peer&&peer.reconnect();}catch(e){}});
 }
-$('hostBtn').addEventListener('click',()=>hostRoom(0));
+$('hostBtn').addEventListener('click',()=>{if(!needName(()=>hostRoom(0)))hostRoom(0);});
 
 function joinRoom(code){
   code=String(code||'').toUpperCase().replace(/[^A-Z]/g,'');
-  if(code.length!==4){status('Codes have 4 letters.');return;}
-  if(noPeer()||needName())return;leave('');
-  status('Looking for room '+code+'…');
+  if(code.length!==4){$('joinStatus').textContent='Codes have 4 letters.';return;}
+  if(noPeer('joinStatus'))return;leave('');
+  $('joinStatus').textContent='Looking for room '+code+'…';
   peer=new Peer({debug:0});
   net={host:false,code,players:{},conn:null,got:false};
-  const giveUp=setTimeout(()=>{if(net&&!net.got)leave('No room found with code '+code+'. Check the code!');},15000);
+  const giveUp=setTimeout(()=>{if(net&&!net.got)leave('No room found with code '+code+'. Check the code!','joinStatus');},15000);
   peer.on('open',()=>{
     const c=peer.connect(PRE+code.toLowerCase(),{reliable:true});net.conn=c;
     c.on('data',d=>{if(!net||!d)return;
-      if(d.t==='full'){clearTimeout(giveUp);leave('That room is full (4 players).');}
-      else if(d.t==='spec'&&!net.got){net.got=true;clearTimeout(giveUp);spec=Engine.normalize(d.spec);if(game){game.setSpec(spec);}showGame();encode(spec).then(s=>{soloLink=base()+'#g='+s;}).catch(()=>{});showRoom(code);status('');startGame();note('You joined '+spec.title+'!');}
+      if(d.t==='full'){clearTimeout(giveUp);leave('That room is full (4 players).','joinStatus');}
+      else if(d.t==='spec'&&!net.got){net.got=true;clearTimeout(giveUp);spec=Engine.normalize(d.spec);isSample=false;if(game)game.setSpec(spec);encode(spec).then(s=>{soloLink=base()+'#g='+s;showGame();}).catch(()=>{});showGame();
+        $('joinStatus').textContent='';dlgClose('joinDlg');$('hostBtn').textContent='Room '+code;startGame();note('You joined '+spec.title+'!');}
       else if(d.t==='all'&&d.pl&&typeof d.pl==='object'){const o={};let n=0;for(const k in d.pl){if(n++>4)break;const p=cleanPlayer(d.pl[k]);if(p)o[String(k).slice(0,64)]=p;}net.players=o;renderPeople();}});
-    c.on('close',()=>{if(net&&!net.host){leave('The host left the room.');note('The host left the room. You can keep playing.');}});
+    c.on('close',()=>{if(net&&!net.host){leave('');note('The host left the room. You can keep playing.');}});
   });
-  peer.on('error',e=>{clearTimeout(giveUp);if(e.type==='peer-unavailable')leave('No room found with code '+code+'. Check the code!');else if(!net||!net.got)leave('Couldn\'t connect. Check the internet and try again.');});
+  peer.on('error',e=>{clearTimeout(giveUp);if(e.type==='peer-unavailable')leave('No room found with code '+code+'. Check the code!','joinStatus');else if(!net||!net.got)leave('Couldn\'t connect. Check the internet and try again.','joinStatus');});
 }
+$('joinOpen').addEventListener('click',()=>{const go=()=>{$('joinStatus').textContent='';dlgOpen('joinDlg');$('joinCode').focus();};if(!needName(go))go();});
 $('joinBtn').addEventListener('click',()=>joinRoom($('joinCode').value));
+$('joinClose').addEventListener('click',()=>{if(net&&!net.host&&!net.got)leave('');dlgClose('joinDlg');});
 
 // ---------- mute ----------
 function paintMute(){const m=Engine.Audio.isMuted();for(const id of['muteBtn','muteBtn2']){const b=$(id);b.setAttribute('aria-pressed',String(m));b.setAttribute('aria-label',m?'Sound off':'Sound on');}}
@@ -804,10 +1000,10 @@ Engine.Audio.onMute(paintMute);paintMute();
 // ---------- boot ----------
 (async()=>{
   const h=hashParams();
-  if(h.g){try{spec=Engine.normalize(await decode(h.g));soloLink=base()+'#g='+h.g;}catch(e){status('That game link looks broken. Ask for it again.');}}
+  spec=Engine.normalize(Engine.demo());isSample=true;
+  if(h.g){try{spec=Engine.normalize(await decode(h.g));isSample=false;soloLink=base()+'#g='+h.g;}catch(e){note('That game link looks broken. Ask for it again.');}}
   showGame();
-  if(h.r){$('joinCode').value=h.r.toUpperCase().slice(0,4);if(me.nm)joinRoom(h.r);else status('Type your name, then tap Join.');}
-  if(!h.g&&!h.r){spec=Engine.normalize(Engine.demo());soloLink='';showGame();$('gSub').textContent='Try the sample game, or open a game link from a friend.';$('shareBtn').disabled=true;}
+  if(h.r){$('joinCode').value=h.r.toUpperCase().slice(0,4);const go=()=>{dlgOpen('joinDlg');joinRoom(h.r);};if(!needName(go))go();}
 })();
 if('serviceWorker'in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 }
