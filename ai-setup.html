@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turn on AI ideas · Game Forge</title>
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, friendly checklist for a parent on a phone.
+   IDEA: a Game Forge instruction card set; one step per card, ticked off as you go.
+   PICTURE: the progress meter at the top and the step cards themselves.
+   COLOUR and TYPE: Game Forge royal blue field, white cards, cobalt copy buttons, yellow only for "done"; Lilita One title, Nunito text.
+   LAYOUT: single column, max 640px, big copy buttons in thumb reach. */
+:root{color-scheme:light;--bg:#1d3fe0;--ink:#14185a;--mut:#5a4fc8;--cob:#1957f5;--sun:#FFD426;--line:#e2e5f7;--r:24px;--sh:0 10px 28px rgba(8,20,120,.30),0 2px 6px rgba(8,20,120,.16)}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:#1d3fe0}
+body{margin:0;background:radial-gradient(rgba(255,255,255,.13) 1.4px,transparent 1.6px) 0 0/26px 26px,linear-gradient(180deg,#2349ee,#1a35c6);color:var(--ink);font:400 17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:640px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 14px 40px}
+h1{font:400 clamp(32px,8vw,44px)/1.05 "Lilita One",sans-serif;color:#fff;margin:6px 0 8px;text-shadow:0 3px 0 #0d1366}
+.lead{color:#e6ebff;font-weight:600;margin:0 0 14px}
+.meter{background:rgba(255,255,255,.18);border-radius:999px;height:14px;overflow:hidden;margin:0 0 6px}
+.meter i{display:block;height:100%;width:0;background:var(--sun);border-radius:999px;transition:width .4s cubic-bezier(.34,1.56,.64,1)}
+.meterlabel{color:#fff;font-weight:800;font-size:15px;margin:0 0 16px}
+.card{background:#fff;border-radius:var(--r);padding:18px;box-shadow:var(--sh);margin:0 0 14px}
+.card.done{opacity:.72}
+.head{display:flex;gap:12px;align-items:flex-start}
+.num{width:40px;height:40px;border-radius:50%;background:var(--cob);color:#fff;font:400 21px/40px "Lilita One",sans-serif;text-align:center;flex:none}
+.card.done .num{background:var(--sun);color:var(--ink)}
+h2{font:800 20px/1.25 Nunito,sans-serif;margin:7px 0 0}
+ol,ul{padding-left:1.25em;margin:10px 0}
+li{margin:6px 0}
+b{font-weight:800}
+.btn{border:0;border-radius:var(--r);min-height:48px;padding:10px 18px;font:800 16px/1.1 Nunito,sans-serif;background:var(--cob);color:#fff;box-shadow:0 6px 16px rgba(8,20,120,.28);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.btn:active{transform:scale(.95);transition-duration:.08s}
+.btn.alt{background:#eef0fb;color:var(--ink);box-shadow:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.kv{display:grid;gap:8px;margin:10px 0}
+.pair{background:#f4f5fd;border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+.pair .k{font-weight:800;font-size:14px;color:var(--mut)}
+.pair code{font:700 15px ui-monospace,Menlo,monospace;overflow-wrap:anywhere;color:var(--ink)}
+.pair .btn{min-height:44px;padding:6px 14px;font-size:15px}
+.tag{display:inline-block;font-size:12px;font-weight:800;background:#ffe9a8;border-radius:999px;padding:1px 8px;margin-left:6px;color:#5a4300}
+textarea{width:100%;height:120px;border:0;border-radius:14px;background:#f4f5fd;box-shadow:inset 0 0 0 2px var(--line);padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--ink)}
+input[type=url]{width:100%;min-height:48px;border:0;border-radius:14px;box-shadow:inset 0 0 0 2px var(--line);padding:0 12px;font:600 16px Nunito,sans-serif;color:var(--ink)}
+.tip{background:#eef6ff;border-radius:14px;padding:10px 12px;font-size:15px;font-weight:600;margin:10px 0 0}
+.check{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:800;margin-top:6px;cursor:pointer}
+.check input{width:26px;height:26px;accent-color:var(--cob);flex:none}
+.msg{font-weight:800;color:var(--cob);min-height:1.3em;font-size:15px}
+.foot{color:#dfe6ff;font-weight:600;font-size:14px;text-align:center;margin-top:8px}
+@media(prefers-reduced-motion:reduce){.meter i,.btn{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="btn alt" href="./" style="margin-bottom:10px">Back to Game Forge</a>
+  <h1>Let kids type their own ideas</h1>
+  <p class="lead">For grown-ups. This switches on AI building, so kids can type any idea and Claude builds it. You pay for each game built with your own Claude API key, and daily limits keep that small. About 20 minutes, once. Tick each step as you finish it.</p>
+  <div class="meter" aria-hidden="true"><i id="bar"></i></div>
+  <p class="meterlabel" id="progress" aria-live="polite">0 of 6 steps done</p>
+
+  <section class="card" data-step="1"><div class="head"><div class="num">1</div><h2>Get a Claude API key</h2></div>
+    <ol>
+      <li>Open the Claude Console and sign in. It's separate from the Claude app.</li>
+      <li>Add a payment card under <b>Billing</b>.</li>
+      <li>Set a <b>monthly spend limit</b> you're happy with, like $5.</li>
+      <li>Go to <b>API keys</b>, create a key, and copy it into your notes app. You only see it once.</li>
+    </ol>
+    <div class="row"><a class="btn" href="https://console.anthropic.com" target="_blank" rel="noopener">Open Claude Console</a></div>
+    <p class="tip">Keep the key private. Never put it on GitHub or in the game.</p>
+    <label class="check"><input type="checkbox"> Done</label>
+  </section>
+
+  <section class="card" data-step="2"><div class="head"><div class="num">2</div><h2>Make the AI server</h2></div>
+    <ol>
+      <li>Sign up free at Cloudflare.</li>
+      <li>Go to <b>Workers &amp; Pages</b>, tap <b>Create</b>, then make a <b>Worker</b> from the Hello World starter.</li>
+      <li>Name it <b>gameforge-ai</b> and tap <b>Deploy</b>.</li>
+    </ol>
+    <div class="row"><a class="btn" href="https://dash.cloudflare.com" target="_blank" rel="noopener">Open Cloudflare</a></div>
+    <label class="check"><input type="checkbox"> Done</label>
+  </section>
+
+  <section class="card" data-step="3"><div class="head"><div class="num">3</div><h2>Paste in the Game Forge code</h2></div>
+    <ol>
+      <li>Tap <b>Copy the code</b> below.</li>
+      <li>In your worker, tap <b>Edit code</b>.</li>
+      <li>Tap inside the code, choose <b>Select All</b>, then <b>Paste</b> to replace it.</li>
+      <li>Tap <b>Deploy</b>.</li>
+    </ol>
+    <div class="row"><button class="btn" type="button" data-copy-from="code">Copy the code</button><span class="msg" data-msg="code"></span></div>
+    <textarea id="code" readonly aria-label="Worker code">// Game Forge AI server (Cloudflare Worker).
+// Turns a kid&#x27;s typed idea into a game for the Game Forge web app, using your Claude API key.
+// Setup steps are in AI-SETUP.md.
+
+const RULES = &quot;You design small 3D platform/battle games for kids aged 8-11 from their own words. Reply with ONLY one JSON object, no other text, in exactly this shape:\n{\&quot;title\&quot;:string (max 40 chars, fun),\n \&quot;note\&quot;:string (one short cheerful sentence to the kid about what you made; if you changed anything for safety, say what you did instead),\n \&quot;theme\&quot;:{\&quot;sky\&quot;:\&quot;#rrggbb\&quot;,\&quot;ground\&quot;:\&quot;#rrggbb\&quot;,\&quot;floor\&quot;:\&quot;grass|lava|water|void\&quot;,\&quot;light\&quot;:\&quot;day|sunset|night\&quot;,\&quot;decor\&quot;:\&quot;trees|rocks|crystals|clouds|candy|none\&quot;},\n \&quot;player\&quot;:{\&quot;speed\&quot;:1-10,\&quot;jump\&quot;:1-10,\&quot;gravity\&quot;:1-10,\&quot;hp\&quot;:3-10,\&quot;color\&quot;:\&quot;#rrggbb\&quot;},\n \&quot;blaster\&quot;:{\&quot;kind\&quot;:\&quot;paintball|foam|laser|snowball|bubbles\&quot;,\&quot;color\&quot;:\&quot;#rrggbb\&quot;,\&quot;rate\&quot;:1-10},\n \&quot;platforms\&quot;:[{\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;w\&quot;:n,\&quot;d\&quot;:n,\&quot;h\&quot;:n,\&quot;color\&quot;:\&quot;#rrggbb\&quot;,\&quot;kind\&quot;:\&quot;normal|bounce|crumble\&quot;,\&quot;move\&quot;:null or {\&quot;axis\&quot;:\&quot;x|y|z\&quot;,\&quot;dist\&quot;:1-6,\&quot;speed\&quot;:0.3-2}}],\n \&quot;hazards\&quot;:[{\&quot;type\&quot;:\&quot;lava|spikes|spinner\&quot;,\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;w\&quot;:n,\&quot;d\&quot;:n,\&quot;speed\&quot;:0.5-2}],\n \&quot;coins\&quot;:[[x,y,z]],\n \&quot;enemies\&quot;:[{\&quot;type\&quot;:\&quot;robot|slime|drone|monster|ghost\&quot;,\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;hp\&quot;:1-5,\&quot;speed\&quot;:1-10,\&quot;shoots\&quot;:true|false,\&quot;color\&quot;:\&quot;#rrggbb\&quot;,\&quot;size\&quot;:0.6-2}],\n \&quot;boss\&quot;:null or {\&quot;type\&quot;:\&quot;robot|slime|drone|monster|ghost\&quot;,\&quot;name\&quot;:string,\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;hp\&quot;:8-40,\&quot;speed\&quot;:1-8,\&quot;shoots\&quot;:true|false,\&quot;color\&quot;:\&quot;#rrggbb\&quot;,\&quot;size\&quot;:2-5},\n \&quot;goal\&quot;:{\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n},\n \&quot;win\&quot;:\&quot;goal|boss|coins\&quot;,\n \&quot;checkpoints\&quot;:[[x,y,z]],\n \&quot;timeLimit\&quot;:0 or 30-300,\n \&quot;music\&quot;:\&quot;chiptune|synthwave|spooky|orchestral|none\&quot;,\n \&quot;zones\&quot;:[{\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;r\&quot;:3-15,\&quot;sound\&quot;:\&quot;wind|waves|birds|bubbles|lava|spooky|machine\&quot;}],\n \&quot;sounds\&quot;:{} or {\&quot;&lt;event&gt;\&quot;:{\&quot;sound\&quot;:\&quot;&lt;name&gt;\&quot;,\&quot;repeat\&quot;:\&quot;always|half|once\&quot;,\&quot;wobble\&quot;:true|false,\&quot;volume\&quot;:0-1}}}\nWorld rules:\n- Units are meters. A platform&#x27;s y is its TOP surface height; h is its thickness (default 1). The player starts at x=0,z=0 on a 6x6 start pad whose top is y=0 (added for you; do not overlap it). Defaults speed 6, jump 6, gravity 5: the player can jump about 2.5 m up and about 5 m across.\n- Keep x and z within -70..70 and y within -5..40.\n- Every platform must be reachable from the previous one: edge-to-edge horizontal gap at most 3.5 and rise at most 2. Platforms are usually 3-6 wide; arenas 12-20.\n- floor \&quot;grass\&quot;: walkable ground at y=0 (good for battle arenas). \&quot;lava\&quot;: falling costs a heart. \&quot;water\&quot;/\&quot;void\&quot;: falling respawns. Obstacle courses use lava, water or void with a winding path of 18-40 platforms that climbs, curves and includes a few moving platforms.\n- Coins float about 1 above a surface; give 10-30 along the path.\n- Enemies and the boss stand on a platform or the ground: their y is that surface&#x27;s top, and the platform must be big enough (at least 4x4, boss arena at least 12x12). Use 3-12 enemies. Hazards sit on a surface (y = its top); spinners are rotating bars (w = bar length 3-7) on a platform at least as wide.\n- The goal (a flag) stands on the last platform (goal y = its top). win: \&quot;goal\&quot; = reach the flag, \&quot;boss\&quot; = pop the boss, \&quot;coins\&quot; = collect every coin. Use \&quot;boss\&quot; when a boss is the point.\n- Bright, saturated cartoon colors that fit the idea.\n- Platform kinds: \&quot;bounce\&quot; pads launch the player about 6 m up (great for reaching high places); \&quot;crumble\&quot; blocks break half a second after you land and come back after 4 s (never moving). Use a few of each in courses; most platforms stay \&quot;normal\&quot;.\n- Put 1-3 checkpoints on platforms along long courses (checkpoint y = that surface&#x27;s top). Set timeLimit only if the kid asks for a race or timer, else 0.\n- Pick music that fits the mood: chiptune for bright and fun, synthwave for space or neon, spooky for ghosts and night, orchestral for big boss battles. Add 0-3 sound spots (zones) where they fit, like lava near lava or birds in a jungle.\n- \&quot;sounds\&quot; is optional; only fill it if the kid asks for certain sounds. Events: jump, land, dash, step, coin, lava, bounce, break, start, checkpoint, timerlow, win, lose, shoot, pop, hurt. Sounds: boing, hop, blip, coin, chime, zap, laser, pop, splash, sizzle, crash, whoosh, step, thud, ding, fanfare, buzzer, tick, ouch, none.\nAlways kid-safe and cartoony: no blood, gore, dying words, real guns, real people, brands, copyrighted characters, horror, or mean content. Turn those into cartoon versions instead (blasters shoot paintballs, foam darts, lasers, snowballs or bubbles; enemies pop into confetti; invent original characters with fun names). Never refuse: always make a fun, safe game.&quot;;
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get(&#x27;Origin&#x27;) || &#x27;&#x27;;
+    const allowed = String(env.ALLOWED_ORIGIN || &#x27;&#x27;).split(&#x27;,&#x27;).map(s =&gt; s.trim()).filter(Boolean);
+    const okOrigin = allowed.includes(origin);
+    const cors = {
+      &#x27;Access-Control-Allow-Origin&#x27;: okOrigin ? origin : (allowed[0] || &#x27;&#x27;),
+      &#x27;Access-Control-Allow-Methods&#x27;: &#x27;POST, OPTIONS&#x27;,
+      &#x27;Access-Control-Allow-Headers&#x27;: &#x27;Content-Type&#x27;,
+      &#x27;Vary&#x27;: &#x27;Origin&#x27;
+    };
+    const reply = (obj, status = 200) =&gt; new Response(JSON.stringify(obj), { status, headers: { ...cors, &#x27;Content-Type&#x27;: &#x27;application/json&#x27; } });
+
+    if (request.method === &#x27;OPTIONS&#x27;) return new Response(null, { status: 204, headers: cors });
+    if (request.method !== &#x27;POST&#x27;) return reply({ error: &#x27;method&#x27; }, 405);
+    if (!okOrigin) return reply({ error: &#x27;origin&#x27; }, 403);
+    if (!env.ANTHROPIC_API_KEY) return reply({ error: &#x27;setup&#x27; }, 500);
+
+    let body;
+    try { body = await request.json(); } catch (e) { return reply({ error: &#x27;bad&#x27; }, 400); }
+    const idea = String((body &amp;&amp; body.idea) || &#x27;&#x27;).replace(/[\u0000-\u001f\u007f]/g, &#x27; &#x27;).trim().slice(0, 500);
+    if (!idea) return reply({ error: &#x27;empty&#x27; }, 400);
+
+    // Daily limits, so one device (or everyone together) can&#x27;t run up your bill.
+    const day = new Date().toISOString().slice(0, 10);
+    const ip = request.headers.get(&#x27;CF-Connecting-IP&#x27;) || &#x27;unknown&#x27;;
+    const perDevice = Number(env.DAILY_LIMIT_PER_DEVICE || 5);
+    const total = Number(env.DAILY_LIMIT_TOTAL || 50);
+    if (env.LIMITS) {
+      const kIp = &#x27;ip:&#x27; + day + &#x27;:&#x27; + ip, kAll = &#x27;all:&#x27; + day;
+      const [a, b] = await Promise.all([env.LIMITS.get(kIp), env.LIMITS.get(kAll)]);
+      if (Number(a || 0) &gt;= perDevice || Number(b || 0) &gt;= total) return reply({ error: &#x27;limit&#x27; }, 429);
+      await Promise.all([
+        env.LIMITS.put(kIp, String(Number(a || 0) + 1), { expirationTtl: 172800 }),
+        env.LIMITS.put(kAll, String(Number(b || 0) + 1), { expirationTtl: 172800 })
+      ]);
+    }
+
+    const res = await fetch(&#x27;https://api.anthropic.com/v1/messages&#x27;, {
+      method: &#x27;POST&#x27;,
+      headers: { &#x27;x-api-key&#x27;: env.ANTHROPIC_API_KEY, &#x27;anthropic-version&#x27;: &#x27;2023-06-01&#x27;, &#x27;content-type&#x27;: &#x27;application/json&#x27; },
+      body: JSON.stringify({
+        model: env.MODEL || &#x27;claude-sonnet-5-5&#x27;,
+        max_tokens: 8000,
+        messages: [{ role: &#x27;user&#x27;, content: RULES + &#x27;\n\nThe kid\&#x27;s idea: &quot;&quot;&quot;&#x27; + idea + &#x27;&quot;&quot;&quot;&#x27; }]
+      })
+    });
+    if (!res.ok) return reply({ error: &#x27;upstream&#x27; }, 502);
+    const data = await res.json();
+    const text = (data.content || []).filter(c =&gt; c.type === &#x27;text&#x27;).map(c =&gt; c.text).join(&#x27;&#x27;);
+    const i = text.indexOf(&#x27;{&#x27;), j = text.lastIndexOf(&#x27;}&#x27;);
+    if (i &lt; 0 || j &lt;= i) return reply({ error: &#x27;nojson&#x27; }, 502);
+    let spec;
+    try { spec = JSON.parse(text.slice(i, j + 1)); } catch (e) { return reply({ error: &#x27;nojson&#x27; }, 502); }
+    return reply({ spec });
+  }
+};
+</textarea>
+    <p class="tip">Editor fiddly on a phone? Turn the phone sideways, or in Safari tap <b>aA</b> then <b>Request Desktop Website</b>.</p>
+    <label class="check"><input type="checkbox"> Done</label>
+  </section>
+
+  <section class="card" data-step="4"><div class="head"><div class="num">4</div><h2>Add the settings</h2></div>
+    <p style="margin:10px 0 0">In the worker, go to <b>Settings</b>, then <b>Variables and Secrets</b>, and add these four. Copy each name and value into the boxes Cloudflare shows.</p>
+    <div class="kv">
+      <div class="pair"><span class="k">Name</span><span></span><code>ANTHROPIC_API_KEY</code><button class="btn" type="button" data-copy="ANTHROPIC_API_KEY">Copy</button><span class="k">Value<span class="tag">Secret</span></span><span></span><code style="font-family:Nunito,sans-serif">Your API key from step 1</code><span></span></div>
+      <div class="pair"><span class="k">Name</span><span></span><code>ALLOWED_ORIGIN</code><button class="btn" type="button" data-copy="ALLOWED_ORIGIN">Copy</button><span class="k">Value</span><span></span><code id="originText"></code><button class="btn" type="button" id="originCopy" data-copy="">Copy</button></div>
+      <div class="pair"><span class="k">Name</span><span></span><code>DAILY_LIMIT_PER_DEVICE</code><button class="btn" type="button" data-copy="DAILY_LIMIT_PER_DEVICE">Copy</button><span class="k">Value (games per device each day)</span><span></span><code>5</code><button class="btn" type="button" data-copy="5">Copy</button></div>
+      <div class="pair"><span class="k">Name</span><span></span><code>DAILY_LIMIT_TOTAL</code><button class="btn" type="button" data-copy="DAILY_LIMIT_TOTAL">Copy</button><span class="k">Value (games for everyone each day)</span><span></span><code>50</code><button class="btn" type="button" data-copy="50">Copy</button></div>
+    </div>
+    <p class="tip">Pick <b>Secret</b> for the API key so nobody can read it back. Tap <b>Deploy</b> when you're done.</p>
+    <span class="msg" data-msg="pairs"></span>
+    <label class="check"><input type="checkbox"> Done</label>
+  </section>
+
+  <section class="card" data-step="5"><div class="head"><div class="num">5</div><h2>Switch on the daily limits</h2></div>
+    <ol>
+      <li>In Cloudflare, open <b>Storage &amp; Databases</b>, then <b>KV</b>, and create one named <b>gameforge-limits</b>.</li>
+      <li>Back in your worker: <b>Settings</b>, then <b>Bindings</b>, then add a <b>KV namespace</b>.</li>
+      <li>Variable name <b>LIMITS</b>, pick <b>gameforge-limits</b>, save, and <b>Deploy</b>.</li>
+    </ol>
+    <div class="row"><button class="btn alt" type="button" data-copy="gameforge-limits">Copy gameforge-limits</button><button class="btn alt" type="button" data-copy="LIMITS">Copy LIMITS</button><span class="msg" data-msg="kv"></span></div>
+    <label class="check"><input type="checkbox"> Done</label>
+  </section>
+
+  <section class="card" data-step="6"><div class="head"><div class="num">6</div><h2>Switch it on</h2></div>
+    <ol>
+      <li>Copy your worker's address from its page in Cloudflare. It looks like <b>https://gameforge-ai.yourname.workers.dev</b>.</li>
+      <li>Paste it here and tap <b>Save and test</b>.</li>
+    </ol>
+    <input type="url" id="ep" placeholder="https://gameforge-ai.yourname.workers.dev" aria-label="Worker address" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row"><button class="btn" type="button" id="saveEp">Save and test</button><button class="btn alt" type="button" id="offEp">Turn off</button></div>
+    <p class="msg" id="epMsg" aria-live="polite" style="font-size:16px"></p>
+    <div class="row" id="goRow" hidden><a class="btn" href="./">Go make a game</a></div>
+    <div class="tip" style="background:#fff7d6">
+      <p style="margin:0 0 6px"><b>Kids on another iPad or phone?</b> This step switches AI on only for the device you're using. On each device the kids use, repeat just this step (about 1 minute). Steps 1 to 5 never need doing again.</p>
+      <ol style="margin:6px 0">
+        <li>On your device, copy the worker address, then AirDrop or text it to the kids' iPad. If both use the same Apple account, you can copy it on one and paste on the other.</li>
+        <li>On the iPad, open your Game Forge link in Safari.</li>
+        <li>Tap <b>Create a game</b>, scroll down, and tap <b>Let kids type their own ideas</b>.</li>
+        <li>Come to this step 6, paste the address, and tap <b>Save and test</b>.</li>
+        <li>When it says <b>Connected!</b>, tap <b>Go make a game</b>.</li>
+      </ol>
+      <p style="margin:6px 0 0">Using Game Forge from the Home Screen? Do this step inside the Home Screen app, not in Safari: iPhone and iPad keep their settings separate. If the browser's history and website data are cleared, AI switches off; just repeat this step.</p>
+    </div>
+    <div class="row"><button class="btn alt" type="button" id="copyEp">Copy the address</button><span class="msg" id="copyEpMsg"></span></div>
+    <details class="tip"><summary style="font-weight:800;cursor:pointer;min-height:32px">Run your own copy of this site? Turn it on for everyone</summary>
+      <p style="margin:8px 0">In your site's GitHub repo, tap <b>Add file</b>, then <b>Create new file</b>. Name it <b>ai.json</b>, paste the text below, and commit.</p>
+      <div class="row"><button class="btn alt" type="button" id="copyJson">Copy file text</button><span class="msg" id="jsonMsg"></span></div>
+    </details>
+    <label class="check"><input type="checkbox"> Done</label>
+  </section>
+  <p class="foot">Check how much you've spent any time in the Claude Console.</p>
+  <div style="text-align:center"><a class="btn alt" href="./">Back to Game Forge</a></div>
+</div>
+<script>
+{
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+const cards=[...document.querySelectorAll('.card[data-step]')];
+let done={};try{done=JSON.parse(store.get('gf-ai-steps')||'{}')||{};}catch(e){done={};}
+function paint(){let n=0;cards.forEach(c=>{const s=c.dataset.step,cb=c.querySelector('.check input');cb.checked=!!done[s];c.classList.toggle('done',!!done[s]);if(done[s])n++;});
+  document.getElementById('bar').style.width=(n/cards.length*100)+'%';document.getElementById('progress').textContent=n===cards.length?'All done! Go try it.':n+' of '+cards.length+' steps done';}
+cards.forEach(c=>c.querySelector('.check input').addEventListener('change',e=>{done[c.dataset.step]=e.target.checked;store.set('gf-ai-steps',JSON.stringify(done));paint();}));
+paint();
+function say(el,t){if(!el)return;el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>{el.textContent='';},2500);}
+async function copy(text,msgEl,fallbackEl){
+  try{await navigator.clipboard.writeText(text);say(msgEl,'Copied!');}
+  catch(e){if(fallbackEl){fallbackEl.focus();fallbackEl.select();say(msgEl,'Selected. Tap Copy.');}else say(msgEl,'Press and hold to copy it.');}
+}
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{const card=b.closest('.card');copy(b.dataset.copy,card.querySelector('.msg'),null);}));
+document.querySelectorAll('[data-copy-from]').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.copyFrom);copy(t.value,b.closest('.card').querySelector('.msg'),t);}));
+const ORIGIN=location.origin&&location.origin!=='null'?location.origin:'https://your-site.github.io';
+document.getElementById('originText').textContent=ORIGIN;document.getElementById('originCopy').dataset.copy=ORIGIN;
+const ep=document.getElementById('ep'),epMsg=document.getElementById('epMsg');
+ep.value=store.get('gf-ai-endpoint')||store.get('gf-ai-ep')||'';
+const clean=()=>ep.value.trim().replace(/\/+$/,'');
+const ok=u=>/^https:\/\/[^\s"'<>]+$/.test(u);
+async function test(u){
+  try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idea:''})});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===400&&j.error==='empty')return'ok';
+    if(j.error==='setup')return'key';
+    return'other';}
+  catch(e){return'unreach';}
+}
+document.getElementById('saveEp').addEventListener('click',async()=>{
+  const u=clean();document.getElementById('goRow').hidden=true;
+  if(!ok(u)){epMsg.textContent='Paste the address first. It starts with https://';ep.focus();return;}
+  epMsg.textContent='Testing…';const res=await test(u);
+  if(res==='ok'){store.set('gf-ai-endpoint',u);epMsg.textContent='Connected! AI ideas are on for this device.';document.getElementById('goRow').hidden=false;
+    done['6']=true;store.set('gf-ai-steps',JSON.stringify(done));paint();}
+  else if(res==='key')epMsg.textContent='The server works, but it can\'t find your API key. Check step 4: the name must be ANTHROPIC_API_KEY.';
+  else if(res==='unreach')epMsg.textContent='Couldn\'t reach it. Check the address, and that ALLOWED_ORIGIN in step 4 is exactly '+ORIGIN+'. Then Deploy again.';
+  else epMsg.textContent='Something\'s not right yet. Check that you pasted all the code in step 3 and tapped Deploy.';
+});
+document.getElementById('copyEp').addEventListener('click',()=>{const u=clean();const m=document.getElementById('copyEpMsg');if(!ok(u)){say(m,'Paste the address above first.');ep.focus();return;}copy(u,m,null);});
+document.getElementById('offEp').addEventListener('click',()=>{try{localStorage.removeItem('gf-ai-endpoint');}catch(e){}epMsg.textContent='AI ideas are off for this device.';document.getElementById('goRow').hidden=true;});
+document.getElementById('copyJson').addEventListener('click',()=>{const u=clean();const m=document.getElementById('jsonMsg');
+  if(!ok(u)){say(m,'Paste the address above first.');ep.focus();return;}
+  copy(JSON.stringify({endpoint:u}),m,null);});
+}
+</script>
+</body>
+</html>
