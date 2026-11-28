@@ -108,6 +108,9 @@ input[type=url]{width:100%;min-height:48px;border:0;border-radius:14px;box-shado
     <textarea id="code" readonly aria-label="Worker code">// Game Forge AI server (Cloudflare Worker).
 // Turns a kid&#x27;s typed idea into a game for the Game Forge web app, using your Claude API key.
 // Setup steps are in AI-SETUP.md.
+// Also runs the rooms for playing together (the Room class at the bottom), when deployed with wrangler.
+
+import { DurableObject } from &#x27;cloudflare:workers&#x27;;
 
 const RULES = &quot;You design small 3D platform/battle games for kids aged 8-11 from their own words. Reply with ONLY one JSON object, no other text, in exactly this shape:\n{\&quot;title\&quot;:string (max 40 chars, fun),\n \&quot;note\&quot;:string (one short cheerful sentence to the kid about what you made; if you changed anything for safety, say what you did instead),\n \&quot;theme\&quot;:{\&quot;sky\&quot;:\&quot;#rrggbb\&quot;,\&quot;ground\&quot;:\&quot;#rrggbb\&quot;,\&quot;floor\&quot;:\&quot;grass|lava|water|void\&quot;,\&quot;light\&quot;:\&quot;day|sunset|night\&quot;,\&quot;decor\&quot;:\&quot;trees|rocks|crystals|clouds|candy|none\&quot;},\n \&quot;player\&quot;:{\&quot;speed\&quot;:1-10,\&quot;jump\&quot;:1-10,\&quot;gravity\&quot;:1-10,\&quot;hp\&quot;:3-10,\&quot;color\&quot;:\&quot;#rrggbb\&quot;},\n \&quot;blaster\&quot;:{\&quot;kind\&quot;:\&quot;paintball|foam|laser|snowball|bubbles\&quot;,\&quot;color\&quot;:\&quot;#rrggbb\&quot;,\&quot;rate\&quot;:1-10},\n \&quot;platforms\&quot;:[{\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;w\&quot;:n,\&quot;d\&quot;:n,\&quot;h\&quot;:n,\&quot;color\&quot;:\&quot;#rrggbb\&quot;,\&quot;kind\&quot;:\&quot;normal|bounce|crumble\&quot;,\&quot;move\&quot;:null or {\&quot;axis\&quot;:\&quot;x|y|z\&quot;,\&quot;dist\&quot;:1-6,\&quot;speed\&quot;:0.3-2}}],\n \&quot;hazards\&quot;:[{\&quot;type\&quot;:\&quot;lava|spikes|spinner\&quot;,\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;w\&quot;:n,\&quot;d\&quot;:n,\&quot;speed\&quot;:0.5-2}],\n \&quot;coins\&quot;:[[x,y,z]],\n \&quot;enemies\&quot;:[{\&quot;type\&quot;:\&quot;robot|slime|drone|monster|ghost\&quot;,\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;hp\&quot;:1-5,\&quot;speed\&quot;:1-10,\&quot;shoots\&quot;:true|false,\&quot;color\&quot;:\&quot;#rrggbb\&quot;,\&quot;size\&quot;:0.6-2}],\n \&quot;boss\&quot;:null or {\&quot;type\&quot;:\&quot;robot|slime|drone|monster|ghost\&quot;,\&quot;name\&quot;:string,\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;hp\&quot;:8-40,\&quot;speed\&quot;:1-8,\&quot;shoots\&quot;:true|false,\&quot;color\&quot;:\&quot;#rrggbb\&quot;,\&quot;size\&quot;:2-5},\n \&quot;goal\&quot;:{\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n},\n \&quot;win\&quot;:\&quot;goal|boss|coins\&quot;,\n \&quot;checkpoints\&quot;:[[x,y,z]],\n \&quot;timeLimit\&quot;:0 or 30-300,\n \&quot;music\&quot;:\&quot;chiptune|synthwave|spooky|orchestral|none\&quot;,\n \&quot;zones\&quot;:[{\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;r\&quot;:3-15,\&quot;sound\&quot;:\&quot;wind|waves|birds|bubbles|lava|spooky|machine\&quot;}],\n \&quot;sounds\&quot;:{} or {\&quot;&lt;event&gt;\&quot;:{\&quot;sound\&quot;:\&quot;&lt;name&gt;\&quot;,\&quot;repeat\&quot;:\&quot;always|half|once\&quot;,\&quot;wobble\&quot;:true|false,\&quot;volume\&quot;:0-1}}}\nWorld rules:\n- Units are meters. A platform&#x27;s y is its TOP surface height; h is its thickness (default 1). The player starts at x=0,z=0 on a 6x6 start pad whose top is y=0 (added for you; do not overlap it). Defaults speed 6, jump 6, gravity 5: the player can jump about 2.5 m up and about 5 m across.\n- Keep x and z within -70..70 and y within -5..40.\n- Every platform must be reachable from the previous one: edge-to-edge horizontal gap at most 3.5 and rise at most 2. Platforms are usually 3-6 wide; arenas 12-20.\n- floor \&quot;grass\&quot;: walkable ground at y=0 (good for battle arenas). \&quot;lava\&quot;: falling costs a heart. \&quot;water\&quot;/\&quot;void\&quot;: falling respawns. Obstacle courses use lava, water or void with a winding path of 18-40 platforms that climbs, curves and includes a few moving platforms.\n- Coins float about 1 above a surface; give 10-30 along the path.\n- Enemies and the boss stand on a platform or the ground: their y is that surface&#x27;s top, and the platform must be big enough (at least 4x4, boss arena at least 12x12). Use 3-12 enemies. Hazards sit on a surface (y = its top); spinners are rotating bars (w = bar length 3-7) on a platform at least as wide.\n- The goal (a flag) stands on the last platform (goal y = its top). win: \&quot;goal\&quot; = reach the flag, \&quot;boss\&quot; = pop the boss, \&quot;coins\&quot; = collect every coin. Use \&quot;boss\&quot; when a boss is the point.\n- Bright, saturated cartoon colors that fit the idea.\n- Platform kinds: \&quot;bounce\&quot; pads launch the player about 6 m up (great for reaching high places); \&quot;crumble\&quot; blocks break half a second after you land and come back after 4 s (never moving). Use a few of each in courses; most platforms stay \&quot;normal\&quot;.\n- Put 1-3 checkpoints on platforms along long courses (checkpoint y = that surface&#x27;s top). Set timeLimit only if the kid asks for a race or timer, else 0.\n- Pick music that fits the mood: chiptune for bright and fun, synthwave for space or neon, spooky for ghosts and night, orchestral for big boss battles. Add 0-3 sound spots (zones) where they fit, like lava near lava or birds in a jungle.\n- \&quot;sounds\&quot; is optional; only fill it if the kid asks for certain sounds. Events: jump, land, dash, step, coin, lava, bounce, break, start, checkpoint, timerlow, win, lose, shoot, pop, hurt. Sounds: boing, hop, blip, coin, chime, zap, laser, pop, splash, sizzle, crash, whoosh, step, thud, ding, fanfare, buzzer, tick, ouch, none.\nAlways kid-safe and cartoony: no blood, gore, dying words, real guns, real people, brands, copyrighted characters, horror, or mean content. Turn those into cartoon versions instead (blasters shoot paintballs, foam darts, lasers, snowballs or bubbles; enemies pop into confetti; invent original characters with fun names). Never refuse: always make a fun, safe game.&quot;;
 
@@ -131,11 +134,17 @@ export default {
     if (request.method === &#x27;GET&#x27; &amp;&amp; new URL(request.url).pathname === &#x27;/ice&#x27;) {
       if (!okOrigin) return reply({ error: &#x27;origin&#x27; }, 403);
       if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return reply({ iceServers: null, error: &#x27;noturn&#x27; });
+      if (env.LIMITS) { // stop anyone from grabbing relay details over and over
+        const k = &#x27;ice:&#x27; + new Date().toISOString().slice(0, 10) + &#x27;:&#x27; + (request.headers.get(&#x27;CF-Connecting-IP&#x27;) || &#x27;unknown&#x27;);
+        const n = Number(await env.LIMITS.get(k) || 0);
+        if (n &gt;= Number(env.DAILY_ROOMS_PER_DEVICE || 60)) return reply({ iceServers: null, error: &#x27;limit&#x27; }, 429);
+        await env.LIMITS.put(k, String(n + 1), { expirationTtl: 172800 });
+      }
       try {
         const r = await fetch(&#x27;https://rtc.live.cloudflare.com/v1/turn/keys/&#x27; + env.TURN_KEY_ID + &#x27;/credentials/generate-ice-servers&#x27;, {
           method: &#x27;POST&#x27;,
           headers: { &#x27;Authorization&#x27;: &#x27;Bearer &#x27; + env.TURN_KEY_API_TOKEN, &#x27;Content-Type&#x27;: &#x27;application/json&#x27; },
-          body: JSON.stringify({ ttl: 86400 })
+          body: JSON.stringify({ ttl: 14400 })
         });
         if (!r.ok) return reply({ iceServers: null, error: &#x27;turn&#x27; });
         const j = await r.json();
@@ -147,6 +156,23 @@ export default {
         return reply({ iceServers: ice });
       } catch (e) { return reply({ iceServers: null, error: &#x27;turn&#x27; }); }
     }
+    // Playing together: each room code gets its own little relay that passes messages between the iPads.
+    const path = new URL(request.url).pathname;
+    if (request.method === &#x27;GET&#x27; &amp;&amp; path.startsWith(&#x27;/room/&#x27;)) {
+      if (!okOrigin) return new Response(&#x27;origin&#x27;, { status: 403 });
+      if (request.headers.get(&#x27;Upgrade&#x27;) !== &#x27;websocket&#x27;) return new Response(&#x27;websocket only&#x27;, { status: 426 });
+      if (!env.ROOMS) return new Response(&#x27;rooms are not set up&#x27;, { status: 501 });
+      const code = path.slice(6).toUpperCase();
+      if (!/^[A-Z]{4}$/.test(code)) return new Response(&#x27;bad code&#x27;, { status: 400 });
+      if (env.LIMITS) {
+        const k = &#x27;room:&#x27; + new Date().toISOString().slice(0, 10) + &#x27;:&#x27; + (request.headers.get(&#x27;CF-Connecting-IP&#x27;) || &#x27;unknown&#x27;);
+        const n = Number(await env.LIMITS.get(k) || 0);
+        if (n &gt;= Number(env.DAILY_ROOMS_PER_DEVICE || 200)) return new Response(&#x27;limit&#x27;, { status: 429 });
+        await env.LIMITS.put(k, String(n + 1), { expirationTtl: 172800 });
+      }
+      return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
+    }
+
     if (request.method !== &#x27;POST&#x27;) return reply({ error: &#x27;method&#x27; }, 405);
     if (!okOrigin) return reply({ error: &#x27;origin&#x27; }, 403);
     if (!env.ANTHROPIC_API_KEY) return reply({ error: &#x27;setup&#x27; }, 500);
@@ -190,6 +216,73 @@ export default {
     return reply({ spec });
   }
 };
+
+// One Room per 4-letter code. The host&#x27;s iPad and up to 7 others connect by WebSocket;
+// the Room just passes their messages along. Nothing is stored.
+export class Room extends DurableObject {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const role = url.searchParams.get(&#x27;role&#x27;);
+    const key = String(url.searchParams.get(&#x27;key&#x27;) || &#x27;&#x27;).slice(0, 40);
+    const pair = new WebSocketPair();
+    const client = pair[0], server = pair[1];
+    const live = this.ctx.getWebSockets().filter(w =&gt; w.readyState !== 3);
+    const att = w =&gt; { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } };
+    const host = live.find(w =&gt; att(w).role === &#x27;host&#x27;);
+    this.ctx.acceptWebSocket(server);
+    const say = obj =&gt; { try { server.send(JSON.stringify(obj)); } catch (e) {} };
+    if (role === &#x27;host&#x27;) {
+      if (host &amp;&amp; att(host).key !== key) { say({ t: &#x27;_taken&#x27; }); server.close(4001, &#x27;taken&#x27;); }
+      else {
+        if (host) { try { host.serializeAttachment({ role: &#x27;old&#x27; }); host.close(4002, &#x27;replaced&#x27;); } catch (e) {} }
+        server.serializeAttachment({ role: &#x27;host&#x27;, key });
+        say({ t: &#x27;_ok&#x27; });
+      }
+    } else {
+      const joiners = live.filter(w =&gt; att(w).role === &#x27;join&#x27;);
+      if (!host) { say({ t: &#x27;_nohost&#x27; }); server.close(4004, &#x27;no room&#x27;); }
+      else if (joiners.length &gt;= 7) { say({ t: &#x27;_full&#x27; }); server.close(4003, &#x27;full&#x27;); }
+      else {
+        const id = crypto.randomUUID().replace(/-/g, &#x27;&#x27;).slice(0, 10);
+        server.serializeAttachment({ role: &#x27;join&#x27;, id });
+        say({ t: &#x27;_ok&#x27;, id });
+        try { host.send(JSON.stringify({ t: &#x27;_joined&#x27;, from: id })); } catch (e) {}
+      }
+    }
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  webSocketMessage(ws, msg) {
+    if (typeof msg !== &#x27;string&#x27; || msg.length &gt; 500000) return;
+    let m; try { m = JSON.parse(msg); } catch (e) { return; }
+    if (!m || typeof m !== &#x27;object&#x27;) return;
+    const att = w =&gt; { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } };
+    const me = att(ws);
+    const live = this.ctx.getWebSockets().filter(w =&gt; w !== ws &amp;&amp; w.readyState === 1);
+    if (me.role === &#x27;host&#x27;) {
+      if (m.t === &#x27;_kick&#x27;) { live.filter(w =&gt; att(w).role === &#x27;join&#x27; &amp;&amp; att(w).id === m.to).forEach(w =&gt; { try { w.close(4005, &#x27;bye&#x27;); } catch (e) {} }); return; }
+      const out = JSON.stringify(m.d);
+      live.filter(w =&gt; att(w).role === &#x27;join&#x27; &amp;&amp; (m.to === &#x27;*&#x27; || att(w).id === m.to)).forEach(w =&gt; { try { w.send(out); } catch (e) {} });
+    } else if (me.role === &#x27;join&#x27;) {
+      const host = live.find(w =&gt; att(w).role === &#x27;host&#x27;);
+      if (host) { try { host.send(JSON.stringify({ from: me.id, d: m.d })); } catch (e) {} }
+    }
+  }
+  gone(ws) {
+    const att = w =&gt; { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } };
+    const me = att(ws);
+    try { ws.serializeAttachment({ role: &#x27;gone&#x27; }); } catch (e) {}
+    const live = this.ctx.getWebSockets().filter(w =&gt; w !== ws &amp;&amp; w.readyState === 1);
+    if (me.role === &#x27;host&#x27;) {
+      live.filter(w =&gt; att(w).role === &#x27;join&#x27;).forEach(w =&gt; { try { w.close(4006, &#x27;host left&#x27;); } catch (e) {} });
+    } else if (me.role === &#x27;join&#x27;) {
+      const host = live.find(w =&gt; att(w).role === &#x27;host&#x27;);
+      if (host) { try { host.send(JSON.stringify({ t: &#x27;_left&#x27;, from: me.id })); } catch (e) {} }
+    }
+    try { ws.close(1000, &#x27;bye&#x27;); } catch (e) {}
+  }
+  webSocketClose(ws) { this.gone(ws); }
+  webSocketError(ws) { this.gone(ws); }
+}
 </textarea>
     <p class="tip">Stuck on a phone? The editor often won't let you paste ("Unable to read from the browser's clipboard"). Switch to a computer for steps 3 to 5; your ticks stay on this device, so just tick them again there.</p>
     <label class="check"><input type="checkbox"> Done</label>
@@ -247,18 +340,6 @@ export default {
       <div class="row"><button class="btn alt" type="button" id="copyJson">Copy file text</button><span class="msg" id="jsonMsg"></span></div>
     </details>
     <label class="check"><input type="checkbox"> Done</label>
-  </section>
-  <section class="card" style="background:#eef6ff">
-    <h2 style="margin:0 0 6px">Extra: rooms won't connect?</h2>
-    <p style="margin:0 0 8px">If <b>Join a room</b> says <b>"Found room … but couldn't link up"</b>, your Wi-Fi is blocking the iPads from talking directly. Give your AI server a free relay to fix it (about 5 minutes, on a computer):</p>
-    <ol>
-      <li>Make sure your worker has the newest code: in step 3, click <b>Copy the code</b> again, paste it over the old code, and <b>Deploy</b>.</li>
-      <li>In Cloudflare, type <b>TURN</b> in <b>Quick search</b> and open <b>TURN Server</b> (under <b>Realtime</b>). Click <b>Create</b> and name it <b>gameforge-rooms</b>.</li>
-      <li>It shows a <b>Turn Token ID</b> and an <b>API Token</b>. Copy both now; the API token is only shown once.</li>
-      <li>Go to your worker, then <b>Settings</b>, then <b>Variables and Secrets</b>, then <b>+ Add</b>. Add two, both as <b>Secret</b>: <b>TURN_KEY_ID</b> = the Turn Token ID, and <b>TURN_KEY_API_TOKEN</b> = the API Token. Deploy.</li>
-      <li>On the iPads, close Game Forge completely and reopen it. Both iPads need AI switched on (step 6), because that's how they find the relay.</li>
-    </ol>
-    <div class="row"><button class="btn alt" type="button" data-copy="TURN_KEY_ID">Copy TURN_KEY_ID</button><button class="btn alt" type="button" data-copy="TURN_KEY_API_TOKEN">Copy TURN_KEY_API_TOKEN</button><span class="msg"></span></div>
   </section>
   <p class="foot">Check how much you've spent any time in the Claude Console.</p>
   <div style="text-align:center"><a class="btn alt" href="./">Back to Game Forge</a></div>
