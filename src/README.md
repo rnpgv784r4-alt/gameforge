@@ -17,6 +17,7 @@ Then copy those two files to the repo root.
   python3 src/test/t_shop.py    (one Shop Rush round)
   python3 src/test/t_pip.py     (Pip model code path, fake loader)
   python3 src/test/t_adv.py     (Pip's Space Adventure: every level mechanic, rocket, Core, finale)
+  python3 src/test/t_pad.py     (Xbox / game controller with a fake pad)
 - Adventure levels are defined in engine.js: function adventure(n). Mechanics: '// ===== Adventure mechanics' block.
 - Add ?debug=1 to the site URL for an on-screen error box.
 - forge/gen_home2.py is an old one-off generator (needs gen_home.py, not kept).

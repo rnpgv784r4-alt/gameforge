@@ -14,10 +14,10 @@ LOADER=r"""(function(T){
  function col(r,g,b){return{r,g,b,copy(){return this;},set(){return this;}};}
  function mat(r,g,b){const m={color:col(r,g,b),userData:{},clone(){return mat(r,g,b);}};return m;}
  class N extends T.Group{constructor(n){super();this.name=n;}}
- T.GLTFLoader=class{load(url,ok){setTimeout(()=>{const sc=new N('Rig');const t=new N('Torso');sc.add(t);t.add(new N('StarboardArm'));
-   const m1=new T.Mesh({},mat(0.95,0.13,0.03));const m2=new T.Mesh({},mat(0.1,0.1,0.1));t.add(m1);t.add(m2);
-   ok({scene:sc,animations:['Idle','Run','Jump'].map(n=>({name:n,tracks:[{name:'Rig.position'},{name:'Torso.quaternion'}]}))});},10);}};
- T.SkeletonUtils={clone(o){return o;}};
+ function make(){const sc=new N('Rig');const t=new N('Torso');sc.add(t);t.add(new N('StarboardArm'));
+   const m1=new T.Mesh({},mat(0.95,0.13,0.03));const m2=new T.Mesh({},mat(0.1,0.1,0.1));t.add(m1);t.add(m2);sc.__make=make;return sc;}
+ T.GLTFLoader=class{load(url,ok){setTimeout(()=>{ok({scene:make(),animations:['Idle','Run','Jump'].map(n=>({name:n,tracks:[{name:'Rig.position'},{name:'Torso.quaternion'}]}))});},10);}};
+ T.SkeletonUtils={clone(o){return o.__make?o.__make():o;}};
  T.LoopOnce=2200;
  T.AnimationMixer=class{constructor(){__pip.mixers++;}clipAction(c){const a={timeScale:1,reset(){return a;},setEffectiveWeight(){return a;},fadeIn(){return a;},fadeOut(){return a;},play(){__pip.plays[c.name]=(__pip.plays[c.name]||0)+1;return a;},setLoop(){return a;}};return a;}update(){__pip.updates++;}};
 })(window.THREE);"""
@@ -37,8 +37,12 @@ with sync_playwright() as p:
     r=pg.evaluate("""()=>new Promise(res=>{const s=generate({world:'space',kind:'race',foe:'mix',level:'easy',style:'cartoon',cam:'third',seed:3});
       const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:800px;height:500px';document.body.appendChild(d);
       const g=Engine.create(d,s,{});setTimeout(()=>{const out={pip:window.__pip,st:g.state()};g.destroy();d.remove();res(out);},700);})""")
+    pg.evaluate("()=>localStorage.setItem('gf-nm','T')")
+    pg.evaluate('()=>gfTest.openAdv(3)');pg.wait_for_timeout(800)
+    sm=pg.evaluate("()=>gfTest.game().debug('info').sentryMdl")
+    print('sentry model',sm)
     print('pip',r['pip']);print('errors',errs,'warnings',warns)
-    ok=r['pip']['mixers']>=1 and r['pip']['updates']>5 and r['pip']['plays'].get('Idle') and not errs and not warns
+    ok=sm==[True] and r['pip']['mixers']>=1 and r['pip']['updates']>5 and r['pip']['plays'].get('Idle') and not errs and not warns
     print('PIP OK' if ok else 'PIP FAIL')
     b.close()
 os.remove(os.path.join(HERE,'_fake_gltf.js'))
