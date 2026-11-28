@@ -19,5 +19,10 @@ IcosahedronGeometry:class{constructor(){const a=new Float32Array(9*80);this.user
 InstancedMesh:class extends O{constructor(g,m,n){super();if(!g||!m||!(n>0))throw new Error('bad instanced');this.geometry=g;this.material=m;this.count=n;this.instanceMatrix={needsUpdate:false};this.isMesh=true;}setMatrixAt(i){if(i>=this.count)throw new Error('instance out of range');}},
 Matrix4:class{compose(){return this;}},Quaternion:class{setFromEuler(){return this;}},Euler:class{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}},
 PMREMGenerator:class{fromEquirectangular(){return{texture:{}};}dispose(){}},
+ShaderMaterial:class{constructor(p){p=p||{};if(!p.vertexShader||!p.fragmentShader)throw new Error('shader src');this.uniforms=p.uniforms||{};this.userData={};}},
+ PointsMaterial:M,
+ BufferAttribute:class{constructor(a,n){if(!(a instanceof Float32Array)||n!==3)throw new Error('bad attr');this.array=a;this.count=a.length/3;}getX(i){return this.array[i*3];}getY(i){return this.array[i*3+1];}getZ(i){return this.array[i*3+2];}setXYZ(i,x,y,z){if(i>=this.count||!isFinite(x+y+z))throw new Error('bad xyz');this.array[i*3]=x;this.array[i*3+1]=y;this.array[i*3+2]=z;}},
+ BufferGeometry:class{constructor(){this.attributes={};this.userData={};}setAttribute(n,a){this.attributes[n]=a;return this;}dispose(){}},
+ Points:class extends O{constructor(g,m){super();if(!g||!m)throw new Error('points needs geo+mat');this.geometry=g;this.material=m;}},
 AdditiveBlending:2,BackSide:1,sRGBEncoding:3001,LinearEncoding:3000,ACESFilmicToneMapping:4,NoToneMapping:0};
 geo.forEach(n=>T[n]=G);window.THREE=T;})();

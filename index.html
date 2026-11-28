@@ -1019,7 +1019,7 @@ function create(root,spec,hooks){
     const groundM=(c,glow)=>{const s=sty();if(s!=='blocky'&&s!=='retro')return mat(c,glow);const t=tex(s).clone();t.needsUpdate=true;t.repeat.set(s==='blocky'?160:60,s==='blocky'?160:60);const m=newMat(c,glow);m.map=t;return m;};
     const grid=y=>{if(sty()==='neon'&&T.GridHelper){const gh=new T.GridHelper(500,125,'#ff2fd6','#22e3ff');gh.position.y=y;world.add(gh);}};
     if(th.floor==='grass'){const g=add(new T.PlaneGeometry(500,500),groundM(th.ground),0,-0.02,0,world);g.rotation.x=-Math.PI/2;g.castShadow=false;killY=-25;grid(0.01);}
-    else if(th.floor==='lava'&&lavaFx()&&T.ShaderMaterial){const g=add(new T.PlaneGeometry(500,500),lavaMaterial(),0,-4,0,world,false);g.rotation.x=-Math.PI/2;killY=-3.2;buildLava(baseY);}
+    else if(th.floor==='lava'&&lavaFx()&&T.ShaderMaterial){const g=add(new T.PlaneGeometry(500,500),lavaMaterial(),0,-4,0,world,false);g.rotation.x=-Math.PI/2;killY=-3.2;try{buildLava(-4);}catch(e){console.warn('lava extras off',e);}}
     else if(th.floor==='lava'||th.floor==='water'){const g=add(new T.PlaneGeometry(500,500),groundM(th.floor==='lava'?'#ff5a1f':'#2f8fff',th.floor==='lava'),0,-4,0,world,false);g.rotation.x=-Math.PI/2;g.receiveShadow=true;killY=-3.2;grid(-3.98);}
     else{killY=-25;grid(-12);}
     if(S.kind!=='shop'){solidFrom({x:0,y:0,z:0,w:6,d:6,h:1,move:null,kind:'normal'},'#f4f1e8');
