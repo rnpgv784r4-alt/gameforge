@@ -2,7 +2,9 @@
 
 Site files at the repo root are BUILT from this folder.
 
-Build:  python3 src/player/build.py   -> src/player/site/index.html + ai-setup.html
+Build:
+  python3 src/forge/sync_engine.py   (copies forge/engine.js into forge/index.html)
+  python3 src/player/build.py        -> src/player/site/index.html + ai-setup.html
 Then copy those two files to the repo root.
 
 - forge/engine.js   3D engine (three.js r128). Spliced into forge/index.html inside <script id="engine">.
@@ -13,4 +15,8 @@ Then copy those two files to the repo root.
 - test/  headless Playwright tests with a fake three.js (mock3.js):
   python3 src/test/t_styles.py  (every world/type/style/camera)
   python3 src/test/t_shop.py    (one Shop Rush round)
+  python3 src/test/t_pip.py     (Pip model code path, fake loader)
+  python3 src/test/t_adv.py     (Pip's Space Adventure: every level mechanic, rocket, Core, finale)
+- Adventure levels are defined in engine.js: function adventure(n). Mechanics: '// ===== Adventure mechanics' block.
+- Add ?debug=1 to the site URL for an on-screen error box.
 - forge/gen_home2.py is an old one-off generator (needs gen_home.py, not kept).

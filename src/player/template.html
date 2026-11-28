@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-28d';
+window.GF_BUILD='2026-11-28e';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -78,6 +78,15 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 .ai textarea{width:100%;min-height:90px;border:0;border-radius:18px;padding:12px 14px;font-size:18px;background:#fff;box-shadow:inset 0 0 0 2px #cfe9fb;resize:vertical}
 .grid:has(.hero[data-step=build]) .side{grid-template-rows:auto auto;align-content:start}
 .mine .shelf{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.advcard{margin-top:22px;background:linear-gradient(135deg,#0b1240 0%,#2a1a5e 100%);color:#fff}
+.advcard h2{color:#fff}
+.advcard p{margin:6px 0 14px;opacity:.88;font-weight:700}
+.advlv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.advlv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lv{border:0;border-radius:18px;min-height:100px;padding:12px 14px;text-align:left;font:800 18px/1.15 Nunito,system-ui,sans-serif;color:#0b1240;background:#ffd23f;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:manipulation}
+.lv b{font-size:13px;opacity:.75}
+.lv.done{background:#47d16a}
+.lv[disabled]{background:#343a6b;color:#aeb4dd;cursor:default;box-shadow:none}
 .mine{margin-top:22px}
 .mine h2{margin-bottom:12px}
 /*EDITOR_CSS*/
@@ -157,6 +166,11 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
     </div>
   </div>
   <a class="pill blue" id="resumeAi" href="ai-setup.html" hidden style="text-decoration:none;margin-top:22px;width:100%">Continue AI setup</a>
+  <section class="card advcard" aria-labelledby="advH">
+    <h2 id="advH">Pip's Space Adventure</h2>
+    <p>Four levels. Reach the rocket to fly on, and beat the Dread-AI Core at the end!</p>
+    <div class="advlv" id="advLv"></div>
+  </section>
   <section class="card shelfcard mine" aria-labelledby="mineH">
     <h2 id="mineH">My games</h2>
     <div class="shelf" id="shelf"></div>
@@ -256,6 +270,24 @@ function thumbFor(s){
   let plats='';[[150,128,60],[118,108,52],[88,90,46],[60,74,40],[36,60,34]].forEach((q,i)=>{plats+=`<path d="M${q[0]} ${q[1]} l${q[2]} -6 l0 9 l-${q[2]} 6z" fill="${cols[i]}"/><path d="M${q[0]} ${q[1]+9} l${q[2]} -6 l0 6 l-${q[2]} 6z" fill="#00000033"/>`;});
   return `<svg class="thumb-gen" viewBox="0 0 240 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="170" fill="${sky}"/><path d="M0 70 L240 58 L240 170 L0 170Z" fill="${floor}"/>${plats}<g fill="none" stroke="#ffd23f" stroke-width="3"><ellipse cx="74" cy="60" rx="4" ry="6"/><ellipse cx="120" cy="84" rx="4" ry="6"/><ellipse cx="174" cy="108" rx="4" ry="6"/></g><path d="M178 170 L240 150 L240 170Z" fill="#fff3ea"/><rect x="196" y="122" width="22" height="30" rx="10" fill="${s.player.color}"/><circle cx="207" cy="118" r="10" fill="#ffe0bd"/><path d="M197 116 a10 10 0 0 1 20 0z" fill="${s.player.color}"/></svg>`;
 }
+// ---------- Pip's Space Adventure ----------
+const ADVK='gf-adv';
+function advLoad(){try{const o=JSON.parse(localStorage.getItem(ADVK));return o&&typeof o==='object'?o:{};}catch(e){return{};}}
+function advSave(o){try{localStorage.setItem(ADVK,JSON.stringify(o));}catch(e){}}
+function renderAdv(){const el=$('advLv');if(!el)return;const pr=advLoad();el.textContent='';
+  Engine.ADV_NAMES.forEach((nm,i)=>{const n=i+1,done=pr['l'+n],open=n===1||!!pr['l'+(n-1)];
+    const b=document.createElement('button');b.type='button';b.className='lv'+(done?' done':'');b.disabled=!open;
+    const a=document.createElement('b');a.textContent='Level '+n;const t=document.createElement('span');t.textContent=nm;
+    const st=document.createElement('b');st.textContent=done?'\u2713 Best '+Math.round(done.t)+'s \u00b7 '+done.c+' coins':open?'\u25b6 Play':'\ud83d\udd12 Beat level '+(n-1);
+    b.append(a,t,st);b.addEventListener('click',()=>{const go=()=>openAdv(n);if(!needName(go))go();});el.appendChild(b);});}
+function openAdv(n){const s=Engine.normalize(Engine.adventure(n));s.player.color=me.col||s.player.color;openGame(s,{id:null,mine:false,adv:n});}
+function advEnd(r){if(!current||!current.adv||!r.win)return null;const n=current.adv,pr=advLoad(),old=pr['l'+n];
+  pr['l'+n]={t:old?Math.min(old.t,r.time):r.time,c:Math.max(old?old.c:0,r.coins)};advSave(pr);
+  if(n<4)return{h:'Level '+n+' complete!',p:'Time '+r.time.toFixed(1)+'s \u00b7 '+r.coins+' coins. Next stop: '+Engine.ADV_NAMES[n]+'!',btn:'Fly to Level '+(n+1)};
+  let tc=0;for(let i=1;i<=4;i++)tc+=(pr['l'+i]||{c:0}).c;
+  return{h:'You saved the galaxy!',p:'Pip blasted the Dread-AI Core and flew home a hero! '+r.time.toFixed(1)+'s \u00b7 '+tc+' coins across the whole adventure.',btn:'Back to the menu'};}
+window.gfTest={game:()=>game,openAdv:n=>openAdv(n)};
+function advAction(m){if(!current||!current.adv||m!=='win')return false;const n=current.adv;if(n<4)openAdv(n+1);else openMenu();return true;}
 function renderShelf(){
   const el=$('shelf'),list=loadMine();el.textContent='';$('shelfEmpty').hidden=list.length>0;
   for(const g of list){const s=Engine.normalize(g.spec);
@@ -395,7 +427,7 @@ function showGame(){
 function aiProgress(){let d={};try{d=JSON.parse(store.get('gf-ai-steps')||'{}')||{};}catch(e){}const n=Object.values(d).filter(Boolean).length;return n;}
 function paintResume(){const n=aiProgress();const show=!AI_ENDPOINT&&n>0;const b=$('resumeAi');b.hidden=!show;if(show)b.textContent='Continue AI setup ('+n+' of 6 done)';
   const offer=document.querySelector('#aiOffer a');if(offer)offer.textContent=show?'Continue AI setup ('+n+' of 6 done)':'Let kids type their own ideas';}
-function openMenu(){closeEditor();$('menu').classList.remove('off');$('bar').hidden=true;if(game)game.pause(true);renderShelf();paintResume();if(window.gfSpin)gfSpin();}
+function openMenu(){closeEditor();$('menu').classList.remove('off');$('bar').hidden=true;if(game)game.pause(true);renderShelf();renderAdv();paintResume();if(window.gfSpin)gfSpin();}
 function openGame(s,cur){
   spec=s;current=cur||{id:null,mine:false};
   if(game){try{game.setSpec(s);}catch(e){console.error('switch game failed, starting fresh',e);try{game.destroy();}catch(_){}game=null;$('stage').innerHTML='';}}
@@ -403,9 +435,10 @@ function openGame(s,cur){
 }
 function startGame(){
   if(!spec)return;$('menu').classList.add('off');$('bar').hidden=false;$('ttl').textContent=spec.title;myFinish=null;dlgClose('roomDlg');
-  if(!game){try{game=Engine.create($('stage'),spec,{onFrame:tick,onEnd:r=>{myFinish=r.win?r.time:null;},onRestart:()=>{myFinish=null;}});}catch(e){console.error('game failed to start',e);game=null;$('stage').innerHTML='';$('menu').classList.remove('off');$('bar').hidden=true;note('Oops, that game could not start. Try another style.');return;}}
+  if(!game){try{game=Engine.create($('stage'),spec,{onFrame:tick,onEnd:r=>{myFinish=r.win?r.time:null;},onRestart:()=>{myFinish=null;},endScreen:advEnd,endAction:advAction});}catch(e){console.error('game failed to start',e);game=null;$('stage').innerHTML='';$('menu').classList.remove('off');$('bar').hidden=true;note('Oops, that game could not start. Try another style.');return;}}
   else game.pause(false);
   if(!current)current={id:null,mine:false};
+  const isAdv=!!current.adv;$('editBtn').hidden=isAdv;$('shareGame').hidden=isAdv;
   game.unlockAudio();buildSliders();buildSound();renderPeople();
 }
 let sharedSpec=null;
@@ -594,7 +627,7 @@ $('joinClose').addEventListener('click',()=>{if(net&&!net.host&&!net.got)leave('
   spec=null;isSample=true;
   let shown=Engine.normalize(Engine.demo());
   if(h.g){try{sharedSpec=Engine.normalize(await decode(h.g));shown=sharedSpec;isSample=false;soloLink=base()+'#g='+h.g;}catch(e){note('That game link looks broken. Ask for it again.');}}
-  spec=shown;showGame();spec=null;renderShelf();paintResume();
+  spec=shown;showGame();spec=null;renderShelf();renderAdv();paintResume();
   window.addEventListener('pageshow',paintResume);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')paintResume();});
   if(h.r){$('joinCode').value=h.r.toUpperCase().slice(0,4);const go=()=>{dlgOpen('joinDlg');joinRoom(h.r);};if(!needName(go))go();}
 })();
