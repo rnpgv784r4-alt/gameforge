@@ -1,0 +1,22 @@
+{
+  // Game Forge server: AI building + rooms for playing together.
+  "name": "gameforge-ai",
+  "main": "worker.js",
+  "compatibility_date": "2025-11-01",
+  "workers_dev": true,
+  "keep_vars": true,
+  "vars": {
+    "ALLOWED_ORIGIN": "https://rnpgv784r4-alt.github.io",
+    "DAILY_LIMIT_PER_DEVICE": "5",
+    "DAILY_LIMIT_TOTAL": "50"
+  },
+  "kv_namespaces": [
+    { "binding": "LIMITS", "id": "43764c69276e4969ae2c950c3212e7a2" }
+  ],
+  "durable_objects": {
+    "bindings": [ { "name": "ROOMS", "class_name": "Room" } ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room"] }
+  ]
+}

@@ -1,0 +1,178 @@
+// Game Forge AI server (Cloudflare Worker).
+// Turns a kid's typed idea into a game for the Game Forge web app, using your Claude API key.
+// Setup steps are in AI-SETUP.md.
+// Also runs the rooms for playing together (the Room class at the bottom), when deployed with wrangler.
+
+import { DurableObject } from 'cloudflare:workers';
+
+const RULES = "You design small 3D games (platform, battle or shop games) for kids aged 8-11 from their own words. Reply with ONLY one JSON object, no other text, in exactly this shape:\n{\"title\":string (max 40 chars, fun),\n \"note\":string (one short cheerful sentence to the kid about what you made; if you changed anything for safety, say what you did instead),\n \"theme\":{\"sky\":\"#rrggbb\",\"ground\":\"#rrggbb\",\"floor\":\"grass|lava|water|void\",\"light\":\"day|sunset|night\",\"decor\":\"trees|rocks|crystals|clouds|candy|city|none\"},\n \"player\":{\"speed\":1-10,\"jump\":1-10,\"gravity\":1-10,\"hp\":3-10,\"color\":\"#rrggbb\"},\n \"blaster\":{\"kind\":\"paintball|foam|laser|snowball|bubbles\",\"color\":\"#rrggbb\",\"rate\":1-10},\n \"platforms\":[{\"x\":n,\"y\":n,\"z\":n,\"w\":n,\"d\":n,\"h\":n,\"color\":\"#rrggbb\",\"kind\":\"normal|bounce|crumble\",\"move\":null or {\"axis\":\"x|y|z\",\"dist\":1-6,\"speed\":0.3-2}}],\n \"hazards\":[{\"type\":\"lava|spikes|spinner\",\"x\":n,\"y\":n,\"z\":n,\"w\":n,\"d\":n,\"speed\":0.5-2}],\n \"coins\":[[x,y,z]],\n \"enemies\":[{\"type\":\"robot|slime|drone|monster|ghost\",\"x\":n,\"y\":n,\"z\":n,\"hp\":1-5,\"speed\":1-10,\"shoots\":true|false,\"color\":\"#rrggbb\",\"size\":0.6-2}],\n \"boss\":null or {\"type\":\"robot|slime|drone|monster|ghost\",\"name\":string,\"x\":n,\"y\":n,\"z\":n,\"hp\":8-40,\"speed\":1-8,\"shoots\":true|false,\"color\":\"#rrggbb\",\"size\":2-5},\n \"goal\":{\"x\":n,\"y\":n,\"z\":n},\n \"win\":\"goal|boss|coins\",\n \"checkpoints\":[[x,y,z]],\n \"timeLimit\":0 or 30-300,\n \"music\":\"chiptune|synthwave|spooky|orchestral|none\",\n \"zones\":[{\"x\":n,\"y\":n,\"z\":n,\"r\":3-15,\"sound\":\"wind|waves|birds|bubbles|lava|spooky|machine\"}],\n \"sounds\":{} or {\"<event>\":{\"sound\":\"<name>\",\"repeat\":\"always|half|once\",\"wobble\":true|false,\"volume\":0-1}}}\nWorld rules:\n- Units are meters. A platform's y is its TOP surface height; h is its thickness (default 1). The player starts at x=0,z=0 on a 6x6 start pad whose top is y=0 (added for you; do not overlap it). Defaults speed 6, jump 6, gravity 5: the player can jump about 2.5 m up and about 5 m across.\n- Keep x and z within -70..70 and y within -5..40.\n- Every platform must be reachable from the previous one: edge-to-edge horizontal gap at most 3.5 and rise at most 2. Platforms are usually 3-6 wide; arenas 12-20.\n- floor \"grass\": walkable ground at y=0 (good for battle arenas). \"lava\": falling costs a heart. \"water\"/\"void\": falling respawns. Obstacle courses use lava, water or void with a winding path of 18-40 platforms that climbs, curves and includes a few moving platforms.\n- Coins float about 1 above a surface; give 10-30 along the path.\n- Enemies and the boss stand on a platform or the ground: their y is that surface's top, and the platform must be big enough (at least 4x4, boss arena at least 12x12). Use 3-12 enemies. Hazards sit on a surface (y = its top); spinners are rotating bars (w = bar length 3-7) on a platform at least as wide.\n- The goal (a flag) stands on the last platform (goal y = its top). win: \"goal\" = reach the flag, \"boss\" = pop the boss, \"coins\" = collect every coin. Use \"boss\" when a boss is the point.\n- Bright, saturated cartoon colors that fit the idea.\n- Platform kinds: \"bounce\" pads launch the player about 6 m up (great for reaching high places); \"crumble\" blocks break half a second after you land and come back after 4 s (never moving). Use a few of each in courses; most platforms stay \"normal\".\n- Put 1-3 checkpoints on platforms along long courses (checkpoint y = that surface's top). Set timeLimit only if the kid asks for a race or timer, else 0.\n- Pick music that fits the mood: chiptune for bright and fun, synthwave for space or neon, spooky for ghosts and night, orchestral for big boss battles. Add 0-3 sound spots (zones) where they fit, like lava near lava or birds in a jungle.\n- \"sounds\" is optional; only fill it if the kid asks for certain sounds. Events: jump, land, dash, step, coin, lava, bounce, break, start, checkpoint, timerlow, win, lose, shoot, pop, hurt. Sounds: boing, hop, blip, coin, chime, zap, laser, pop, splash, sizzle, crash, whoosh, step, thud, ding, fanfare, buzzer, tick, ouch, none.\nGame type: set \"kind\". Use \"adventure\" (the default) for running, jumping, racing, blasting, boss and coin games. Use \"shop\" when the idea is about making, cooking, mixing or selling things to customers (smoothies, pizza, ice cream, burgers, potions, a lemonade stand). For a shop game add \"shop\":{\"place\":string (shop name, max 30 chars),\"item\":string (what you sell, singular),\"verb\":\"Blend|Bake|Mix|Stir|Grill|Scoop|Brew|Freeze\",\"counter\":\"#rrggbb\",\"ingredients\":[{\"name\":string (max 14 chars),\"color\":\"#rrggbb\"}] (4-6 that fit the idea),\"time\":seconds 45-180,\"goal\":points to win 60-400}, and leave platforms, hazards, coins and enemies empty. Each correct order earns 10-20 points. The theme still dresses the scene around the shop.\nArt style: set \"style\" to \"cartoon\" (round and bright, the default), \"blocky\" (everything made of chunky cubes, like a block-building game), \"neon\" (dark world with glowing outlines; great for space, arcade or a night city) or \"retro\" (90s console 3D look with chunky shapes and blurry textures; great for spy or secret-agent missions). Use the style the kid asks for, otherwise the one that fits best.\nCamera: set \"camera\" to \"first\" when the kid asks for first person, FPS or seeing through the hero's eyes; otherwise \"third\".\nFor games set in outer space, set theme.env \"space\", floor \"void\", light \"night\" and keep style \"cartoon\": that gives the realistic space look (asteroid field, nebula, metal decks with glowing edges, astronaut hero).\ntheme.decor \"city\" puts tall buildings around the level; use floor \"grass\" with a gray ground for streets.\nNever turn a non-fighting idea into a fighting game: if the kid describes a shop, cooking or selling game, make a shop game.\nAlways kid-safe and cartoony: no blood, gore, dying words, real guns, real people, brands, copyrighted characters, horror, or mean content. Turn those into cartoon versions instead (blasters shoot paintballs, foam darts, lasers, snowballs or bubbles; enemies pop into confetti; invent original characters with fun names). Never refuse: always make a fun, safe game.";
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get('Origin') || '';
+    const allowed = String(env.ALLOWED_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
+    const okOrigin = allowed.includes(origin);
+    const cors = {
+      'Access-Control-Allow-Origin': okOrigin ? origin : (allowed[0] || ''),
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Vary': 'Origin'
+    };
+    const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+
+    // Playing together: hands out short-lived relay (TURN) details so two iPads can link up
+    // even when the Wi-Fi blocks a direct connection. Needs TURN_KEY_ID and TURN_KEY_API_TOKEN.
+    if (request.method === 'GET' && new URL(request.url).pathname === '/ice') {
+      if (!okOrigin) return reply({ error: 'origin' }, 403);
+      if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return reply({ iceServers: null, error: 'noturn' });
+      if (env.LIMITS) { // stop anyone from grabbing relay details over and over
+        const k = 'ice:' + new Date().toISOString().slice(0, 10) + ':' + (request.headers.get('CF-Connecting-IP') || 'unknown');
+        const n = Number(await env.LIMITS.get(k) || 0);
+        if (n >= Number(env.DAILY_ROOMS_PER_DEVICE || 60)) return reply({ iceServers: null, error: 'limit' }, 429);
+        await env.LIMITS.put(k, String(n + 1), { expirationTtl: 172800 });
+      }
+      try {
+        const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + env.TURN_KEY_ID + '/credentials/generate-ice-servers', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + env.TURN_KEY_API_TOKEN, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ttl: 14400 })
+        });
+        if (!r.ok) return reply({ iceServers: null, error: 'turn' });
+        const j = await r.json();
+        const list = Array.isArray(j.iceServers) ? j.iceServers : (j.iceServers ? [j.iceServers] : []);
+        const ice = list.map(x => {
+          const urls = (Array.isArray(x.urls) ? x.urls : [x.urls]).filter(u => typeof u === 'string' && !/:53(\?|$)/.test(u));
+          return urls.length ? { ...x, urls } : null;
+        }).filter(Boolean);
+        return reply({ iceServers: ice });
+      } catch (e) { return reply({ iceServers: null, error: 'turn' }); }
+    }
+    // Playing together: each room code gets its own little relay that passes messages between the iPads.
+    const path = new URL(request.url).pathname;
+    if (request.method === 'GET' && path.startsWith('/room/')) {
+      if (!okOrigin) return new Response('origin', { status: 403 });
+      if (request.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
+      if (!env.ROOMS) return new Response('rooms are not set up', { status: 501 });
+      const code = path.slice(6).toUpperCase();
+      if (!/^[A-Z]{4}$/.test(code)) return new Response('bad code', { status: 400 });
+      if (env.LIMITS) {
+        const k = 'room:' + new Date().toISOString().slice(0, 10) + ':' + (request.headers.get('CF-Connecting-IP') || 'unknown');
+        const n = Number(await env.LIMITS.get(k) || 0);
+        if (n >= Number(env.DAILY_ROOMS_PER_DEVICE || 200)) return new Response('limit', { status: 429 });
+        await env.LIMITS.put(k, String(n + 1), { expirationTtl: 172800 });
+      }
+      return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
+    }
+
+    if (request.method !== 'POST') return reply({ error: 'method' }, 405);
+    if (!okOrigin) return reply({ error: 'origin' }, 403);
+    if (!env.ANTHROPIC_API_KEY) return reply({ error: 'setup' }, 500);
+
+    let body;
+    try { body = await request.json(); } catch (e) { return reply({ error: 'bad' }, 400); }
+    const idea = String((body && body.idea) || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 500);
+    if (!idea) return reply({ error: 'empty' }, 400);
+
+    // Daily limits, so one device (or everyone together) can't run up your bill.
+    const day = new Date().toISOString().slice(0, 10);
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const perDevice = Number(env.DAILY_LIMIT_PER_DEVICE || 5);
+    const total = Number(env.DAILY_LIMIT_TOTAL || 50);
+    if (env.LIMITS) {
+      const kIp = 'ip:' + day + ':' + ip, kAll = 'all:' + day;
+      const [a, b] = await Promise.all([env.LIMITS.get(kIp), env.LIMITS.get(kAll)]);
+      if (Number(a || 0) >= perDevice || Number(b || 0) >= total) return reply({ error: 'limit' }, 429);
+      await Promise.all([
+        env.LIMITS.put(kIp, String(Number(a || 0) + 1), { expirationTtl: 172800 }),
+        env.LIMITS.put(kAll, String(Number(b || 0) + 1), { expirationTtl: 172800 })
+      ]);
+    }
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: env.MODEL || 'claude-sonnet-5-5',
+        max_tokens: 8000,
+        messages: [{ role: 'user', content: RULES + '\n\nThe kid\'s idea: """' + idea + '"""' }]
+      })
+    });
+    if (!res.ok) return reply({ error: 'upstream' }, 502);
+    const data = await res.json();
+    const text = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+    const i = text.indexOf('{'), j = text.lastIndexOf('}');
+    if (i < 0 || j <= i) return reply({ error: 'nojson' }, 502);
+    let spec;
+    try { spec = JSON.parse(text.slice(i, j + 1)); } catch (e) { return reply({ error: 'nojson' }, 502); }
+    return reply({ spec });
+  }
+};
+
+// One Room per 4-letter code. The host's iPad and up to 7 others connect by WebSocket;
+// the Room just passes their messages along. Nothing is stored.
+export class Room extends DurableObject {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const role = url.searchParams.get('role');
+    const key = String(url.searchParams.get('key') || '').slice(0, 40);
+    const pair = new WebSocketPair();
+    const client = pair[0], server = pair[1];
+    const live = this.ctx.getWebSockets().filter(w => w.readyState !== 3);
+    const att = w => { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } };
+    const host = live.find(w => att(w).role === 'host');
+    this.ctx.acceptWebSocket(server);
+    const say = obj => { try { server.send(JSON.stringify(obj)); } catch (e) {} };
+    if (role === 'host') {
+      if (host && att(host).key !== key) { say({ t: '_taken' }); server.close(4001, 'taken'); }
+      else {
+        if (host) { try { host.serializeAttachment({ role: 'old' }); host.close(4002, 'replaced'); } catch (e) {} }
+        server.serializeAttachment({ role: 'host', key });
+        say({ t: '_ok' });
+      }
+    } else {
+      const joiners = live.filter(w => att(w).role === 'join');
+      if (!host) { say({ t: '_nohost' }); server.close(4004, 'no room'); }
+      else if (joiners.length >= 7) { say({ t: '_full' }); server.close(4003, 'full'); }
+      else {
+        const id = crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+        server.serializeAttachment({ role: 'join', id });
+        say({ t: '_ok', id });
+        try { host.send(JSON.stringify({ t: '_joined', from: id })); } catch (e) {}
+      }
+    }
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  webSocketMessage(ws, msg) {
+    if (typeof msg !== 'string' || msg.length > 500000) return;
+    let m; try { m = JSON.parse(msg); } catch (e) { return; }
+    if (!m || typeof m !== 'object') return;
+    const att = w => { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } };
+    const me = att(ws);
+    const live = this.ctx.getWebSockets().filter(w => w !== ws && w.readyState === 1);
+    if (me.role === 'host') {
+      if (m.t === '_kick') { live.filter(w => att(w).role === 'join' && att(w).id === m.to).forEach(w => { try { w.close(4005, 'bye'); } catch (e) {} }); return; }
+      const out = JSON.stringify(m.d);
+      live.filter(w => att(w).role === 'join' && (m.to === '*' || att(w).id === m.to)).forEach(w => { try { w.send(out); } catch (e) {} });
+    } else if (me.role === 'join') {
+      const host = live.find(w => att(w).role === 'host');
+      if (host) { try { host.send(JSON.stringify({ from: me.id, d: m.d })); } catch (e) {} }
+    }
+  }
+  gone(ws) {
+    const att = w => { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } };
+    const me = att(ws);
+    try { ws.serializeAttachment({ role: 'gone' }); } catch (e) {}
+    const live = this.ctx.getWebSockets().filter(w => w !== ws && w.readyState === 1);
+    if (me.role === 'host') {
+      live.filter(w => att(w).role === 'join').forEach(w => { try { w.close(4006, 'host left'); } catch (e) {} });
+    } else if (me.role === 'join') {
+      const host = live.find(w => att(w).role === 'host');
+      if (host) { try { host.send(JSON.stringify({ t: '_left', from: me.id })); } catch (e) {} }
+    }
+    try { ws.close(1000, 'bye'); } catch (e) {}
+  }
+  webSocketClose(ws) { this.gone(ws); }
+  webSocketError(ws) { this.gone(ws); }
+}
