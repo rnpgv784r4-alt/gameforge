@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Game Forge</title>
+<script>
+// Debug box: add ?debug=1 to the address to see errors and the build version on screen.
+window.GF_BUILD='2026-11-28c';
+(function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
+function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
+function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
+window.gfLog=add;
+window.addEventListener('error',function(e){add('ERROR '+(e.message||e)+(e.lineno?' @'+e.lineno+':'+e.colno:''));});
+window.addEventListener('unhandledrejection',function(e){add('PROMISE '+((e.reason&&(e.reason.stack||e.reason.message))||e.reason));});
+['error','warn'].forEach(function(k){var o=console[k];console[k]=function(){try{add(k.toUpperCase()+' '+[].map.call(arguments,function(a){return a&&a.stack?a.stack:a&&a.message?a.message:String(a);}).join(' '));}catch(_){}return o.apply(console,arguments);};});
+if(on)document.addEventListener('DOMContentLoaded',function(){var c=document.createElement('canvas'),g=c.getContext('webgl2')?'webgl2':c.getContext('webgl')?'webgl1':'no webgl';add('GPU '+g+', dpr '+(window.devicePixelRatio||1)+', '+innerWidth+'x'+innerHeight);});
+})();
+</script>
 <meta name="description" content="Make little 3D games with your kid, right in the browser. Pick a world, pick the bad guys, and play. Free, no sign-up.">
 <meta name="theme-color" content="#1d3fe0">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -474,7 +487,6 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script crossorigin="anonymous" src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-
 window.Engine=(function(){
 'use strict';
 const T=window.THREE;
@@ -1370,7 +1382,7 @@ function create(root,spec,hooks){
     const bb=q('.gf-boss');if(boss&&boss.alive){bb.style.display='block';bb.querySelector('span').textContent=boss.name||'Boss';bb.querySelector('i').style.width=(100*boss.hp/boss.max)+'%';}else bb.style.display='none';
   }
   let raf=0,last=performance.now();
-  function frame(now){raf=requestAnimationFrame(frame);const dt=Math.min(0.033,(now-last)/1000);last=now;if(paused)return;step(dt);if(RS.fx&&RS.fx.mode===fxMode()){try{if(RS.fx.heat)RS.fx.heat.uniforms.time.value=LV.t;RS.fx.composer.render(dt);}catch(e){console.warn(e);RS.fx=null;if(T.sRGBEncoding)renderer.outputEncoding=T.sRGBEncoding;renderer.render(scene,camera);}}else renderer.render(scene,camera);if(hooks.onFrame)hooks.onFrame(dt);}
+  function frame(now){raf=requestAnimationFrame(frame);const dt=Math.min(0.033,(now-last)/1000);last=now;if(paused)return;try{step(dt);}catch(e){if(!frame.err){frame.err=1;console.error('game step failed',e);}}if(RS.fx&&RS.fx.mode===fxMode()){try{if(RS.fx.heat)RS.fx.heat.uniforms.time.value=LV.t;RS.fx.composer.render(dt);}catch(e){console.warn(e);RS.fx=null;if(T.sRGBEncoding)renderer.outputEncoding=T.sRGBEncoding;renderer.render(scene,camera);}}else renderer.render(scene,camera);if(hooks.onFrame)hooks.onFrame(dt);}
   const ro=new ResizeObserver(()=>{const w=root.clientWidth,h=root.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);if(RS.fx){RS.fx.composer.setSize(w,h);if(RS.fx.ssao&&RS.fx.ssao.setSize)RS.fx.ssao.setSize(w,h);}camera.aspect=w/h;camera.fov=w<h?75:62;camera.updateProjectionMatrix();});ro.observe(root);
   build();raf=requestAnimationFrame(frame);
   return{
@@ -1413,7 +1425,6 @@ function demo(){
 }
 return{create,normalize,demo,Audio,SFX,EVENTS,EV,MUSIC,AMB};
 })();
-
 </script>
 <script>
 {
@@ -1617,12 +1628,12 @@ function paintResume(){const n=aiProgress();const show=!AI_ENDPOINT&&n>0;const b
 function openMenu(){closeEditor();$('menu').classList.remove('off');$('bar').hidden=true;if(game)game.pause(true);renderShelf();paintResume();if(window.gfSpin)gfSpin();}
 function openGame(s,cur){
   spec=s;current=cur||{id:null,mine:false};
-  if(game){game.setSpec(s);}
+  if(game){try{game.setSpec(s);}catch(e){console.error('switch game failed, starting fresh',e);try{game.destroy();}catch(_){}game=null;$('stage').innerHTML='';}}
   startGame();
 }
 function startGame(){
   if(!spec)return;$('menu').classList.add('off');$('bar').hidden=false;$('ttl').textContent=spec.title;myFinish=null;dlgClose('roomDlg');
-  if(!game){game=Engine.create($('stage'),spec,{onFrame:tick,onEnd:r=>{myFinish=r.win?r.time:null;},onRestart:()=>{myFinish=null;}});}
+  if(!game){try{game=Engine.create($('stage'),spec,{onFrame:tick,onEnd:r=>{myFinish=r.win?r.time:null;},onRestart:()=>{myFinish=null;}});}catch(e){console.error('game failed to start',e);game=null;$('stage').innerHTML='';$('menu').classList.remove('off');$('bar').hidden=true;note('Oops, that game could not start. Try another style.');return;}}
   else game.pause(false);
   if(!current)current={id:null,mine:false};
   game.unlockAudio();buildSliders();buildSound();renderPeople();

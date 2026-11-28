@@ -894,7 +894,7 @@ function create(root,spec,hooks){
     const bb=q('.gf-boss');if(boss&&boss.alive){bb.style.display='block';bb.querySelector('span').textContent=boss.name||'Boss';bb.querySelector('i').style.width=(100*boss.hp/boss.max)+'%';}else bb.style.display='none';
   }
   let raf=0,last=performance.now();
-  function frame(now){raf=requestAnimationFrame(frame);const dt=Math.min(0.033,(now-last)/1000);last=now;if(paused)return;step(dt);if(RS.fx&&RS.fx.mode===fxMode()){try{if(RS.fx.heat)RS.fx.heat.uniforms.time.value=LV.t;RS.fx.composer.render(dt);}catch(e){console.warn(e);RS.fx=null;if(T.sRGBEncoding)renderer.outputEncoding=T.sRGBEncoding;renderer.render(scene,camera);}}else renderer.render(scene,camera);if(hooks.onFrame)hooks.onFrame(dt);}
+  function frame(now){raf=requestAnimationFrame(frame);const dt=Math.min(0.033,(now-last)/1000);last=now;if(paused)return;try{step(dt);}catch(e){if(!frame.err){frame.err=1;console.error('game step failed',e);}}if(RS.fx&&RS.fx.mode===fxMode()){try{if(RS.fx.heat)RS.fx.heat.uniforms.time.value=LV.t;RS.fx.composer.render(dt);}catch(e){console.warn(e);RS.fx=null;if(T.sRGBEncoding)renderer.outputEncoding=T.sRGBEncoding;renderer.render(scene,camera);}}else renderer.render(scene,camera);if(hooks.onFrame)hooks.onFrame(dt);}
   const ro=new ResizeObserver(()=>{const w=root.clientWidth,h=root.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);if(RS.fx){RS.fx.composer.setSize(w,h);if(RS.fx.ssao&&RS.fx.ssao.setSize)RS.fx.ssao.setSize(w,h);}camera.aspect=w/h;camera.fov=w<h?75:62;camera.updateProjectionMatrix();});ro.observe(root);
   build();raf=requestAnimationFrame(frame);
   return{
