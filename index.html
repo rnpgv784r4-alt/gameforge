@@ -1293,14 +1293,26 @@ $('leaveBtn').addEventListener('click',()=>{leave('');dlgClose('roomDlg');});
 $('goBtn').addEventListener('click',startGame);
 function noPeer(where){if(window.Peer)return false;$(where).textContent='Playing together needs the internet. Check your connection and reload.';return true;}
 function showRoom(code){$('roomCode').textContent=code;$('hostBtn').textContent='Room '+code;renderPeople();}
-function hostRoom(tries){
+// Relay details from your AI server (if it has a TURN key), so iPads can link up on any Wi-Fi.
+let iceCache=null,iceAt=0;
+function getIce(){
+  if(!AI_ENDPOINT)return Promise.resolve(null);
+  if(iceCache&&Date.now()-iceAt<6*3600e3)return Promise.resolve(iceCache);
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null;const t=setTimeout(()=>{try{ctl&&ctl.abort();}catch(e){}},5000);
+  return fetch(AI_ENDPOINT.replace(/\/+$/,'')+'/ice',{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(r=>r.ok?r.json():null)
+    .then(j=>{clearTimeout(t);const l=j&&Array.isArray(j.iceServers)?j.iceServers.filter(x=>x&&x.urls):[];if(l.length){iceCache=l;iceAt=Date.now();return l;}return null;})
+    .catch(()=>{clearTimeout(t);return null;});
+}
+function peerOpts(ice){return ice?{debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},...ice]}}:{debug:0};}
+function hostRoom(tries){if(!(net&&net.host)){dlgOpen('roomDlg');$('roomStatus').textContent='Starting a room…';}getIce().then(ice=>hostRoomNow(tries,ice));}
+function hostRoomNow(tries,ice){
   if(!spec){spec=sharedSpec||Engine.normalize(Engine.demo());current={id:null,mine:false};}
   if(net&&net.host){dlgOpen('roomDlg');return;}
   $('roomStatus').textContent='';$('roomCode').textContent='····';$('copybox2').classList.remove('on');dlgOpen('roomDlg');
   if(noPeer('roomStatus'))return;leave('');
   let code='';for(let i=0;i<4;i++)code+=LET[Math.floor(Math.random()*LET.length)];
   $('roomStatus').textContent='Starting a room…';
-  peer=new Peer(PRE+code.toLowerCase(),{debug:0});
+  peer=new Peer(PRE+code.toLowerCase(),peerOpts(ice));
   net={host:true,code,conns:new Map(),players:{}};
   peer.on('open',()=>{$('roomStatus').textContent='Playing: '+(game?game.spec.title:spec.title);showRoom(code);});
   peer.on('error',e=>{if(e.type==='unavailable-id'&&(tries||0)<4){hostRoom((tries||0)+1);return;}if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='unavailable-id')leave('Couldn\'t start a room. Check the internet and try again.');});
@@ -1317,12 +1329,13 @@ function hostRoom(tries){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&net&&net.host&&peer&&peer.disconnected&&!peer.destroyed){try{peer.reconnect();}catch(e){}}});
 $('hostBtn').addEventListener('click',()=>{if(!needName(()=>hostRoom(0)))hostRoom(0);});
-function joinRoom(code){
+function joinRoom(code){$('joinStatus').textContent='Looking for room…';getIce().then(ice=>joinRoomNow(code,ice));}
+function joinRoomNow(code,ice){
   code=String(code||'').toUpperCase().replace(/[^A-Z]/g,'');
   if(code.length!==4){$('joinStatus').textContent='Codes have 4 letters.';return;}
   if(noPeer('joinStatus'))return;leave('');
   $('joinStatus').textContent='Looking for room '+code+'…';
-  peer=new Peer({debug:0});
+  peer=new Peer(peerOpts(ice));
   net={host:false,code,players:{},conn:null,got:false,linked:false,tries:0};
   const me=net;
   const fail=msg=>{if(net!==me)return;clearTimeout(giveUp);leave(msg,'joinStatus');};

@@ -118,13 +118,35 @@ export default {
     const okOrigin = allowed.includes(origin);
     const cors = {
       &#x27;Access-Control-Allow-Origin&#x27;: okOrigin ? origin : (allowed[0] || &#x27;&#x27;),
-      &#x27;Access-Control-Allow-Methods&#x27;: &#x27;POST, OPTIONS&#x27;,
+      &#x27;Access-Control-Allow-Methods&#x27;: &#x27;GET, POST, OPTIONS&#x27;,
       &#x27;Access-Control-Allow-Headers&#x27;: &#x27;Content-Type&#x27;,
       &#x27;Vary&#x27;: &#x27;Origin&#x27;
     };
     const reply = (obj, status = 200) =&gt; new Response(JSON.stringify(obj), { status, headers: { ...cors, &#x27;Content-Type&#x27;: &#x27;application/json&#x27; } });
 
     if (request.method === &#x27;OPTIONS&#x27;) return new Response(null, { status: 204, headers: cors });
+
+    // Playing together: hands out short-lived relay (TURN) details so two iPads can link up
+    // even when the Wi-Fi blocks a direct connection. Needs TURN_KEY_ID and TURN_KEY_API_TOKEN.
+    if (request.method === &#x27;GET&#x27; &amp;&amp; new URL(request.url).pathname === &#x27;/ice&#x27;) {
+      if (!okOrigin) return reply({ error: &#x27;origin&#x27; }, 403);
+      if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return reply({ iceServers: null, error: &#x27;noturn&#x27; });
+      try {
+        const r = await fetch(&#x27;https://rtc.live.cloudflare.com/v1/turn/keys/&#x27; + env.TURN_KEY_ID + &#x27;/credentials/generate-ice-servers&#x27;, {
+          method: &#x27;POST&#x27;,
+          headers: { &#x27;Authorization&#x27;: &#x27;Bearer &#x27; + env.TURN_KEY_API_TOKEN, &#x27;Content-Type&#x27;: &#x27;application/json&#x27; },
+          body: JSON.stringify({ ttl: 86400 })
+        });
+        if (!r.ok) return reply({ iceServers: null, error: &#x27;turn&#x27; });
+        const j = await r.json();
+        const list = Array.isArray(j.iceServers) ? j.iceServers : (j.iceServers ? [j.iceServers] : []);
+        const ice = list.map(x =&gt; {
+          const urls = (Array.isArray(x.urls) ? x.urls : [x.urls]).filter(u =&gt; typeof u === &#x27;string&#x27; &amp;&amp; !/:53(\?|$)/.test(u));
+          return urls.length ? { ...x, urls } : null;
+        }).filter(Boolean);
+        return reply({ iceServers: ice });
+      } catch (e) { return reply({ iceServers: null, error: &#x27;turn&#x27; }); }
+    }
     if (request.method !== &#x27;POST&#x27;) return reply({ error: &#x27;method&#x27; }, 405);
     if (!okOrigin) return reply({ error: &#x27;origin&#x27; }, 403);
     if (!env.ANTHROPIC_API_KEY) return reply({ error: &#x27;setup&#x27; }, 500);
@@ -225,6 +247,18 @@ export default {
       <div class="row"><button class="btn alt" type="button" id="copyJson">Copy file text</button><span class="msg" id="jsonMsg"></span></div>
     </details>
     <label class="check"><input type="checkbox"> Done</label>
+  </section>
+  <section class="card" style="background:#eef6ff">
+    <h2 style="margin:0 0 6px">Extra: rooms won't connect?</h2>
+    <p style="margin:0 0 8px">If <b>Join a room</b> says <b>"Found room … but couldn't link up"</b>, your Wi-Fi is blocking the iPads from talking directly. Give your AI server a free relay to fix it (about 5 minutes, on a computer):</p>
+    <ol>
+      <li>Make sure your worker has the newest code: in step 3, click <b>Copy the code</b> again, paste it over the old code, and <b>Deploy</b>.</li>
+      <li>In Cloudflare, type <b>TURN</b> in <b>Quick search</b> and open <b>TURN Server</b> (under <b>Realtime</b>). Click <b>Create</b> and name it <b>gameforge-rooms</b>.</li>
+      <li>It shows a <b>Turn Token ID</b> and an <b>API Token</b>. Copy both now; the API token is only shown once.</li>
+      <li>Go to your worker, then <b>Settings</b>, then <b>Variables and Secrets</b>, then <b>+ Add</b>. Add two, both as <b>Secret</b>: <b>TURN_KEY_ID</b> = the Turn Token ID, and <b>TURN_KEY_API_TOKEN</b> = the API Token. Deploy.</li>
+      <li>On the iPads, close Game Forge completely and reopen it. Both iPads need AI switched on (step 6), because that's how they find the relay.</li>
+    </ol>
+    <div class="row"><button class="btn alt" type="button" data-copy="TURN_KEY_ID">Copy TURN_KEY_ID</button><button class="btn alt" type="button" data-copy="TURN_KEY_API_TOKEN">Copy TURN_KEY_API_TOKEN</button><span class="msg"></span></div>
   </section>
   <p class="foot">Check how much you've spent any time in the Claude Console.</p>
   <div style="text-align:center"><a class="btn alt" href="./">Back to Game Forge</a></div>
