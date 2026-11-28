@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Turn on AI ideas · Game Forge</title>
 <link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a calm, friendly checklist for a parent on a phone.
@@ -58,6 +59,13 @@ input[type=url]{width:100%;min-height:48px;border:0;border-radius:14px;box-shado
   <a class="btn alt" href="./" style="margin-bottom:10px">Back to Game Forge</a>
   <h1>Let kids type their own ideas</h1>
   <p class="lead">For grown-ups. This switches on AI building, so kids can type any idea and Claude builds it. You pay for each game built with your own Claude API key, and daily limits keep that small. About 20 minutes, once. Tick each step as you finish it.</p>
+  <section class="card" style="background:#fff7d6">
+    <h2 style="margin:0 0 6px">Keep this page handy</h2>
+    <p style="margin:0 0 8px">Your ticks are saved, so you can leave and come back. The Claude Console and Cloudflare buttons open in a <b>new tab</b>. To come back here, tap Safari's <b>tabs</b> button and pick this page, or use this address:</p>
+    <div class="pair" style="grid-template-columns:minmax(0,1fr) auto"><code id="selfUrl"></code><button class="btn" type="button" id="copySelf">Copy link</button></div>
+    <p class="msg" id="selfMsg"></p>
+    <p style="margin:4px 0 0;font-size:15px">Opened this from inside another app, like Claude or Messages? Tap <b>Open in Safari</b> (or the compass icon) first, so your ticks stay put. Lost it anyway? Open Game Forge and tap <b>Continue AI setup</b>.</p>
+  </section>
   <div class="meter" aria-hidden="true"><i id="bar"></i></div>
   <p class="meterlabel" id="progress" aria-live="polite">0 of 6 steps done</p>
 
@@ -68,7 +76,7 @@ input[type=url]{width:100%;min-height:48px;border:0;border-radius:14px;box-shado
       <li>Set a <b>monthly spend limit</b> you're happy with, like $5.</li>
       <li>Go to <b>API keys</b>, create a key, and copy it into your notes app. You only see it once.</li>
     </ol>
-    <div class="row"><a class="btn" href="https://console.anthropic.com" target="_blank" rel="noopener">Open Claude Console</a></div>
+    <div class="row"><a class="btn" href="https://console.anthropic.com" target="_blank" rel="noopener">Open Claude Console (new tab)</a></div>
     <p class="tip">Keep the key private. Never put it on GitHub or in the game.</p>
     <label class="check"><input type="checkbox"> Done</label>
   </section>
@@ -79,7 +87,7 @@ input[type=url]{width:100%;min-height:48px;border:0;border-radius:14px;box-shado
       <li>Go to <b>Workers &amp; Pages</b>, tap <b>Create</b>, then make a <b>Worker</b> from the Hello World starter.</li>
       <li>Name it <b>gameforge-ai</b> and tap <b>Deploy</b>.</li>
     </ol>
-    <div class="row"><a class="btn" href="https://dash.cloudflare.com" target="_blank" rel="noopener">Open Cloudflare</a></div>
+    <div class="row"><a class="btn" href="https://dash.cloudflare.com" target="_blank" rel="noopener">Open Cloudflare (new tab)</a></div>
     <label class="check"><input type="checkbox"> Done</label>
   </section>
 
@@ -228,6 +236,8 @@ async function copy(text,msgEl,fallbackEl){
 }
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{const card=b.closest('.card');copy(b.dataset.copy,card.querySelector('.msg'),null);}));
 document.querySelectorAll('[data-copy-from]').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.copyFrom);copy(t.value,b.closest('.card').querySelector('.msg'),t);}));
+const SELF=location.href.split('#')[0];document.getElementById('selfUrl').textContent=SELF;
+document.getElementById('copySelf').addEventListener('click',()=>copy(SELF,document.getElementById('selfMsg'),null));
 const ORIGIN=location.origin&&location.origin!=='null'?location.origin:'https://your-site.github.io';
 document.getElementById('originText').textContent=ORIGIN;document.getElementById('originCopy').dataset.copy=ORIGIN;
 const ep=document.getElementById('ep'),epMsg=document.getElementById('epMsg');

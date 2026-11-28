@@ -162,6 +162,7 @@ textarea#idea{width:100%;min-height:120px;border:0;border-radius:18px;padding:14
 
 
 html{background:#1d3fe0}
+[hidden]{display:none!important}
 html,body{overflow:hidden}
 #menu{position:fixed;inset:0;z-index:40;overflow:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(rgba(255,255,255,.13) 1.4px,transparent 1.6px) 0 0/26px 26px,linear-gradient(180deg,#2349ee,#1a35c6)}
 #menu.off{display:none}
@@ -391,6 +392,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
       </section>
     </div>
   </div>
+  <a class="pill blue" id="resumeAi" href="ai-setup.html" hidden style="text-decoration:none;margin-top:22px;width:100%">Continue AI setup</a>
   <section class="card shelfcard mine" aria-labelledby="mineH">
     <h2 id="mineH">My games</h2>
     <div class="shelf" id="shelf"></div>
@@ -1151,7 +1153,10 @@ function showGame(){
   $('thumbBox').innerHTML=isSample?sampleThumb:thumbFor(spec);
   $('shareBtn').hidden=isSample||!soloLink;
 }
-function openMenu(){closeEditor();$('menu').classList.remove('off');$('bar').hidden=true;if(game)game.pause(true);renderShelf();if(window.gfSpin)gfSpin();}
+function aiProgress(){let d={};try{d=JSON.parse(store.get('gf-ai-steps')||'{}')||{};}catch(e){}const n=Object.values(d).filter(Boolean).length;return n;}
+function paintResume(){const n=aiProgress();const show=!AI_ENDPOINT&&n>0;const b=$('resumeAi');b.hidden=!show;if(show)b.textContent='Continue AI setup ('+n+' of 6 done)';
+  const offer=document.querySelector('#aiOffer a');if(offer)offer.textContent=show?'Continue AI setup ('+n+' of 6 done)':'Let kids type their own ideas';}
+function openMenu(){closeEditor();$('menu').classList.remove('off');$('bar').hidden=true;if(game)game.pause(true);renderShelf();paintResume();if(window.gfSpin)gfSpin();}
 function openGame(s,cur){
   spec=s;current=cur||{id:null,mine:false};
   if(game){game.setSpec(s);}
@@ -1343,7 +1348,8 @@ $('joinClose').addEventListener('click',()=>{if(net&&!net.host&&!net.got)leave('
   spec=null;isSample=true;
   let shown=Engine.normalize(Engine.demo());
   if(h.g){try{sharedSpec=Engine.normalize(await decode(h.g));shown=sharedSpec;isSample=false;soloLink=base()+'#g='+h.g;}catch(e){note('That game link looks broken. Ask for it again.');}}
-  spec=shown;showGame();spec=null;renderShelf();
+  spec=shown;showGame();spec=null;renderShelf();paintResume();
+  window.addEventListener('pageshow',paintResume);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')paintResume();});
   if(h.r){$('joinCode').value=h.r.toUpperCase().slice(0,4);const go=()=>{dlgOpen('joinDlg');joinRoom(h.r);};if(!needName(go))go();}
 })();
 if('serviceWorker'in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
