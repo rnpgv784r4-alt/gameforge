@@ -59,6 +59,10 @@ input[type=url]{width:100%;min-height:48px;border:0;border-radius:14px;box-shado
   <a class="btn alt" href="./" style="margin-bottom:10px">Back to Game Forge</a>
   <h1>Let kids type their own ideas</h1>
   <p class="lead">For grown-ups. This switches on AI building, so kids can type any idea and Claude builds it. You pay for each game built with your own Claude API key, and daily limits keep that small. About 20 minutes, once. Tick each step as you finish it.</p>
+  <section class="card" style="background:#e9f7ec">
+    <h2 style="margin:0 0 6px">Best on a computer</h2>
+    <p style="margin:0">Do steps 1 to 5 on a laptop or desktop. Cloudflare's code editor is very hard to use on a phone (pasting often doesn't work). Step 6 is quick and is done on each iPad or phone the kids use. Something look different from these steps? Cloudflare changes its menus now and then; the names in <b>bold</b> are what to look for.</p>
+  </section>
   <section class="card" style="background:#fff7d6">
     <h2 style="margin:0 0 6px">Keep this page handy</h2>
     <p style="margin:0 0 8px">Your ticks are saved, so you can leave and come back. The Claude Console and Cloudflare buttons open in a <b>new tab</b>. To come back here, tap Safari's <b>tabs</b> button and pick this page, or use this address:</p>
@@ -71,34 +75,36 @@ input[type=url]{width:100%;min-height:48px;border:0;border-radius:14px;box-shado
 
   <section class="card" data-step="1"><div class="head"><div class="num">1</div><h2>Get a Claude API key</h2></div>
     <ol>
-      <li>Open the Claude Console and sign in. It's separate from the Claude app.</li>
-      <li>Add a payment card under <b>Billing</b>.</li>
-      <li>Set a <b>monthly spend limit</b> you're happy with, like $5.</li>
-      <li>Go to <b>API keys</b>, create a key, and copy it into your notes app. You only see it once.</li>
+      <li>Open the Claude Console and sign in. It's separate from the Claude app. If you sign in with Google, always use <b>Continue with Google</b> next time too.</li>
+      <li>Under <b>Billing</b>, add <b>prepaid credits</b>, like $10 or $20, and leave <b>auto-reload off</b>. That's your spending cap: when the credits run out, AI building just pauses until you add more. No surprise bills.</li>
+      <li>Tap <b>Get API key</b>. If a box asks <b>Where does your code run?</b>, pick <b>Somewhere else</b> (the key icon, at the bottom).</li>
+      <li>Name it <b>gameforge</b>. Set <b>Expires</b> to <b>Never</b>, so it doesn't stop working in a month. Leave the other choices as they are, and tap <b>Create key</b>.</li>
+      <li><b>Copy the key right away.</b> It's only shown once. Best: create it on the same computer you'll use for Cloudflare, and keep the window open until step 4.</li>
     </ol>
-    <div class="row"><a class="btn" href="https://console.anthropic.com" target="_blank" rel="noopener">Open Claude Console (new tab)</a></div>
-    <p class="tip">Keep the key private. Never put it on GitHub or in the game.</p>
+    <div class="row"><a class="btn" href="https://platform.claude.com" target="_blank" rel="noopener">Open Claude Console (new tab)</a></div>
+    <p class="tip">Missed copying it? You can't see it again, and that's fine: make a new key, and delete the unused one on the <b>API keys</b> page. Keep the key private. Never put it on GitHub, in the game, or in a text or photo.</p>
     <label class="check"><input type="checkbox"> Done</label>
   </section>
 
   <section class="card" data-step="2"><div class="head"><div class="num">2</div><h2>Make the AI server</h2></div>
     <ol>
       <li>Sign up free at Cloudflare.</li>
-      <li>Go to <b>Workers &amp; Pages</b>, tap <b>Create</b>, then make a <b>Worker</b> from the Hello World starter.</li>
-      <li>Name it <b>gameforge-ai</b> and tap <b>Deploy</b>.</li>
+      <li>Go to <b>Workers &amp; Pages</b>. On Cloudflare's home page, tap the <b>Search</b> box, type <b>Workers</b>, and pick <b>Workers &amp; Pages</b> (sometimes called <b>Compute (Workers)</b>). Or tap the three-line menu at the top left.</li>
+      <li>Tap <b>Create</b>, then make a <b>Worker</b> from the <b>Hello World</b> starter.</li>
+      <li>Name it <b>gameforge-ai</b> and tap <b>Deploy</b>. You'll land on your worker's page, with tabs like <b>Overview</b>, <b>Settings</b> and <b>Deployments</b>. Its address is shown near the top, like <b>gameforge-ai.yourname.workers.dev</b>; you'll need it in step 6.</li>
     </ol>
-    <div class="row"><a class="btn" href="https://dash.cloudflare.com" target="_blank" rel="noopener">Open Cloudflare (new tab)</a></div>
+    <div class="row"><a class="btn" href="https://dash.cloudflare.com/?to=/:account/workers-and-pages/create" target="_blank" rel="noopener">Open Cloudflare Workers (new tab)</a></div>
     <label class="check"><input type="checkbox"> Done</label>
   </section>
 
   <section class="card" data-step="3"><div class="head"><div class="num">3</div><h2>Paste in the Game Forge code</h2></div>
     <ol>
-      <li>Tap <b>Copy the code</b> below.</li>
-      <li>In your worker, tap <b>Edit code</b>.</li>
-      <li>Tap inside the code, choose <b>Select All</b>, then <b>Paste</b> to replace it.</li>
-      <li>Tap <b>Deploy</b>.</li>
+      <li>Click <b>Copy the code</b> below.</li>
+      <li>On your worker's page, click <b>Edit code</b> at the top right (it may only show <b>&lt;/&gt; Edit</b>). If it's cut off, make the window wider or zoom out with <b>Cmd and minus</b> (Ctrl and minus on Windows). Or use the <b>Open the code editor</b> button below.</li>
+      <li>A code editor opens with a file called <b>worker.js</b>. Click inside the code, press <b>Cmd+A</b> (Ctrl+A) to select it all, then <b>Cmd+V</b> (Ctrl+V) to paste over it. The new code is about 64 lines and ends with <b>};</b>. The box on the right may still say "Hello World!" until you deploy; that's normal.</li>
+      <li>Click the blue <b>Deploy</b> button at the top right. The page barely changes; that's normal too. To get back to your worker, click <b>gameforge-ai</b> at the top left.</li>
     </ol>
-    <div class="row"><button class="btn" type="button" data-copy-from="code">Copy the code</button><span class="msg" data-msg="code"></span></div>
+    <div class="row"><button class="btn" type="button" data-copy-from="code">Copy the code</button><a class="btn alt" href="https://dash.cloudflare.com/?to=/:account/workers/services/edit/gameforge-ai/production" target="_blank" rel="noopener">Open the code editor (new tab)</a><span class="msg" data-msg="code"></span></div>
     <textarea id="code" readonly aria-label="Worker code">// Game Forge AI server (Cloudflare Worker).
 // Turns a kid&#x27;s typed idea into a game for the Game Forge web app, using your Claude API key.
 // Setup steps are in AI-SETUP.md.
@@ -163,37 +169,39 @@ export default {
   }
 };
 </textarea>
-    <p class="tip">Editor fiddly on a phone? Turn the phone sideways, or in Safari tap <b>aA</b> then <b>Request Desktop Website</b>.</p>
+    <p class="tip">Stuck on a phone? The editor often won't let you paste ("Unable to read from the browser's clipboard"). Switch to a computer for steps 3 to 5; your ticks stay on this device, so just tick them again there.</p>
     <label class="check"><input type="checkbox"> Done</label>
   </section>
 
   <section class="card" data-step="4"><div class="head"><div class="num">4</div><h2>Add the settings</h2></div>
-    <p style="margin:10px 0 0">In the worker, go to <b>Settings</b>, then <b>Variables and Secrets</b>, and add these four. Copy each name and value into the boxes Cloudflare shows.</p>
+    <p style="margin:10px 0 0">On your worker's page, open the <b>Settings</b> tab. Next to <b>Variables and Secrets</b>, click <b>+ Add</b>. Add all four in the same window: fill in the first, then click <b>+ Add</b> under it for the next. The names must match exactly, in capitals.</p>
     <div class="kv">
       <div class="pair"><span class="k">Name</span><span></span><code>ANTHROPIC_API_KEY</code><button class="btn" type="button" data-copy="ANTHROPIC_API_KEY">Copy</button><span class="k">Value<span class="tag">Secret</span></span><span></span><code style="font-family:Nunito,sans-serif">Your API key from step 1</code><span></span></div>
       <div class="pair"><span class="k">Name</span><span></span><code>ALLOWED_ORIGIN</code><button class="btn" type="button" data-copy="ALLOWED_ORIGIN">Copy</button><span class="k">Value</span><span></span><code id="originText"></code><button class="btn" type="button" id="originCopy" data-copy="">Copy</button></div>
       <div class="pair"><span class="k">Name</span><span></span><code>DAILY_LIMIT_PER_DEVICE</code><button class="btn" type="button" data-copy="DAILY_LIMIT_PER_DEVICE">Copy</button><span class="k">Value (games per device each day)</span><span></span><code>5</code><button class="btn" type="button" data-copy="5">Copy</button></div>
       <div class="pair"><span class="k">Name</span><span></span><code>DAILY_LIMIT_TOTAL</code><button class="btn" type="button" data-copy="DAILY_LIMIT_TOTAL">Copy</button><span class="k">Value (games for everyone each day)</span><span></span><code>50</code><button class="btn" type="button" data-copy="50">Copy</button></div>
     </div>
-    <p class="tip">Pick <b>Secret</b> for the API key so nobody can read it back. Tap <b>Deploy</b> when you're done.</p>
+    <p class="tip">For the API key, tick the <b>Secret</b> box at the right of its value, so nobody can read it back. Leave the other three as plain text, and leave <b>Production</b> ticked. Then click <b>Add 4 variables and deploy</b>. Afterwards the list shows the key as <b>Value encrypted</b>. A yellow box about <b>Wrangler configuration</b> may appear; ignore it and close it.</p>
     <span class="msg" data-msg="pairs"></span>
     <label class="check"><input type="checkbox"> Done</label>
   </section>
 
   <section class="card" data-step="5"><div class="head"><div class="num">5</div><h2>Switch on the daily limits</h2></div>
+    <p style="margin:10px 0 0">Two parts: first make a small storage box, then connect it to your worker.</p>
     <ol>
-      <li>In Cloudflare, open <b>Storage &amp; Databases</b>, then <b>KV</b>, and create one named <b>gameforge-limits</b>.</li>
-      <li>Back in your worker: <b>Settings</b>, then <b>Bindings</b>, then add a <b>KV namespace</b>.</li>
-      <li>Variable name <b>LIMITS</b>, pick <b>gameforge-limits</b>, save, and <b>Deploy</b>.</li>
+      <li><b>Make the box.</b> In Cloudflare's far-left menu, scroll to <b>Storage &amp; databases</b> and click <b>Workers KV</b> (or type <b>KV</b> in <b>Quick search</b>). Click <b>Create</b>, name it <b>gameforge-limits</b>, keep <b>Standard</b>, and click <b>Create</b>. It says "no entries"; that's normal, it fills up on its own.</li>
+      <li><b>Connect it.</b> Go back to <b>Workers &amp; Pages</b>, then <b>gameforge-ai</b>, then <b>Settings</b>. Next to <b>Bindings</b>, click <b>+ Add binding</b>, choose <b>KV namespace</b>, and click <b>Add Binding</b>. (Ignore the sample code it shows.)</li>
+      <li><b>Variable name:</b> type <b>LIMITS</b>, all capitals, with the S. This is not the box's name. Under <b>KV namespace</b>, pick <b>gameforge-limits</b>. Click <b>Add Binding</b>.</li>
     </ol>
     <div class="row"><button class="btn alt" type="button" data-copy="gameforge-limits">Copy gameforge-limits</button><button class="btn alt" type="button" data-copy="LIMITS">Copy LIMITS</button><span class="msg" data-msg="kv"></span></div>
+    <p class="tip">The list says "No KV namespace found"? You haven't made the box yet; do part 1 first. Typed the name wrong? A binding can't be renamed: click the <b>trash can</b> at the right end of its row (zoom out if it's hidden), then add it again. When <b>Bindings</b> shows <b>LIMITS → gameforge-limits</b>, Cloudflare is finished.</p>
     <label class="check"><input type="checkbox"> Done</label>
   </section>
 
   <section class="card" data-step="6"><div class="head"><div class="num">6</div><h2>Switch it on</h2></div>
     <ol>
-      <li>Copy your worker's address from its page in Cloudflare. It looks like <b>https://gameforge-ai.yourname.workers.dev</b>.</li>
-      <li>Paste it here and tap <b>Save and test</b>.</li>
+      <li>Copy your worker's address from the top of its <b>Overview</b> tab in Cloudflare. It looks like <b>https://gameforge-ai.yourname.workers.dev</b>.</li>
+      <li>Paste it here and tap <b>Save and test</b>. When it works, a blue line under the buttons says <b>Connected! AI ideas are on for this device.</b> It's easy to miss, so look just below the buttons.</li>
     </ol>
     <input type="url" id="ep" placeholder="https://gameforge-ai.yourname.workers.dev" aria-label="Worker address" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="row"><button class="btn" type="button" id="saveEp">Save and test</button><button class="btn alt" type="button" id="offEp">Turn off</button></div>
@@ -208,7 +216,8 @@ export default {
         <li>Come to this step 6, paste the address, and tap <b>Save and test</b>.</li>
         <li>When it says <b>Connected!</b>, tap <b>Go make a game</b>.</li>
       </ol>
-      <p style="margin:6px 0 0">Using Game Forge from the Home Screen? Do this step inside the Home Screen app, not in Safari: iPhone and iPad keep their settings separate. If the browser's history and website data are cleared, AI switches off; just repeat this step.</p>
+      <p style="margin:6px 0 0"><b>Want a Home Screen icon?</b> In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>. Then open Game Forge from that icon and do this step again inside it: the icon keeps its own settings and its own saved games, separate from Safari. Have the kids always use the icon. If the browser's history and website data are cleared, AI switches off; just repeat this step.</p>
+      <p style="margin:6px 0 0"><b>Two kids at home?</b> The per-device limit counts by internet connection, so iPads on the same Wi-Fi share it. To raise it, in Cloudflare go to your worker's <b>Settings</b>, click the pencil next to <b>DAILY_LIMIT_PER_DEVICE</b>, change 5 to 10, and deploy.</p>
     </div>
     <div class="row"><button class="btn alt" type="button" id="copyEp">Copy the address</button><span class="msg" id="copyEpMsg"></span></div>
     <details class="tip"><summary style="font-weight:800;cursor:pointer;min-height:32px">Run your own copy of this site? Turn it on for everyone</summary>

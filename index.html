@@ -1315,6 +1315,7 @@ function hostRoom(tries){
   });
   peer.on('disconnected',()=>{try{peer&&peer.reconnect();}catch(e){}});
 }
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&net&&net.host&&peer&&peer.disconnected&&!peer.destroyed){try{peer.reconnect();}catch(e){}}});
 $('hostBtn').addEventListener('click',()=>{if(!needName(()=>hostRoom(0)))hostRoom(0);});
 function joinRoom(code){
   code=String(code||'').toUpperCase().replace(/[^A-Z]/g,'');
@@ -1322,18 +1323,34 @@ function joinRoom(code){
   if(noPeer('joinStatus'))return;leave('');
   $('joinStatus').textContent='Looking for room '+code+'…';
   peer=new Peer({debug:0});
-  net={host:false,code,players:{},conn:null,got:false};
-  const giveUp=setTimeout(()=>{if(net&&!net.got)leave('No room found with code '+code+'. Check the code!','joinStatus');},15000);
-  peer.on('open',()=>{
-    const c=peer.connect(PRE+code.toLowerCase(),{reliable:true});net.conn=c;
-    c.on('data',d=>{if(!net||!d)return;
-      if(d.t==='full'){clearTimeout(giveUp);leave('That room is full (4 players).','joinStatus');}
-      else if(d.t==='spec'&&!net.got){net.got=true;clearTimeout(giveUp);const s=Engine.normalize(d.spec);
+  net={host:false,code,players:{},conn:null,got:false,linked:false,tries:0};
+  const me=net;
+  const fail=msg=>{if(net!==me)return;clearTimeout(giveUp);leave(msg,'joinStatus');};
+  const NOROOM='No room found with code '+code+'. Check the code, and keep the host\'s screen open on Game Forge.';
+  const NOLINK='Found room '+code+' but couldn\'t link up. Try swapping: the other iPad starts the room. Or put both on the same Wi-Fi.';
+  const giveUp=setTimeout(()=>{if(net===me&&!me.got)fail(me.unavail&&!me.linked?NOROOM:NOLINK);},25000);
+  function tryConnect(){
+    if(net!==me||me.got)return;
+    me.tries++;
+    const c=peer.connect(PRE+code.toLowerCase(),{reliable:true});me.conn=c;
+    c.on('open',()=>{me.linked=true;if(net===me&&!me.got)$('joinStatus').textContent='Found it! Joining…';});
+    c.on('data',d=>{if(net!==me||!d)return;
+      if(d.t==='full'){fail('That room is full (4 players).');}
+      else if(d.t==='spec'&&!me.got){me.got=true;clearTimeout(giveUp);const s=Engine.normalize(d.spec);
         $('joinStatus').textContent='';dlgClose('joinDlg');$('hostBtn').textContent='Room '+code;openGame(s,{id:null,mine:false});note('You joined '+s.title+'!');}
-      else if(d.t==='all'&&d.pl&&typeof d.pl==='object'){const o={};let n=0;for(const k in d.pl){if(n++>4)break;const p=cleanPlayer(d.pl[k]);if(p)o[String(k).slice(0,64)]=p;}net.players=o;renderPeople();}});
-    c.on('close',()=>{if(net&&!net.host){leave('');note('The host left the room. You can keep playing.');}});
+      else if(d.t==='all'&&d.pl&&typeof d.pl==='object'){const o={};let n=0;for(const k in d.pl){if(n++>4)break;const p=cleanPlayer(d.pl[k]);if(p)o[String(k).slice(0,64)]=p;}me.players=o;renderPeople();}});
+    c.on('close',()=>{if(net===me&&me.got){leave('');note('The host left the room. You can keep playing.');}});
+    // No answer yet? The first try is sometimes lost, so knock again.
+    setTimeout(()=>{if(net===me&&!me.got&&!me.linked&&me.tries<3){try{c.close();}catch(e){}$('joinStatus').textContent='Still looking for room '+code+'…';tryConnect();}},7000);
+  }
+  peer.on('open',tryConnect);
+  peer.on('error',e=>{
+    if(net!==me)return;
+    if(e.type==='peer-unavailable'){me.unavail=true;
+      if(me.tries<3){$('joinStatus').textContent='Still looking for room '+code+'…';setTimeout(tryConnect,1500);}
+      else fail(NOROOM);
+    }else if(!me.got)fail('Couldn\'t connect. Check the internet and try again.');
   });
-  peer.on('error',e=>{clearTimeout(giveUp);if(e.type==='peer-unavailable')leave('No room found with code '+code+'. Check the code!','joinStatus');else if(!net||!net.got)leave('Couldn\'t connect. Check the internet and try again.','joinStatus');});
 }
 $('joinOpen').addEventListener('click',()=>{const go=()=>{$('joinStatus').textContent='';dlgOpen('joinDlg');$('joinCode').focus();};if(!needName(go))go();});
 $('joinBtn').addEventListener('click',()=>joinRoom($('joinCode').value));
