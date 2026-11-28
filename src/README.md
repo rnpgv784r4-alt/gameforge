@@ -18,6 +18,8 @@ Then copy those two files to the repo root.
   python3 src/test/t_pip.py     (Pip model code path, fake loader)
   python3 src/test/t_adv.py     (Pip's Space Adventure: every level mechanic, rocket, Core, finale)
   python3 src/test/t_pad.py     (Xbox / game controller with a fake pad)
+  python3 src/test/t_board.py   (Galaxy Top 10: real worker code run locally in Node)
+- Leaderboard: worker route /scores, stored in the LIMITS KV under board:adventure:v1. Redeploy the worker after changing it.
 - Adventure levels are defined in engine.js: function adventure(n). Mechanics: '// ===== Adventure mechanics' block.
 - Add ?debug=1 to the site URL for an on-screen error box.
 - forge/gen_home2.py is an old one-off generator (needs gen_home.py, not kept).

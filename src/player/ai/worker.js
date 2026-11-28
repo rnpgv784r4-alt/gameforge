@@ -66,6 +66,42 @@ export default {
       return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
     }
 
+    // Pip's Space Adventure: global top 10 (stored in the LIMITS KV namespace under one key).
+    if (path === '/scores') {
+      if (!okOrigin) return reply({ error: 'origin' }, 403);
+      if (!env.LIMITS) return reply({ error: 'setup' }, 501);
+      const KEY = 'board:adventure:v1';
+      let list = [];
+      try { list = JSON.parse(await env.LIMITS.get(KEY) || '[]'); } catch (e) { list = []; }
+      if (!Array.isArray(list)) list = [];
+      const top = () => list.slice(0, 10).map((r, i) => ({ rank: i + 1, name: r.name, t: r.t, c: r.c }));
+      if (request.method === 'GET') return reply({ top: top(), count: list.length });
+      if (request.method !== 'POST') return reply({ error: 'method' }, 405);
+      let body; try { body = await request.json(); } catch (e) { return reply({ error: 'bad' }, 400); }
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      const kIp = 'score:' + new Date().toISOString().slice(0, 10) + ':' + ip;
+      const used = Number(await env.LIMITS.get(kIp) || 0);
+      if (used >= Number(env.DAILY_SCORES_PER_DEVICE || 10)) return reply({ error: 'limit' }, 429);
+      await env.LIMITS.put(kIp, String(used + 1), { expirationTtl: 172800 });
+      // times per level (seconds); reject anything faster than a perfect run could be
+      const lv = Array.isArray(body && body.levels) ? body.levels.slice(0, 4).map(Number) : [];
+      const floor = [15, 25, 30, 35];
+      if (lv.length !== 4 || lv.some((v, i) => !isFinite(v) || v < floor[i] || v > 3600)) return reply({ error: 'times' }, 400);
+      const t = Math.round(lv.reduce((a, b) => a + b, 0) * 10) / 10;
+      const c = Math.max(0, Math.min(400, Math.round(Number(body.coins) || 0)));
+      const name = cleanName(body.name);
+      const id = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 24) || ip;
+      const old = list.find(r => r.id === id);
+      let mine;
+      if (old) { if (t < old.t || (t === old.t && c > old.c)) { old.t = t; old.c = c; } old.name = name; mine = old; }
+      else { mine = { id, name, t, c, d: Date.now() }; list.push(mine); }
+      list.sort((a, b) => a.t - b.t || b.c - a.c || a.d - b.d);
+      list = list.slice(0, 100);
+      await env.LIMITS.put(KEY, JSON.stringify(list));
+      const rank = list.indexOf(mine) + 1;
+      return reply({ top: top(), rank: rank || null, you: { name: mine.name, t: mine.t, c: mine.c } });
+    }
+
     if (request.method !== 'POST') return reply({ error: 'method' }, 405);
     if (!okOrigin) return reply({ error: 'origin' }, 403);
     if (!env.ANTHROPIC_API_KEY) return reply({ error: 'setup' }, 500);
@@ -112,6 +148,15 @@ export default {
 
 // One Room per 4-letter code. The host's iPad and up to 7 others connect by WebSocket;
 // the Room just passes their messages along. Nothing is stored.
+// Leaderboard names are 3-letter initials, arcade style: A-Z only, rude combos swapped for a fun one.
+const BAD3 = ['ASS','FUK','FUC','FCK','FUQ','FKU','SEX','KKK','FAG','DIK','DIC','DCK','COK','CUM','KUM','JIZ','TIT','POO','PEE','PIS','WTF','NIG','NGR','GAY','XXX','HOE','KYS','SUK','VAG','NAZ','SHT','STD','POS','SOB','BUM','FAT','UGH','DIE','KIL','GUN'];
+const OK3 = ['ACE','PIP','ZAP','JET','SKY','STAR'.slice(0, 3),'ORB','UFO'];
+function cleanName(v) {
+  const n = String(v || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+  if (n.length !== 3 || BAD3.includes(n)) return OK3[Math.floor(Math.random() * OK3.length)];
+  return n;
+}
+
 export class Room extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);

@@ -6,7 +6,7 @@
   "workers_dev": true,
   "keep_vars": true,
   "vars": {
-    "ALLOWED_ORIGIN": "https://rnpgv784r4-alt.github.io",
+    "ALLOWED_ORIGIN": "https://rnpgv784r4-alt.github.io,https://raw.githack.com",
     "DAILY_LIMIT_PER_DEVICE": "5",
     "DAILY_LIMIT_TOTAL": "50"
   },

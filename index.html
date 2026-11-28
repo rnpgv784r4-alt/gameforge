@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-28h';
+window.GF_BUILD='2026-11-28j';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -275,6 +275,22 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 .lv{border:0;border-radius:18px;min-height:100px;padding:12px 14px;text-align:left;font:800 18px/1.15 Nunito,system-ui,sans-serif;color:#0b1240;background:#ffd23f;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:manipulation}
 .lv b{font-size:13px;opacity:.75}
 .lv.done{background:#47d16a}
+.advhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#boardDlg{width:min(480px,94vw)}
+.bsub{margin:0 0 10px;font-weight:700}
+.board{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px;max-height:46vh;overflow:auto}
+.board li{display:grid;grid-template-columns:34px 1fr auto auto;gap:10px;align-items:center;padding:7px 10px;border-radius:12px;background:#f1f3fb;font-weight:700}
+.board li b{font-size:18px;text-align:center}
+.board li .tm{font-variant-numeric:tabular-nums}
+.board li .cn{opacity:.7;font-size:14px}
+.board li.me{background:#ffd23f}
+.board li.empty{display:block;text-align:center;opacity:.7}
+.bform label{font-weight:800;display:block;margin-bottom:6px}
+.bnrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.bnrow input{min-height:52px;border:0;border-radius:14px;padding:0 12px;font:900 28px/1 'Courier New',monospace;letter-spacing:.35em;text-transform:uppercase;text-align:center;box-shadow:inset 0 0 0 2px #cfe9fb}
+.board li span:nth-child(2){font:900 22px/1 'Courier New',monospace;letter-spacing:.2em}
+.bform small{display:block;margin-top:6px;opacity:.75;font-weight:600}
+.bmsg{min-height:1.2em;font-weight:800;margin:10px 0}
 .padcard{margin-top:22px;display:block}
 .padcard summary{list-style:none;display:flex;align-items:center;gap:14px;cursor:pointer;min-height:48px}
 .padcard summary::-webkit-details-marker{display:none}
@@ -479,7 +495,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
   </div>
   <a class="pill blue" id="resumeAi" href="ai-setup.html" hidden style="text-decoration:none;margin-top:22px;width:100%">Continue AI setup</a>
   <section class="card advcard" aria-labelledby="advH">
-    <h2 id="advH">Pip's Space Adventure</h2>
+    <div class="advhead"><h2 id="advH">Pip's Space Adventure</h2><button class="pill blue" id="boardBtn" type="button">🏆 Galaxy Top 10</button></div>
     <p>Four levels. Reach the rocket to fly on, and beat the Dread-AI Core at the end!</p>
     <div class="advlv" id="advLv"></div>
   </section>
@@ -521,6 +537,14 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
   <button class="btn" id="whoOk" type="button">That's me!</button>
 </dialog>
 
+<dialog id="boardDlg" aria-labelledby="bH">
+  <h2 id="bH">🏆 Galaxy Top 10</h2>
+  <p class="bsub" id="bSub"></p>
+  <ol class="board" id="bList"></ol>
+  <div class="bform" id="bForm"><label for="bName">Your initials</label><div class="bnrow"><input type="text" id="bName" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="ABC"><button class="btn" id="bSend" type="button">Add my score</button></div><small>3 letters, like an arcade high score.</small></div>
+  <p class="bmsg" id="bMsg" role="status"></p>
+  <button class="btn alt" id="bClose" type="button">Close</button>
+</dialog>
 <dialog id="joinDlg">
   <h2>Join a room</h2>
   <input class="code" id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code">
@@ -1502,7 +1526,7 @@ function create(root,spec,hooks){
     if(A.core&&Math.hypot(x-A.core.x,z-A.core.z)<A.core.beamR+m+6&&Math.abs(y-A.core.y)<m+20)return true;return false;}
   function restartPlayer(fromCp){
     const cp=fromCp&&pl.cp;
-    if(cp){pl.p.copy(cp);pl.safe.copy(cp);runT=0;lastTick=-1;}else{pl.p.set(0,0.01,0);pl.safe.set(0,0.01,0);pl.coins=0;pl.cp=null;runT=0;
+    if(cp){pl.p.copy(cp);pl.safe.copy(cp);if(!S.adv)runT=0;lastTick=-1;}else{pl.p.set(0,0.01,0);pl.safe.set(0,0.01,0);pl.coins=0;pl.cp=null;runT=0;
       for(const c of coins){c.got=false;c.o.visible=true;}for(const c of cps){c.got=false;c.fm.color.set('#47d16a');}evOnce.clear();lastTick=-1;
       for(const e of enemies){if(!e.alive){e.alive=true;world.add(e.g);}e.hp=e.max;e.pos.copy(e.home);}}
     pl.v.set(0,0,0);pl.hp=S.player.hp;pl.inv=0;pl.ry=Math.PI;yaw=0;mode='play';pl.dashT=0;pl.airDash=false;
@@ -1959,8 +1983,34 @@ function advEnd(r){if(!current||!current.adv||!r.win)return null;const n=current
   pr['l'+n]={t:old?Math.min(old.t,r.time):r.time,c:Math.max(old?old.c:0,r.coins)};advSave(pr);
   if(n<4)return{h:'Level '+n+' complete!',p:'Time '+r.time.toFixed(1)+'s \u00b7 '+r.coins+' coins. Next stop: '+Engine.ADV_NAMES[n]+'!',btn:'Fly to Level '+(n+1)};
   let tc=0;for(let i=1;i<=4;i++)tc+=(pr['l'+i]||{c:0}).c;
+  setTimeout(()=>{if(game&&game.state().m==='win')openBoard();},1800);
   return{h:'You saved the galaxy!',p:'Pip blasted the Dread-AI Core and flew home a hero! '+r.time.toFixed(1)+'s \u00b7 '+tc+' coins across the whole adventure.',btn:'Back to the menu'};}
-window.gfTest={game:()=>game,openAdv:n=>openAdv(n)};
+window.gfTest={game:()=>game,openAdv:n=>openAdv(n),board:()=>openBoard()};
+// ---------- Galaxy Top 10 (global leaderboard on the site owner's server, see rooms.json) ----------
+const initials=()=>{const w=String(me.nm||'').toUpperCase().replace(/[^A-Z ]/g,'').trim().split(/\s+/).filter(Boolean);let s=w.length>=3?w.slice(0,3).map(x=>x[0]).join(''):w.join('');s=(s+'PIP').slice(0,3);return s;};
+function advTotals(){const pr=advLoad();const L=[1,2,3,4].map(i=>pr['l'+i]);if(L.some(x=>!x||!x.t))return null;const lv=L.map(x=>Math.round(x.t*10)/10);return{lv,t:lv.reduce((a,b)=>a+b,0),c:L.reduce((a,x)=>a+(x.c||0),0)};}
+function devId(){const pr=advLoad();if(!pr.id){pr.id=(Math.random().toString(36).slice(2)+Date.now().toString(36)).slice(0,20);advSave(pr);}return pr.id;}
+const fmtT=t=>{t=Math.round(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
+function paintBoard(top,you){const ol=$('bList');ol.textContent='';
+  if(!top||!top.length){const li=document.createElement('li');li.className='empty';li.textContent='No scores yet. Be the first!';ol.appendChild(li);return;}
+  for(const r of top){const li=document.createElement('li');if(you&&r.name===you.name&&r.t===you.t)li.className='me';
+    const a=document.createElement('b');a.textContent=r.rank<=3?['\ud83e\udd47','\ud83e\udd48','\ud83e\udd49'][r.rank-1]:r.rank;const n=document.createElement('span');n.textContent=r.name;
+    const tm=document.createElement('span');tm.className='tm';tm.textContent=fmtT(r.t);const cn=document.createElement('span');cn.className='cn';cn.textContent=r.c+' coins';li.append(a,n,tm,cn);ol.appendChild(li);}}
+async function openBoard(){dlgOpen('boardDlg');const tot=advTotals(),pr=advLoad();$('bMsg').textContent='';
+  $('bSub').textContent=tot?'Your adventure time: '+fmtT(tot.t)+' \u00b7 '+tot.c+' coins':'Beat all 4 levels of Pip\'s Space Adventure to get on the board!';
+  $('bForm').hidden=!tot||!ROOMS_RELAY||pr.sent===tot.t;$('bName').value=pr.nick||initials();
+  if(!ROOMS_RELAY){paintBoard([]);$('bMsg').textContent='The leaderboard isn\'t set up on this site yet.';return;}
+  $('bList').textContent='Loading\u2026';
+  try{const r=await fetch(ROOMS_RELAY+'/scores',{cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.error||'x');paintBoard(j.top,pr.you);if(pr.sent===tot?.t&&pr.rank)$('bMsg').textContent='You\'re #'+pr.rank+' in the galaxy!';}
+  catch(e){$('bList').textContent='';$('bMsg').textContent='Couldn\'t reach the leaderboard. Try again later.';}}
+$('boardBtn').addEventListener('click',openBoard);$('bName').addEventListener('input',()=>{const e=$('bName');const v=e.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);if(e.value!==v)e.value=v;});$('bClose').addEventListener('click',()=>dlgClose('boardDlg'));
+$('bSend').addEventListener('click',async()=>{const tot=advTotals();if(!tot||!ROOMS_RELAY)return;const name=$('bName').value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);if(name.length!==3){$('bMsg').textContent='Type 3 letters (A to Z).';$('bName').focus();return;}
+  $('bSend').disabled=true;$('bMsg').textContent='Sending\u2026';
+  try{const r=await fetch(ROOMS_RELAY+'/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,levels:tot.lv,coins:tot.c,id:devId()})});const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'x');const pr=advLoad();pr.nick=name;pr.sent=tot.t;pr.rank=j.rank;pr.you=j.you;advSave(pr);paintBoard(j.top,j.you);$('bForm').hidden=true;
+    $('bMsg').textContent=j.rank&&j.rank<=10?'You\'re #'+j.rank+' in the galaxy! \ud83d\ude80':'You\'re #'+j.rank+'. Beat your time to reach the top 10!';}
+  catch(e){$('bMsg').textContent=String(e.message)==='limit'?'That\'s enough tries for today. Come back tomorrow!':String(e.message)==='times'?'That score couldn\'t be checked.':'Couldn\'t reach the leaderboard. Try again later.';}
+  finally{$('bSend').disabled=false;}});
 // controller status on the start page
 function paintPad(){const el=$('padSt');if(!el)return;let gp=null;try{for(const g of(navigator.getGamepads?navigator.getGamepads():[])||[])if(g&&g.connected!==false){gp=g;break;}}catch(e){}
   const ps=gp&&/dual|playstation|054c/i.test(gp.id||'');el.textContent=gp?(ps?'PlayStation controller connected':/xbox|045e/i.test(gp.id||'')?'Xbox controller connected':'Controller connected'):'Not connected';el.classList.toggle('on',!!gp);}

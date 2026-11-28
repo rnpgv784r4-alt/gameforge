@@ -1427,7 +1427,7 @@ function create(root,spec,hooks){
     if(A.core&&Math.hypot(x-A.core.x,z-A.core.z)<A.core.beamR+m+6&&Math.abs(y-A.core.y)<m+20)return true;return false;}
   function restartPlayer(fromCp){
     const cp=fromCp&&pl.cp;
-    if(cp){pl.p.copy(cp);pl.safe.copy(cp);runT=0;lastTick=-1;}else{pl.p.set(0,0.01,0);pl.safe.set(0,0.01,0);pl.coins=0;pl.cp=null;runT=0;
+    if(cp){pl.p.copy(cp);pl.safe.copy(cp);if(!S.adv)runT=0;lastTick=-1;}else{pl.p.set(0,0.01,0);pl.safe.set(0,0.01,0);pl.coins=0;pl.cp=null;runT=0;
       for(const c of coins){c.got=false;c.o.visible=true;}for(const c of cps){c.got=false;c.fm.color.set('#47d16a');}evOnce.clear();lastTick=-1;
       for(const e of enemies){if(!e.alive){e.alive=true;world.add(e.g);}e.hp=e.max;e.pos.copy(e.home);}}
     pl.v.set(0,0,0);pl.hp=S.player.hp;pl.inv=0;pl.ry=Math.PI;yaw=0;mode='play';pl.dashT=0;pl.airDash=false;
