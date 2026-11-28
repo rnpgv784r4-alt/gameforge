@@ -6,7 +6,7 @@ distanceTo(v){return Math.hypot(this.x-v.x,this.y-v.y,this.z-v.z);}dot(v){return
 setScalar(s){this.x=this.y=this.z=s;return this;}applyAxisAngle(ax,a){const c=Math.cos(a),s=Math.sin(a),x=this.x,z=this.z;this.x=x*c+z*s;this.z=-x*s+z*c;return this;}}
 class C{constructor(c){this.v=c;}convertSRGBToLinear(){return this;}copy(o){this.v=o.v;return this;}set(c){if(typeof c!=='string'&&typeof c!=='number')throw new Error('bad color '+c);this.v=c;return this;}lerp(){return this;}getHexString(){return 'aabbcc';}}
 class O{constructor(){this.position=new V();this.rotation={x:0,y:0,z:0,set(a,b,c){this.x=a;this.y=b;this.z=c;return this;}};this.scale=new V(1,1,1);this.children=[];this.visible=true;this.userData={};}
-add(o){this.children.push(o);return this;}remove(o){this.children=this.children.filter(x=>x!==o);return this;}traverse(f){f(this);this.children.forEach(c=>c.traverse?c.traverse(f):f(c));}lookAt(){}rotateX(){}}
+add(o){if(o&&o.parent&&o.parent!==this&&o.parent.remove)o.parent.remove(o);this.children.push(o);if(o)o.parent=this;return this;}remove(o){this.children=this.children.filter(x=>x!==o);if(o&&o.parent===this)o.parent=null;return this;}traverse(f){f(this);this.children.forEach(c=>c.traverse?c.traverse(f):f(c));}lookAt(){}rotateX(){}}
 class G{constructor(){this.userData={};}dispose(){}}
 const geo=['BoxGeometry','CylinderGeometry','SphereGeometry','ConeGeometry','TorusGeometry','PlaneGeometry','DodecahedronGeometry','OctahedronGeometry','RingGeometry'];
 class M{constructor(p){p=p||{};this.color=new C(p.color);this.opacity=p.opacity||1;this.emissive=new C(p.emissive||0);this.userData={};this.map=p.map||null;}}

@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-28c';
+window.GF_BUILD='2026-11-28d';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -871,9 +871,36 @@ function create(root,spec,hooks){
     sun.shadow.bias=on?-0.0004:0;if('normalBias'in sun.shadow)sun.shadow.normalBias=on?0.03:0;
     if(on)wantFX();
   }
+  // ---------- Pip Comet: the 3D-modelled astronaut (models/pip-comet.glb), used for the realistic space hero ----------
+  const PIP={gltf:null,load:null,ver:0,mixers:[]};
+  function loadPip(){if(PIP.load)return PIP.load;
+    const js=f=>T[f.split('/').pop().replace('.js','')]?Promise.resolve(true):new Promise(res=>{const el=document.createElement('script');el.src=FX_BASE+f;el.onload=()=>res(true);el.onerror=()=>res(false);document.head.appendChild(el);});
+    PIP.load=(async()=>{try{if(!(await js('loaders/GLTFLoader.js'))||!(await js('utils/SkeletonUtils.js'))||!T.GLTFLoader||!T.SkeletonUtils||!T.AnimationMixer)return false;
+      const gltf=await new Promise((res,rej)=>new T.GLTFLoader().load('models/pip-comet.glb',res,undefined,rej));
+      for(const c of gltf.animations)if(c.name==='Jump')c.tracks=c.tracks.filter(t=>!/\.position$/.test(t.name));
+      PIP.gltf=gltf;PIP.ver++;return true;}catch(e){console.warn('Pip model off',e);return false;}})();return PIP.load;}
+  function makePip(color){const G=PIP.gltf;const g=new T.Group();const inner=T.SkeletonUtils.clone(G.scene);g.add(inner);
+    let acc=null;const cache=new Map();
+    inner.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
+      const m0=o.material;if(!cache.has(m0)){const m=m0.clone();if(m.color&&m.color.r>0.8&&m.color.g<0.3&&m.color.b<0.2){acc=m;m.userData.base=color;m.color.copy(lin(color));}cache.set(m0,m);}o.material=cache.get(m0);});
+    let arm=null;inner.traverse(o=>{if(o.name==='StarboardArm')arm=o;});
+    const gun=new T.Group();(arm||inner).add(gun);gun.position.set(0.06,-0.42,0.16);
+    const gp=(geo,mm,x,y,z)=>{const o=new T.Mesh(geo,mm);o.position.set(x,y,z);o.castShadow=true;gun.add(o);return o;};
+    gp(new T.BoxGeometry(0.14,0.16,0.46),new T.MeshStandardMaterial({color:lin('#2b2f38'),metalness:0.8,roughness:0.35}),0,0,0.12);
+    gp(new T.CylinderGeometry(0.045,0.045,0.18,12),new T.MeshStandardMaterial({color:new T.Color(0),emissive:lin(S.blaster.color),emissiveIntensity:2.5}),0,0.01,0.42).rotation.x=Math.PI/2;
+    const mixer=new T.AnimationMixer(inner);const acts={};for(const c of G.animations){const a=mixer.clipAction(c);if(c.name==='Jump'){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;}acts[c.name]=a;}
+    const P={mixer,acts,cur:null,g,last:new T.Vector3(),sp:0};
+    P.play=(n,fade)=>{const a=acts[n];if(!a||P.cur===n)return;const old=P.cur&&acts[P.cur];a.reset().setEffectiveWeight(1).fadeIn(fade||0.15).play();if(old)old.fadeOut(fade||0.15);P.cur=n;};
+    P.play('Idle',0.01);PIP.mixers.push(P);
+    g.userData.pip=P;g.userData.mat=acc||newMat(color);return g;}
+  function pipReady(){if(sty()==='real'&&pl&&pl.mesh&&!pl.mesh.userData.pip){const vis=pl.mesh.visible;scene.remove(pl.mesh);pl.mesh=makeHero(S.player.color);pl.mesh.visible=vis;scene.add(pl.mesh);}}
+  function stepPips(dt){PIP.mixers=PIP.mixers.filter(P=>{let o=P.g;while(o.parent)o=o.parent;if(o!==scene)return false;
+      if(!P.driven){const d=P.g.position.distanceTo(P.last)/Math.max(dt,1e-3);P.last.copy(P.g.position);P.sp+=(d-P.sp)*Math.min(1,dt*8);P.play(P.sp>0.8?'Run':'Idle');if(P.acts.Run)P.acts.Run.timeScale=Math.min(1.6,Math.max(0.7,P.sp/5));}
+      P.driven=false;P.mixer.update(dt);return true;});}
   function makeHero(color){
     const g=new T.Group();const m=newMat(color);m.userData.base=color;
     if(sty()==='real'){
+      if(PIP.gltf){try{return makePip(color);}catch(e){console.warn('Pip build failed',e);}}else loadPip().then(ok=>{if(ok)pipReady();});
       const suit=T.MeshPhysicalMaterial?new T.MeshPhysicalMaterial({color:lin('#eef1f5'),roughness:0.32,metalness:0.05,clearcoat:0.8,clearcoatRoughness:0.18}):new T.MeshStandardMaterial({color:lin('#eef1f5'),roughness:0.3});
       const acc=new T.MeshStandardMaterial({color:lin(color),roughness:0.35,metalness:0.3});acc.userData.base=color;
       const visor=T.MeshPhysicalMaterial?new T.MeshPhysicalMaterial({color:lin('#c8962a'),metalness:1,roughness:0.06,clearcoat:1,clearcoatRoughness:0.02,envMapIntensity:2.2}):new T.MeshStandardMaterial({color:lin('#c8962a'),metalness:1,roughness:0.06});
@@ -1345,7 +1372,9 @@ function create(root,spec,hooks){
       if(edit){const k=(t*0.6)%1;z.pulse.scale.setScalar(0.3+k*(z.z.r-0.3));z.pulseM.opacity=0.6*(1-k);}}
     pl.mesh.position.copy(pl.p);pl.mesh.rotation.y=pl.ry;pl.mesh.visible=!(pl.inv>0&&Math.floor(pl.inv*12)%2===0);
     const moving=Math.hypot(pl.v.x,pl.v.z)>0.5&&pl.ground;const rig=pl.mesh.userData.rig;
-    if(!rig)pl.mesh.children[0].position.y=0.72+(moving?Math.abs(Math.sin(t*14))*0.06:0);
+    const pip=pl.mesh.userData.pip;
+    if(pip){pip.driven=true;const sp=Math.hypot(pl.v.x,pl.v.z);if(!pl.ground)pip.play('Jump',0.1);else if(moving){pip.play('Run');if(pip.acts.Run)pip.acts.Run.timeScale=Math.min(1.6,Math.max(0.8,sp/6));}else pip.play('Idle',0.2);}
+    else if(!rig)pl.mesh.children[0].position.y=0.72+(moving?Math.abs(Math.sin(t*14))*0.06:0);
     else{const sp=Math.hypot(pl.v.x,pl.v.z),run=pl.ground?Math.min(1,sp/6):0;rig.ph+=dt*(5+sp*1.5);const ph=rig.ph,sw=Math.sin(ph)*0.95*run;
       if(pl.ground&&rig.air)rig.sq=1;rig.air=!pl.ground;rig.sq=Math.max(0,rig.sq-dt*5);
       const L=(o,v,k)=>{o.rotation.x+=(v-o.rotation.x)*Math.min(1,k*dt);};
@@ -1367,6 +1396,7 @@ function create(root,spec,hooks){
       const cp=new T.Vector3(tg.x+Math.sin(yaw)*Math.cos(pitch)*dist,tg.y+Math.sin(pitch)*dist,tg.z+Math.cos(yaw)*Math.cos(pitch)*dist);
       camera.position.lerp(cp,1-Math.exp(-10*dt));camera.lookAt(tg);}
     if(lavaFx())stepLava(dt);
+    if(PIP.mixers.length)stepPips(dt);
     if(sty()==='real'){sun.position.set(pl.p.x+34,pl.p.y+26,pl.p.z-18);stepSpace(dt);fxQuality(dt);}else sun.position.set(pl.p.x+20,pl.p.y+40,pl.p.z+12);sun.target.position.copy(pl.p);
     hud();
   }
@@ -1399,7 +1429,7 @@ function create(root,spec,hooks){
     toast,
     state(){if(shop.on)return{p:null,ry:0,hp:0,c:shop.score,m:mode,t:+runT.toFixed(1)};return{p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],ry:+pl.ry.toFixed(2),hp:pl.hp,c:pl.coins,m:mode,t:+runT.toFixed(1)};},
     setGhosts(list){const seen=new Set();for(const g of list){if(!Array.isArray(g.p)||g.p.length<3)continue;seen.add(g.id);let gh=ghosts.get(g.id);
-        if(!gh||gh.col!==g.col||gh.nm!==g.nm){if(gh)scene.remove(gh.m);const m=makeHero(g.col);m.add(label(g.nm,g.col));scene.add(m);gh={m,col:g.col,nm:g.nm,to:new T.Vector3(),ry:0};ghosts.set(g.id,gh);m.position.set(+g.p[0]||0,+g.p[1]||0,+g.p[2]||0);}
+        if(!gh||gh.col!==g.col||gh.nm!==g.nm||gh.v!==PIP.ver){if(gh)scene.remove(gh.m);const m=makeHero(g.col);m.add(label(g.nm,g.col));scene.add(m);gh={m,col:g.col,nm:g.nm,v:PIP.ver,to:new T.Vector3(),ry:0};ghosts.set(g.id,gh);m.position.set(+g.p[0]||0,+g.p[1]||0,+g.p[2]||0);}
         gh.to.set(clamp(g.p[0],-200,200,0),clamp(g.p[1],-50,100,0),clamp(g.p[2],-200,200,0));gh.ry=clamp(g.ry,-100,100,0);}
       for(const[id,gh]of ghosts)if(!seen.has(id)){scene.remove(gh.m);ghosts.delete(id);}},
     setPlayers(lines){const el=q('.gf-players');el.textContent='';for(const l of lines){const d=document.createElement('div');d.textContent=l;el.appendChild(d);}},
