@@ -70,22 +70,26 @@ export default {
     if (path === '/scores') {
       if (!okOrigin) return reply({ error: 'origin' }, 403);
       if (!env.LIMITS) return reply({ error: 'setup' }, 501);
-      const KEY = 'board:adventure:v1';
+      const DIFF = ['easy', 'normal', 'hard'];
+      const urlDiff = new URL(request.url).searchParams.get('diff');
+      let body = null;
+      if (request.method === 'POST') { try { body = await request.json(); } catch (e) { return reply({ error: 'bad' }, 400); } }
+      const diff = DIFF.includes(body && body.diff) ? body.diff : DIFF.includes(urlDiff) ? urlDiff : 'normal';
+      const KEY = 'board:adventure:v1' + (diff === 'normal' ? '' : ':' + diff);
       let list = [];
       try { list = JSON.parse(await env.LIMITS.get(KEY) || '[]'); } catch (e) { list = []; }
       if (!Array.isArray(list)) list = [];
       const top = () => list.slice(0, 10).map((r, i) => ({ rank: i + 1, name: r.name, t: r.t, c: r.c }));
-      if (request.method === 'GET') return reply({ top: top(), count: list.length });
+      if (request.method === 'GET') return reply({ top: top(), count: list.length, diff });
       if (request.method !== 'POST') return reply({ error: 'method' }, 405);
-      let body; try { body = await request.json(); } catch (e) { return reply({ error: 'bad' }, 400); }
       const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
       const kIp = 'score:' + new Date().toISOString().slice(0, 10) + ':' + ip;
       const used = Number(await env.LIMITS.get(kIp) || 0);
-      if (used >= Number(env.DAILY_SCORES_PER_DEVICE || 10)) return reply({ error: 'limit' }, 429);
+      if (used >= Number(env.DAILY_SCORES_PER_DEVICE || 30)) return reply({ error: 'limit' }, 429);
       await env.LIMITS.put(kIp, String(used + 1), { expirationTtl: 172800 });
       // times per level (seconds); reject anything faster than a perfect run could be
       const lv = Array.isArray(body && body.levels) ? body.levels.slice(0, 4).map(Number) : [];
-      const floor = [15, 25, 30, 35];
+      const floor = [8, 12, 15, 20];
       if (lv.length !== 4 || lv.some((v, i) => !isFinite(v) || v < floor[i] || v > 3600)) return reply({ error: 'times' }, 400);
       const t = Math.round(lv.reduce((a, b) => a + b, 0) * 10) / 10;
       const c = Math.max(0, Math.min(400, Math.round(Number(body.coins) || 0)));
@@ -99,7 +103,7 @@ export default {
       list = list.slice(0, 100);
       await env.LIMITS.put(KEY, JSON.stringify(list));
       const rank = list.indexOf(mine) + 1;
-      return reply({ top: top(), rank: rank || null, you: { name: mine.name, t: mine.t, c: mine.c } });
+      return reply({ top: top(), rank: rank || null, you: { name: mine.name, t: mine.t, c: mine.c }, diff });
     }
 
     if (request.method !== 'POST') return reply({ error: 'method' }, 405);

@@ -19,6 +19,9 @@ Then copy those two files to the repo root.
   python3 src/test/t_adv.py     (Pip's Space Adventure: every level mechanic, rocket, Core, finale)
   python3 src/test/t_pad.py     (Xbox / game controller with a fake pad)
   python3 src/test/t_board.py   (Galaxy Top 10: real worker code run locally in Node)
+  python3 src/test/t_tesla.py [out.png]  (Level 4 Tesla orbs + stand-still shock; writes a player-camera preview)
+  python3 src/test/t_diff.py    (Easy / Normal / Hard for the adventure)
+  python3 src/test/t_sprocket.py (Sprocket-S4 replaces the minor orange robots)
 - Leaderboard: worker route /scores, stored in the LIMITS KV under board:adventure:v1. Redeploy the worker after changing it.
 - Adventure levels are defined in engine.js: function adventure(n). Mechanics: '// ===== Adventure mechanics' block.
 - Add ?debug=1 to the site URL for an on-screen error box.

@@ -20,6 +20,7 @@ srv=subprocess.Popen(['node','-e',NODE,os.path.join(SRC,'player','ai','worker.js
 srv.stdout.readline()
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
+socketserver.TCPServer.allow_reuse_address=True
 web=socketserver.TCPServer(('127.0.0.1',8765),functools.partial(Q,directory=SITE_DIR));threading.Thread(target=web.serve_forever,daemon=True).start()
 def route(r):
     u=r.request.url
@@ -50,6 +51,15 @@ try:
     pg.fill('#bName','ckd');pg.click('#bSend');pg.wait_for_timeout(700)
     check('score added, rank #1, row highlighted','#1' in pg.text_content('#bMsg') and pg.locator('.board li.me').count()==1,pg.text_content('#bMsg'))
     check('form hidden after sending',not pg.is_visible('#bForm'))
+    check('NEW badge cleared after saving',not pg.evaluate("()=>document.getElementById('boardBtn').classList.contains('new')"))
+    # a new high score later (faster Level 1, a 10 s run is allowed now) -> badge + form come back, and it saves
+    pg.click('#bClose');pg.evaluate("()=>{const p=JSON.parse(localStorage.getItem('gf-adv'));p.l1.t=10;localStorage.setItem('gf-adv',JSON.stringify(p));}");pg.evaluate("()=>{document.querySelector('#advDiff button.on').click()}");pg.wait_for_timeout(200)
+    check('NEW badge for an unsaved better time',pg.evaluate("()=>document.getElementById('boardBtn').classList.contains('new')"))
+    pg.click('#boardBtn');pg.wait_for_timeout(500)
+    check('form offered again for the new best','New best' in pg.text_content('#bMsg') and pg.is_visible('#bForm'),pg.text_content('#bMsg'))
+    pg.click('#bSend');pg.wait_for_timeout(700)
+    check('new best saved (fast but real Level 1 time accepted)','#1' in pg.text_content('#bMsg') and '5:25' in pg.text_content('#bList'),(pg.text_content('#bMsg'),pg.text_content('#bList')))
+    check('all rows are in view (no hidden scroll box)',pg.evaluate("()=>{const d=document.getElementById('boardDlg');return getComputedStyle(document.getElementById('bList')).overflowY!=='auto'}"))
     pg.click('#bClose');pg.click('#boardBtn');pg.wait_for_timeout(500)
     check('reopening shows saved rank','#1' in pg.text_content('#bMsg') and 'CKD' in pg.text_content('#bList'))
     pg.click('#bClose')
@@ -65,8 +75,15 @@ try:
     pg.click('#bClose')
     pg.evaluate("()=>localStorage.setItem('gf-adv',JSON.stringify({l1:{t:3,c:15},l2:{t:60,c:28},l3:{t:90,c:30},l4:{t:120,c:20},id:'cheat'}))")
     pg.click('#boardBtn');pg.wait_for_timeout(400);pg.click('#bSend');pg.wait_for_timeout(600)
-    check('impossible time refused',"couldn't be checked" in pg.text_content('#bMsg'),pg.text_content('#bMsg'))
+    check('impossible time refused','too fast' in pg.text_content('#bMsg'),pg.text_content('#bMsg'))
     pg.click('#bClose')
+    # a new best on Level 1 (all 4 already done) opens the board right after the level
+    pg.evaluate("()=>localStorage.setItem('gf-adv',JSON.stringify({l1:{t:40,c:15},l2:{t:70,c:28},l3:{t:95,c:30},l4:{t:150,c:20},bd:{normal:{sent:355}}}))")
+    pg.evaluate('()=>gfTest.openAdv(1)');pg.wait_for_timeout(600)
+    D0=lambda *a:pg.evaluate('a=>gfTest.game().debug(...a)',list(a))
+    s1=pg.evaluate('()=>Engine.normalize(Engine.adventure(1))');g1=s1['goal'];D0('tp',g1['x'],g1['y']+0.05,g1['z']);pg.wait_for_timeout(5000)
+    check('new best on Level 1 pops up the board',pg.is_visible('#boardDlg') and pg.is_visible('#bForm'),pg.text_content('#bSub'))
+    pg.click('#bClose');pg.click('.gf-end button');pg.wait_for_timeout(500)
     # beating level 4 opens the board automatically
     pg.evaluate("()=>localStorage.setItem('gf-adv',JSON.stringify({l1:{t:40,c:15},l2:{t:70,c:28},l3:{t:95,c:30}}))")
     pg.evaluate('()=>gfTest.openAdv(4)');pg.wait_for_timeout(600)
@@ -75,6 +92,15 @@ try:
     s=pg.evaluate('()=>Engine.normalize(Engine.adventure(4))');g=s['goal'];D('tp',g['x'],g['y']+0.05,g['z']);pg.wait_for_timeout(5000)
     check('board pops up after beating the game',pg.is_visible('#boardDlg') and pg.is_visible('#bForm'),pg.text_content('#bSub'))
     pg.locator('#boardDlg').screenshot(path=os.environ.get('BOARD_SHOT','/tmp/board.png'))
+    # separate boards per difficulty
+    pg.evaluate("()=>{const p=JSON.parse(localStorage.getItem('gf-adv'));Object.assign(p,{hard_l1:{t:50,c:5},hard_l2:{t:80,c:5},hard_l3:{t:100,c:5},hard_l4:{t:160,c:5}});localStorage.setItem('gf-adv',JSON.stringify(p));}")
+    pg.evaluate('()=>gfTest.board("hard")');pg.wait_for_timeout(500)
+    check('Hard board starts empty and offers your Hard time',"Be the first" in pg.text_content('#bList') and 'Hard adventure time: 6:30' in pg.text_content('#bSub'),(pg.text_content('#bList'),pg.text_content('#bSub')))
+    pg.fill('#bName','HRD');pg.click('#bSend');pg.wait_for_timeout(600)
+    check('Hard score goes on the Hard board only','HRD' in pg.text_content('#bList') and 'on Hard' in pg.text_content('#bMsg'),pg.text_content('#bMsg'))
+    pg.click('#bDiff button[data-d=normal]');pg.wait_for_timeout(500)
+    check('Normal board unchanged (no HRD)','HRD' not in pg.text_content('#bList') and 'CKD' in pg.text_content('#bList'),pg.text_content('#bList'))
+    pg.click('#bClose')
     check('no page errors',not errs,errs)
     b.close()
 finally:

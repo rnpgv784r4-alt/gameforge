@@ -534,6 +534,7 @@ const Audio=(function(){
     buzzer:(t,p,v)=>tone('sawtooth',150*p,110*p,0.55,0.12*v,t,null,{lp:1200}),
     tick:(t,p,v)=>tone('square',2000*p,2000*p,0.025,0.08*v,t),
     ouch:(t,p,v)=>tone('square',420*p,150*p,0.22,0.1*v,t),
+    teslazap:(t,p,v)=>{noise(0.14,0.55*v,'highpass',2600*p,7500,t);tone('sawtooth',1500*p,170*p,0.17,0.13*v,t,null,{lp:5200});noise(0.06,0.45*v,'bandpass',950*p,320,t+0.015);tone('square',90*p,60*p,0.1,0.08*v,t);},
     none:()=>{}
   };
   function play(name,vol,pitch){if(!ac||!LIB[name])return;try{LIB[name](ac.currentTime+0.005,pitch||1,vol==null?1:vol);}catch(e){}}
@@ -579,7 +580,7 @@ const Audio=(function(){
   // ---- ambient sound spots ----
   function ambient(kind){
     if(!ac)return null;
-    const g=ac.createGain();g.gain.value=0;g.connect(sfxBus);const nodes=[];let lvl=0,nextBlip=0;
+    const g=ac.createGain();g.gain.value=0;g.connect(sfxBus);const nodes=[];let lvl=0,nextBlip=0,ext=null;
     const src=()=>{const s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.start();nodes.push(s);return s;};
     const filt=(type,f,q)=>{const x=ac.createBiquadFilter();x.type=type;x.frequency.value=f;if(q)x.Q.value=q;return x;};
     const lfo=(rate,depth,param)=>{const o=ac.createOscillator(),d=ac.createGain();o.frequency.value=rate;d.gain.value=depth;o.connect(d);d.connect(param);o.start();nodes.push(o);};
@@ -589,10 +590,15 @@ const Audio=(function(){
       else if(kind==='waves'){const f=filt('lowpass',700);const w=ac.createGain();w.gain.value=0.6;src().connect(f);f.connect(w);w.connect(g);lfo(0.12,0.4,w.gain);}
       else if(kind==='lava'){const f=filt('lowpass',260);src().connect(f);f.connect(g);}
       else if(kind==='spooky'){const a=osc('sine',110),b=osc('sine',116.5),m=ac.createGain();m.gain.value=0.35;a.connect(m);b.connect(m);m.connect(g);}
+      else if(kind==='tesla'){const a=osc('sawtooth',60),b=osc('square',120.7),f=filt('bandpass',520,1.4),m=ac.createGain();m.gain.value=0.22;a.connect(f);b.connect(f);f.connect(m);m.connect(g);lfo(13,90,f.frequency);
+        const hn=filt('highpass',4200),hg=ac.createGain();hg.gain.value=0.05;src().connect(hn);hn.connect(hg);hg.connect(g);lfo(9,0.035,hg.gain);ext={f,a,b};}
       else if(kind==='machine'){const a=osc('sawtooth',55),b=osc('square',110),f=filt('lowpass',380),m=ac.createGain();m.gain.value=0.25;a.connect(f);b.connect(f);f.connect(m);m.connect(g);lfo(2,120,f.frequency);}
     }catch(e){}
     return{
-      tick(level,now){lvl=level;try{g.gain.setTargetAtTime(level*0.55,ac.currentTime,0.15);}catch(e){}
+      tick(level,now,x){lvl=level;
+        if(kind==='tesla'&&ext){x=x||0;try{const c=ac.currentTime;g.gain.setTargetAtTime(level*0.5*(1+1.2*x),c,0.08);ext.f.frequency.setTargetAtTime(520+x*1100,c,0.05);ext.a.frequency.setTargetAtTime(60+x*45,c,0.05);ext.b.frequency.setTargetAtTime(120.7+x*90,c,0.05);}catch(e){}
+          if(level>0.05&&now>nextBlip){nextBlip=now+0.035+Math.random()*0.2*(1.25-level);const c=ac.currentTime,v=level*(0.7+x);try{noise(0.02+Math.random()*0.035,0.32*v,'highpass',2800+Math.random()*3500,null,c);if(Math.random()<0.22)tone('sawtooth',2200+Math.random()*900,700,0.05,0.05*v,c,null,{lp:6000});}catch(e){}}return;}
+        try{g.gain.setTargetAtTime(level*0.55,ac.currentTime,0.15);}catch(e){}
         if(level>0.05&&now>nextBlip){const v=level;
           if(kind==='birds'){nextBlip=now+0.6+Math.random()*1.6;const t=ac.currentTime,f=2200+Math.random()*1200;tone('sine',f,f*1.3,0.08,0.12*v,t);tone('sine',f*1.1,f*1.4,0.08,0.1*v,t+0.11);}
           else if(kind==='bubbles'){nextBlip=now+0.15+Math.random()*0.5;tone('sine',400+Math.random()*300,900+Math.random()*500,0.06,0.15*v,ac.currentTime);}
@@ -614,7 +620,7 @@ function shopN(o){o=o&&typeof o==='object'?o:{};let ing=arr(o.ingredients,8).map
   if(ing.length<3)ing=SHOP_DEF.slice();
   return{place:txt(o.place,30,'Smoothie Stand'),item:txt(o.item,20,'Smoothie'),verb:txt(o.verb,10,'Blend'),ingredients:ing,time:Math.round(clamp(o.time,30,300,90)),goal:Math.round(clamp(o.goal,30,2000,150)),counter:hex(o.counter,'#ff6fae')};}
 function advN(a,P,Y,pt){if(!a||typeof a!=='object')return null;const c=a.core;
-  return{level:Math.round(clamp(a.level,0,9,0)),rocket:!!a.rocket,lock:one(a.lock,['none','boss','core'],'none'),fallHurt:!!a.fallHurt,intro:txt(a.intro,140,''),
+  return{level:Math.round(clamp(a.level,0,9,0)),diff:one(a.diff,['easy','normal','hard'],'normal'),collapseT:clamp(a.collapseT,0.4,3,1.1),stillT:clamp(a.stillT,0.8,6,2),coreRate:clamp(a.coreRate,0.6,4,1.7),aimT:clamp(a.aimT,0.6,3,1.35),rocket:!!a.rocket,lock:one(a.lock,['none','boss','core'],'none'),fallHurt:!!a.fallHurt,intro:txt(a.intro,140,''),
     debris:arr(a.debris,12).map(d=>{d=d||{};return{kind:one(d.kind,['fall','drift'],'fall'),x:P(d.x),y:Y(d.y),z:P(d.z),w:clamp(d.w,2,40,8),d:clamp(d.d,2,40,8),every:clamp(d.every,0.4,10,2),axis:one(d.axis,['x','z'],'x'),speed:clamp(d.speed,2,20,7)};}),
     lasers:arr(a.lasers,24).map(l=>{l=l||{};const m=l.move&&typeof l.move==='object'?{axis:one(l.move.axis,['x','z'],'z'),dist:clamp(l.move.dist,0.5,20,3),speed:clamp(l.move.speed,0.1,4,1)}:null;
       return{x:P(l.x),y:Y(l.y),z:P(l.z),len:clamp(l.len,1,30,6),axis:one(l.axis,['x','z'],'x'),on:clamp(l.on,0.3,20,1.5),off:clamp(l.off,0,20,1.5),ph:clamp(l.ph,0,20,0),n:Math.round(clamp(l.n,1,6,4)),hgt:clamp(l.hgt,0.5,8,4),move:m};}),
@@ -878,6 +884,21 @@ function create(root,spec,hooks){
     const P={mixer,acts,cur:null,g,last:g.position.clone(),sp:0};
     P.play=(n,fade)=>{const a=acts[n];if(!a||P.cur===n)return;const old=P.cur&&acts[P.cur];a.reset().setEffectiveWeight(1).fadeIn(fade||0.15).play();if(old)old.fadeOut(fade||0.15);P.cur=n;};
     P.play('Idle',0.01);PIP.mixers.push(P);return P;}
+  // Sprocket-S4 (models/sprocket-s4.glb): the one-wheeled orange robot that replaces the minor block robots
+  // in Pip's Space Adventure. Loaded once; each enemy gets its own skeleton copy and animation state.
+  // Height matches the block robot it replaces (about 2.1 x size), wheel bottom on the platform.
+  const SPR_URL='models/sprocket-s4.glb',SPR_ROLL=2*Math.PI*0.2827/1.04;// metres rolled per Run loop at scale 1 (one wheel turn)
+  function skinSprocket(e,G){try{const g=e.g,old=g.userData.body,sc=2.1*e.size/2.02;const body=new T.Group();const inner=T.SkeletonUtils.clone(G.scene);inner.scale.setScalar(sc);body.add(inner);
+      inner.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});g.remove(old);g.add(body);g.userData.body=body;e.mdl=true;
+      const P=rigPlayer(inner,G,g);P.driven=true;e.spr={P,sc,sp:0,last:e.pos.clone(),lean:0,face:g.rotation.y,jt:0,ph:0};}catch(err){console.warn('Sprocket model off',err);}}
+  function stepSprocket(e,dt,to,d){const S2=e.spr,P=S2.P;if(!PIP.mixers.includes(P))PIP.mixers.push(P);
+    e.g.visible=Math.hypot(camera.position.x-e.pos.x,camera.position.z-e.pos.z)<55;// detailed model: skip drawing far-away robots (iPad)
+    const dx=e.pos.x-S2.last.x,dz=e.pos.z-S2.last.z;S2.last.copy(e.pos);const v=Math.hypot(dx,dz)/Math.max(dt,1e-3);S2.sp+=(Math.min(v,12)-S2.sp)*Math.min(1,dt*8);
+    const want=S2.sp>0.3&&(dx||dz)?Math.atan2(dx,dz):d<20?Math.atan2(to.x,to.z):S2.face;let da=want-S2.face;da=Math.atan2(Math.sin(da),Math.cos(da));S2.face+=da*Math.min(1,dt*9);e.g.rotation.y=S2.face;
+    S2.lean+=(Math.min(0.16,S2.sp*0.03)-S2.lean)*Math.min(1,dt*6);e.g.userData.body.rotation.x=S2.lean;
+    if(e.hit>S2.ph+0.01){S2.jt=0.85;P.play('Jump',0.08);if(P.acts.Jump)P.acts.Jump.timeScale=1.8;}S2.ph=e.hit;S2.jt-=dt;
+    if(S2.jt<=0){if(S2.sp>0.3){P.play('Run',0.15);if(P.acts.Run)P.acts.Run.timeScale=Math.min(3,Math.max(0.3,S2.sp/(SPR_ROLL*S2.sc)));}else P.play('Idle',0.25);}
+    P.driven=true;}
   // Sentry X-9 model (models/sentry-x9.glb) replaces the block robot for tracking-laser bosses
   function skinSentry(e,G){try{const g=e.g,old=g.userData.body,sc=e.size*2/1.8;const body=new T.Group();const inner=T.SkeletonUtils.clone(G.scene);inner.scale.setScalar(sc);body.add(inner);
       inner.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});g.remove(old);g.add(body);g.userData.body=body;e.mdl=true;e.eyeY=1.55*sc;rigPlayer(inner,G,g);}catch(err){console.warn('Sentry model off',err);}}
@@ -1234,7 +1255,70 @@ function create(root,spec,hooks){
       for(let s2=0;s2<2;s2++){const q=[p[0]+Math.cos(a)*0.45*k+(Math.random()-0.5)*0.2,p[1]+up*0.4*k,p[2]+Math.sin(a)*0.45*k+(Math.random()-0.5)*0.2];const w=0.025;
         const v=[[p[0],p[1]-w,p[2]],[p[0],p[1]+w,p[2]],[q[0],q[1]+w,q[2]],[p[0],p[1]-w,p[2]],[q[0],q[1]+w,q[2]],[q[0],q[1]-w,q[2]]];for(const x of v){arr[o++]=x[0];arr[o++]=x[1];arr[o++]=x[2];}p=q;}}
     while(o<arr.length)arr[o++]=0;A.m.geometry.attributes.position.needsUpdate=true;}
+  // ---------- Tesla field: swirling electric currents around each gravity-well orb ----------
+  // Everything except the core is ONE additive mesh per orb with per-vertex colours (cheap on iPad):
+  // 5 jagged currents (bright tip racing forward, violet trail fading out, forks peeling inward; one runs backwards),
+  // an occasional forked bolt from the core out past the shell, a short horizontal glitch on the core,
+  // and the "stand still" rule: the currents bulge toward a Pip who stays put, reach for him, then shock.
+  const TF={SEG:20,R:2.4,L:3.1,N:8};TF.V=TF.N*(TF.SEG*18+48+12)+(9*12+48)+(10*12+48)+18;
+  const tfTip=[1,0.93,1],tfMid=[0.78,0.55,1],tfTail=[0.42,0.12,0.78];
+  function buildTesla(F,g){const geo=new T.BufferGeometry();F.tf={pos:new Float32Array(TF.V*3),col:new Float32Array(TF.V*3)};
+    geo.setAttribute('position',new T.BufferAttribute(F.tf.pos,3));geo.setAttribute('color',new T.BufferAttribute(F.tf.col,3));
+    const m=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false}));m.frustumCulled=false;g.add(m);F.tf.mesh=m;
+    F.core=add(GEO.sph(0.5,18,12),glowM('#fff0ff',1),0,0,0,g,false);F.halo=add(GEO.sph(0.85,18,12),glowM('#b06bff',0.36),0,0,0,g,false);
+    const j=rng('tesla'+F.x+'_'+F.z),sp=[3.6,4.2,-3.9,4.8,3.3,3.9,-4.4,4.5,3.1,-3.5];F.cur=[];
+    for(let i=0;i<TF.N;i++){let n=[j()-0.5,(j()-0.5)*1.6,j()-0.5];const l=Math.hypot(...n)||1;n=n.map(x=>x/l);let u=Math.abs(n[1])<0.9?[0,1,0]:[1,0,0];
+      u=[u[1]*n[2]-u[2]*n[1],u[2]*n[0]-u[0]*n[2],u[0]*n[1]-u[1]*n[0]];const lu=Math.hypot(...u);u=u.map(x=>x/lu);const v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
+      F.cur.push({u,v,r:TF.R*(0.8+0.055*i),w:sp[i]*(0.85+j()*0.3),th:j()*6.28,pre:(j()-0.5)*0.9,ph:j()*6.28,seed:0,jt:0});}
+    F.nb=1+j()*2.5;F.bolt=0;F.bdir=[1,0,0];F.ng=0.6+j()*1.5;F.gl=0;F.reach=0;F.cdz=0;F.local=[0,0,0];}
+  function stepTesla(F,dt){const P=F.tf.pos,Cc=F.tf.col;let o=0;const near3=Math.hypot(pl.p.x-F.x,pl.p.y-F.y,pl.p.z-F.z);
+    const camD=Math.hypot(camera.position.x-F.x,camera.position.y-F.y,camera.position.z-F.z);const show=camD<60;F.tf.mesh.visible=F.core.visible=F.halo.visible=show;
+    // stand-still rule (only the nearest orb reaches)
+    const lp=[pl.p.x-F.x,pl.p.y+0.9-F.y,pl.p.z-F.z],dh=Math.hypot(lp[0],lp[2]);F.local=lp;
+    const hunt=mode==='play'&&ADV.hunter===F&&ADV.still.t>S.adv.stillT;F.cdz-=dt;
+    if(hunt&&F.cdz<=0){F.reach=Math.min(1,F.reach+dt/1.05);if(F.reach>0.25)tip('still','The current is reaching for you — move!',99999);}else F.reach=Math.max(0,F.reach-dt*2.5);
+    if(F.reach>=1){Audio.play('teslazap',1,0.8);F.reach=0;F.cdz=1.2;ADV.still.t=0;const l=dh||1;hurt(1,false,{x:lp[0]/l,z:lp[2]/l});burst(pl.p.x,pl.p.y+1,pl.p.z,22,'#d9b8ff');tip('zap','Zap! The current hunts anyone who stands still. Keep moving!',99999);}
+    if(!show)return;
+    const V=(x,y,z,c,k)=>{P[o]=x;P[o+1]=y;P[o+2]=z;Cc[o]=c[0]*k;Cc[o+1]=c[1]*k;Cc[o+2]=c[2]*k;o+=3;};
+    const zero=n=>{const e=o+n*3;for(;o<e;o++){P[o]=0;Cc[o]=0;}};
+    const strip=(p,q,e,cp,cq,kp,kq)=>{V(p[0]-e[0],p[1]-e[1],p[2]-e[2],cp,kp);V(p[0]+e[0],p[1]+e[1],p[2]+e[2],cp,kp);V(q[0]+e[0],q[1]+e[1],q[2]+e[2],cq,kq);V(p[0]-e[0],p[1]-e[1],p[2]-e[2],cp,kp);V(q[0]+e[0],q[1]+e[1],q[2]+e[2],cq,kq);V(q[0]-e[0],q[1]-e[1],q[2]-e[2],cq,kq);};
+    const seg=(p,q,w,cp,cq,kp,kq)=>{const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]];const dl=Math.hypot(...d)||1;let n=[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2];
+      const dn=(n[0]*d[0]+n[1]*d[1]+n[2]*d[2])/(dl*dl);n=[n[0]-d[0]*dn,n[1]-d[1]*dn,n[2]-d[2]*dn];let nl=Math.hypot(...n);if(nl<1e-4){n=[0,1,0];nl=1;}n=n.map(x=>x/nl);
+      const b=[(d[1]*n[2]-d[2]*n[1])/dl,(d[2]*n[0]-d[0]*n[2])/dl,(d[0]*n[1]-d[1]*n[0])/dl];strip(p,q,n.map(x=>x*w),cp,cq,kp,kq);strip(p,q,b.map(x=>x*w),cp,cq,kp,kq);};
+    const mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+    const pd=Math.hypot(...lp)||1,pdir=lp.map(x=>x/pd);
+    // swirling currents
+    for(const C of F.cur){C.th+=C.w*dt;if(t>C.jt){C.jt=t+0.045;C.seed=Math.random()*1e9;}const r=rng('c'+C.seed);
+      const a=t*C.pre+C.ph,ca=Math.cos(a),sa=Math.sin(a);const ry=x=>[x[0]*ca+x[2]*sa,x[1],-x[0]*sa+x[2]*ca];const u=ry(C.u),v=ry(C.v),nn=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      const sg=Math.sign(C.w),pts=[],dirs=[];
+      for(let k=0;k<=TF.SEG;k++){const an=C.th-sg*k*TF.L/TF.SEG,c=Math.cos(an),s2=Math.sin(an);const d=[u[0]*c+v[0]*s2,u[1]*c+v[1]*s2,u[2]*c+v[2]*s2];
+        let rad=C.r*(1+(r()-0.5)*(k?0.085:0.02));if(F.reach>0){const dd=d[0]*pdir[0]+d[1]*pdir[1]+d[2]*pdir[2];if(dd>0)rad+=F.reach*2.4*dd*dd*dd*dd;}
+        const jn=(r()-0.5)*(k?0.16:0.03);pts.push([d[0]*rad+nn[0]*jn,d[1]*rad+nn[1]*jn,d[2]*rad+nn[2]*jn]);dirs.push(d);}
+      const col=k=>{const f=1-k/TF.SEG;return[k<2?tfTip:k<6?mix(tfTip,tfMid,(k-2)/4):mix(tfMid,tfTail,(k-6)/(TF.SEG-6)),k<2?1.25:Math.pow(f,1.15)];};
+      for(let k=0;k<TF.SEG;k++){const[c0,k0]=col(k),[c1,k1]=col(k+1);const p0=pts[k],p1=pts[k+1],m=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2,(p0[2]+p1[2])/2],ml=Math.hypot(...m)||1,pw=0.2*(1-0.4*k/TF.SEG);
+        strip(p0,p1,[nn[0]*pw*0.6+m[0]/ml*pw*0.4,nn[1]*pw*0.6+m[1]/ml*pw*0.4,nn[2]*pw*0.6+m[2]/ml*pw*0.4],tfTail,tfTail,k0*0.45,k1*0.45);
+        if(k>3&&r()<0.08){zero(12);continue;}seg(p0,p1,k<2?0.075:0.05*(1-0.6*k/TF.SEG),c0,c1,k0,k1);}
+      for(let f=0;f<2;f++){const k=2+Math.floor(r()*(TF.SEG-5)),p=pts[k],d=dirs[k],[c0,k0]=col(k);const q1=[p[0]-d[0]*0.3+(r()-0.5)*0.2,p[1]-d[1]*0.3+(r()-0.5)*0.2,p[2]-d[2]*0.3+(r()-0.5)*0.2];
+        const q2=[q1[0]-d[0]*0.22+(r()-0.5)*0.18,q1[1]-d[1]*0.22+(r()-0.5)*0.18,q1[2]-d[2]*0.22+(r()-0.5)*0.18];seg(p,q1,0.03,c0,c0,k0*0.9,k0*0.55);seg(q1,q2,0.022,c0,tfTail,k0*0.55,0);}
+      const h=pts[0],h2=pts[1],tw=0.07+0.02*Math.sin(t*40+C.ph);seg([h[0]+(h[0]-h2[0])*0.6,h[1]+(h[1]-h2[1])*0.6,h[2]+(h[2]-h2[2])*0.6],h,tw,tfTip,tfTip,1.3,1.3);}
+    // occasional forked strike from the core through the shell and just beyond
+    F.nb-=dt;if(F.nb<=0){F.nb=1.3+Math.random()*2.4;F.bolt=0.2;if(near3<20&&mode==='play')Audio.play('teslazap',Math.max(0.15,1-near3/20)*0.8,0.9+Math.random()*0.25);const a=Math.random()*6.28,y=(Math.random()-0.5)*0.9;const l=Math.hypot(1,y);F.bdir=[Math.cos(a)/l,y/l,Math.sin(a)/l];}
+    const jag=(A,B,n,w,amp,k0)=>{const r=rng('b'+Math.floor(t*22)+A[0]+B[2]);const pts=[A];for(let i=1;i<n;i++){const u2=i/n;pts.push([A[0]+(B[0]-A[0])*u2+(r()-0.5)*amp,A[1]+(B[1]-A[1])*u2+(r()-0.5)*amp,A[2]+(B[2]-A[2])*u2+(r()-0.5)*amp]);}pts.push(B);
+      for(let i=0;i<n;i++)seg(pts[i],pts[i+1],w,tfTip,i>n-3?tfMid:tfTip,k0,k0*(i>n-3?0.7:1));
+      for(let f=0;f<2;f++){const p=pts[2+Math.floor(r()*(n-3))];const q1=[p[0]+(r()-0.5)*0.9,p[1]+(r()-0.5)*0.9,p[2]+(r()-0.5)*0.9],q2=[q1[0]+(r()-0.5)*0.7,q1[1]+(r()-0.5)*0.7,q1[2]+(r()-0.5)*0.7];seg(p,q1,w*0.6,tfMid,tfMid,k0*0.8,k0*0.5);seg(q1,q2,w*0.45,tfMid,tfTail,k0*0.5,0);}};
+    if(F.bolt>0){F.bolt-=dt;const B=F.bdir.map(x=>x*TF.R*1.6);jag([0,0,0],B,9,0.06,0.55,Math.min(1,F.bolt*8+0.3));}else zero(9*12+48);
+    // reach toward a Pip who stands still
+    if(F.reach>0.02){const S=pdir.map(x=>x*TF.R);const E=[S[0]+(lp[0]-S[0])*F.reach,S[1]+(lp[1]-S[1])*F.reach,S[2]+(lp[2]-S[2])*F.reach];jag(S,E,10,0.05+0.03*F.reach,0.35+0.4*F.reach,(0.5+0.5*F.reach)*(Math.floor(t*18)%3?1:0.35));}else zero(10*12+48);
+    // core: brief horizontal electric glitch
+    F.ng-=dt;if(F.ng<=0){F.ng=0.8+Math.random()*1.7;F.gl=0.13;}
+    if(F.gl>0){F.gl-=dt;const cx=camera.position.x-F.x,cz=camera.position.z-F.z,cl=Math.hypot(cx,cz)||1,rx=-cz/cl,rz=cx/cl;
+      for(let i=0;i<3;i++){const y=(Math.random()-0.5)*0.8,off=(Math.random()-0.5)*0.5,hw=0.55+Math.random()*0.45;strip([rx*(off-hw),y,rz*(off-hw)],[rx*(off+hw),y,rz*(off+hw)],[0,0.03,0],tfTip,[1,0.6,0.85],1,0.8);}
+      F.core.scale.set(1.25,0.85,1.25);}else{zero(18);F.core.scale.setScalar(1+0.06*Math.sin(t*30+F.x));}
+    F.halo.material.opacity=0.3+0.08*Math.sin(t*9+F.z)+(F.bolt>0?0.25:0);
+    while(o<P.length){P[o]=0;Cc[o]=0;o++;}
+    F.tf.mesh.geometry.attributes.position.needsUpdate=true;F.tf.mesh.geometry.attributes.color.needsUpdate=true;}
   function buildAdv(){
+    if(ADV.tAmb){ADV.tAmb.stop();ADV.tAmb=null;}
     const A=S.adv;ADV.on=!!A;ADV.debris=[];ADV.lasers=[];ADV.fields=[];ADV.rocks=[];ADV.phase=[];ADV.coll=[];ADV.shrink=[];ADV.after=[];ADV.drop=[];ADV.core=null;ADV.rocket=null;ADV.launch=0;ADV.tip={};ADV.sentries=[];ADV.gMul=1;ADV.emit=[];
     if(!A)return;
     ADV.geo={ring:new T.RingGeometry(0.2,1.5,32),trail:new T.ConeGeometry(0.55,4.5,10,1,true),glow:new T.SphereGeometry(1.25,14,10)};
@@ -1274,13 +1358,13 @@ function create(root,spec,hooks){
       if(f.type==='lowg'){const col=add(new T.CylinderGeometry(f.r,f.r,f.h,40,1,true),glowM('#4dc3ff',0.09),0,f.h/2-1,0,g,false);col.material.side=T.DoubleSide;
         const ring=add(new T.RingGeometry(f.r-0.25,f.r,48),glowM('#7fe0ff',0.6),0,-0.95,0,g,false);ring.rotation.x=-Math.PI/2;
         for(let i=0;i<22;i++){const a=Math.random()*6.28,rr=Math.random()*f.r*0.9;const o=add(GEO.sph(0.09,6,4),glowM('#bfefff',0.9),Math.cos(a)*rr,Math.random()*f.h-1,Math.sin(a)*rr,g,false);F.parts.push(o);}}
-      else{for(let i=0;i<3;i++){const ring=add(new T.TorusGeometry(f.r*(0.32+i*0.16),0.09,8,48),glowM(['#c58cff','#ff5fd2','#7f8cff'][i],0.85),0,0,0,g,false);ring.rotation.x=0.6+i*0.7;F.parts.push(ring);}
-        add(GEO.sph(0.9,20,14),glowM('#e6c8ff',0.95),0,0,0,g,false);add(GEO.sph(1.6,20,14),glowM('#9a5bff',0.25),0,0,0,g,false);
-        const sw=[];for(let i=0;i<10;i++){const o=add(GEO.sph(0.12,6,4),glowM('#d9b8ff',0.9),0,0,0,g,false);sw.push({o,a:Math.random()*6.28,r:f.r*(0.3+Math.random()*0.7),y:(Math.random()-0.5)*3});}F.sw=sw;}
+      else buildTesla(F,g);
       ADV.fields.push(F);}
     // sentries (tracking-laser bosses)
     for(const e of enemies)if(e.attack==='laser'){e.las={st:'cool',tm:2.2,dir:v3(0,0,1),beam:beamObj('#ff2448',0.06)};e.las.beam.g.visible=false;ADV.sentries.push(e);
       const url='models/sentry-x9.glb';if(GLB.v[url])skinSentry(e,GLB.v[url]);else loadGLB(url).then(G=>{if(G&&e.alive&&e.g.parent&&!e.mdl)skinSentry(e,G);});}
+    // minor orange robots -> Sprocket-S4 (all adventure levels, every difficulty)
+    for(const e of enemies)if(e.type==='robot'&&!e.isBoss&&e.attack!=='laser'){if(GLB.v[SPR_URL])skinSprocket(e,GLB.v[SPR_URL]);else loadGLB(SPR_URL).then(G=>{if(G&&e.g.parent&&!e.mdl&&enemies.includes(e))skinSprocket(e,G);});}
     // the Dread-AI Core
     if(A.core){const C=A.core;const g=new T.Group();g.position.set(C.x,C.y,C.z);world.add(g);
       const shell=add(GEO.sph(2.2,32,24),sty()==='real'?new T.MeshStandardMaterial({color:lin('#2a2f3d'),metalness:0.9,roughness:0.3}):mat('#3a3f55'),0,0,0,g);
@@ -1336,7 +1420,7 @@ function create(root,spec,hooks){
       else if(mode==='play'&&d<F.r&&Math.abs(pl.p.y-F.y)<7){const f=F.pull*(0.45+0.55*(1-d/F.r))*(pl.ground?0.45:1);const l=d||1;pl.v.x+=dx/l*f*dt-dz/l*f*0.35*dt;pl.v.z+=dz/l*f*dt+dx/l*f*0.35*dt;if(!ADV.tip.well)tip('well','A gravity well! Steer away from its pull.',99999);}}
     if(inLow&&!ADV.tip.low)tip('low','Low gravity! Your jumps go big and floaty.',99999);
   }
-  function landed(s){if(s.kind==='collapse'&&s.ct<0&&!s.gone){s.ct=1.1;for(const o of ADV.coll)if(o!==s&&o.grp===s.grp&&o.row<s.row&&o.ct<0&&!o.gone)o.ct=0.35+Math.random()*0.15;if(!ADV.tip.coll)tip('coll','The floor is crumbling! Keep moving!',99999);}}
+  function landed(s){if(s.kind==='collapse'&&s.ct<0&&!s.gone){s.ct=S.adv.collapseT;for(const o of ADV.coll)if(o!==s&&o.grp===s.grp&&o.row<s.row&&o.ct<0&&!o.gone)o.ct=0.35+Math.random()*0.15;if(!ADV.tip.coll)tip('coll','The floor is crumbling! Keep moving!',99999);}}
   function advPost(dt){if(!ADV.on)return;const play=mode==='play';
     // debris
     for(const D of ADV.debris){const inZone=Math.abs(pl.p.x-D.x)<D.w/2+4&&Math.abs(pl.p.z-D.z)<D.d/2+4&&Math.abs(pl.p.y-D.y)<8;
@@ -1367,13 +1451,19 @@ function create(root,spec,hooks){
       if(on&&play){const gx=L.g.position.x,gz=L.g.position.z;const px=pl.p.x-gx,pz=pl.p.z-gz;const ax=L.axis==='z'?0:1,az=L.axis==='z'?1:0;
         const along=L.axis==='z'?-pz:px,perp=L.axis==='z'?px:pz;
         if(Math.abs(along)<L.len/2+0.2&&Math.abs(perp)<0.5){for(const b of L.beams){const hy=L.y+b.hb;if(pl.p.y<hy+0.12&&pl.p.y+1.55>hy-0.12){const sg=perp>=0?1:-1;hurt(1,false,L.axis==='z'?{x:sg,z:0}:{x:0,z:sg});tip('laser','Lasers! Wait for the green light.');break;}}}}}
+    // Tesla coil sound: hum + crackle near the orbs, rising when one reaches for Pip
+    {const wells=ADV.fields.filter(F=>F.tf);if(wells.length){if(!ADV.tAmb&&Audio.ready())ADV.tAmb=Audio.ambient('tesla');
+      if(ADV.tAmb){let lv=0,rx=0;for(const F of wells){const d=Math.hypot(pl.p.x-F.x,pl.p.y-F.y,pl.p.z-F.z);lv=Math.max(lv,Math.max(0,1-d/14));rx=Math.max(rx,F.reach||0);}ADV.tAmb.tick(mode==='play'?lv:0,t,rx);}}}
+    // stand-still tracker for the Tesla orbs
+    if(!ADV.still)ADV.still={x:pl.p.x,z:pl.p.z,t:0};{const S2=ADV.still;if(mode!=='play'||!pl.ground||Math.hypot(pl.p.x-S2.x,pl.p.z-S2.z)>0.8){S2.x=pl.p.x;S2.z=pl.p.z;S2.t=0;}else S2.t+=dt;
+      let best=null,bd=1e9;for(const F of ADV.fields)if(F.type==='well'){const d=Math.hypot(pl.p.x-F.x,pl.p.z-F.z);if(d<F.r&&Math.abs(pl.p.y-F.y)<7&&d<bd){bd=d;best=F;}}ADV.hunter=best;}
     // fields animation
     for(const F of ADV.fields){if(F.type==='lowg'){for(const o of F.parts){o.position.y+=dt*1.2;if(o.position.y>F.h-1)o.position.y=-1;}}
-      else{F.parts.forEach((r,i)=>{r.rotation.y+=dt*(0.6+i*0.35)*(i%2?-1:1);r.rotation.z+=dt*0.3;});for(const s of F.sw){s.r-=dt*F.r*0.35;s.a+=dt*2.4;if(s.r<0.6)s.r=F.r*(0.7+Math.random()*0.3);s.o.position.set(Math.cos(s.a)*s.r,s.y*(s.r/F.r),Math.sin(s.a)*s.r);}}}
+      else stepTesla(F,dt);}
     // patrols are moved in the enemy loop; sentry tracking laser
     for(const e of ADV.sentries){const B=e.las;if(!e.alive){B.beam.g.visible=false;continue;}const eyeP=v3(e.pos.x,e.pos.y+(e.eyeY||e.r*1.5),e.pos.z);const tgt=v3(pl.p.x,pl.p.y+0.9,pl.p.z);const want=tgt.clone().sub(eyeP).normalize();
       if(!play){B.beam.g.visible=false;continue;}B.tm-=dt;
-      if(B.st==='cool'){B.beam.g.visible=false;if(B.tm<=0&&eyeP.distanceTo(tgt)<30){B.st='aim';B.tm=1.35;B.dir.copy(want);}}
+      if(B.st==='cool'){B.beam.g.visible=false;if(B.tm<=0&&eyeP.distanceTo(tgt)<30){B.st='aim';B.tm=S.adv.aimT;B.dir.copy(want);}}
       else if(B.st==='aim'){B.dir.lerp(want,Math.min(1,dt*2.4)).normalize();B.beam.g.visible=true;B.beam.width(0.35+0.25*(Math.floor(t*14)%2));B.beam.halo.visible=false;B.beam.set(eyeP,eyeP.clone().addScaledVector(B.dir,40));if(B.tm<=0){B.st='fire';B.tm=0.5;emit('shoot');}}
       else if(B.st==='fire'){B.beam.halo.visible=true;B.beam.width(1.6);const end=eyeP.clone().addScaledVector(B.dir,40);B.beam.set(eyeP,end);if(bodyNear(eyeP,end,0.75)){hurt(1,false,{x:B.dir.x,z:B.dir.z});}if(B.tm<=0){B.st='cool';B.tm=1.6+Math.random()*0.8;}}}
     // the Core
@@ -1388,7 +1478,7 @@ function create(root,spec,hooks){
       if(C.dropT>=0){C.dropT-=dt;for(const s of ADV.drop){s.g.visible=Math.floor(t*(C.dropT<0.8?14:6))%2===0;}
         if(C.dropT<0){C.dropT=-1;for(const s of ADV.drop){s.gone=true;s.g.visible=false;burst(s.base.x,s.base.y,s.base.z,30,'#8a90a0');if(pl.ground===s)pl.ground=null;}emit('break');}}
       if(C.phase===2&&play){C.cd-=dt;C.ring-=dt;const o=C.c;const aim=v3(pl.p.x,pl.p.y+1,pl.p.z).sub(o).normalize();
-        if(C.cd<=0){C.cd=1.7;for(let i=-1;i<=1;i++){const dv=aim.clone().applyAxisAngle(v3(0,1,0),i*0.22);const sh=add(shotGeo.big,mat('#ff2448',true),o.x+dv.x*2.4,o.y+dv.y*2.4,o.z+dv.z*2.4,world,false);eshots.push({o:sh,v:dv.multiplyScalar(9),life:4});}emit('shoot');}
+        if(C.cd<=0){C.cd=S.adv.coreRate;for(let i=-1;i<=1;i++){const dv=aim.clone().applyAxisAngle(v3(0,1,0),i*0.22);const sh=add(shotGeo.big,mat('#ff2448',true),o.x+dv.x*2.4,o.y+dv.y*2.4,o.z+dv.z*2.4,world,false);eshots.push({o:sh,v:dv.multiplyScalar(9),life:4});}emit('shoot');}
         if(C.ring<=0){C.ring=5.5;for(let i=0;i<14;i++){const a=i/14*Math.PI*2;const dv=v3(Math.cos(a),(pl.p.y+1-o.y)/14,Math.sin(a)).normalize();const sh=add(shotGeo.ball,mat('#ffb020',true),o.x+dv.x*2.4,o.y,o.z+dv.z*2.4,world,false);eshots.push({o:sh,v:dv.multiplyScalar(7),life:4.5});}tip('ring','Ring blast! Jump or hop to another platform!');}}
       if(C.phase===3){C.g.position.y-=dt*1.5;C.g.rotation.z+=dt*0.8;if(Math.random()<dt*8)burst(C.x+(Math.random()-.5)*4,C.g.position.y+(Math.random()-.5)*4,C.z+(Math.random()-.5)*4,8,null);}}
     // escape rocket lands once the Core is down
@@ -1605,7 +1695,7 @@ function create(root,spec,hooks){
       if(e.area){const a=e.area,m=Math.min(e.r,(a.maxX-a.minX)/2-0.01);e.pos.x=Math.min(a.maxX-m,Math.max(a.minX+m,e.pos.x));const m2=Math.min(e.r,(a.maxZ-a.minZ)/2-0.01);e.pos.z=Math.min(a.maxZ-m2,Math.max(a.minZ+m2,e.pos.z));}
       else{const hx=e.pos.x-e.home.x,hz=e.pos.z-e.home.z,hl=Math.hypot(hx,hz),lim=e.isBoss?12:8;if(hl>lim){e.pos.x=e.home.x+hx/hl*lim;e.pos.z=e.home.z+hz/hl*lim;}}
       e.g.position.set(e.pos.x,e.pos.y+(e.fly?Math.sin(e.ph*2)*0.3:0),e.pos.z);
-      if(d<20)e.g.rotation.y=Math.atan2(to.x,to.z);
+      if(e.spr)stepSprocket(e,dt,to,d);else if(d<20)e.g.rotation.y=Math.atan2(to.x,to.z);
       const b=e.g.userData.body;if(e.type==='slime')b.scale.set(1+Math.sin(e.ph*6)*0.08,1-Math.sin(e.ph*6)*0.08,1+Math.sin(e.ph*6)*0.08);else if(e.type==='drone')b.children[1].rotation.z+=dt*4;else if(!e.mdl)b.position.y=Math.abs(Math.sin(e.ph*5))*0.12*e.size;
       if(e.hit>0){e.hit-=dt;b.visible=Math.floor(e.hit*20)%2===0;}else b.visible=true;
       if(mode==='play'){const cy=e.pos.y+e.r;if(d<e.r+0.5&&Math.abs(pl.p.y+0.8-cy)<e.r+0.9){hurt(1,false,{x:to.x/(d||1),z:to.z/(d||1)});}
@@ -1678,7 +1768,7 @@ function create(root,spec,hooks){
     setSpec(s){const old=sty();S=normalize(s);if(old!==sty()){scene.remove(pl.mesh);pl.mesh=makeHero(S.player.color);scene.add(pl.mesh);}build();},
     refresh(){look();},
     restart(){restartPlayer(false);},
-    pause(b){const was=paused;paused=!!b;if(b){inp.fire=false;inp.keys={};Audio.stopMusic();for(const z of zoneObjs)if(z.amb)z.amb.tick(0,t);}else if(was&&started&&mode==='play')Audio.startMusic(S.music);},
+    pause(b){const was=paused;paused=!!b;if(b){inp.fire=false;inp.keys={};Audio.stopMusic();for(const z of zoneObjs)if(z.amb)z.amb.tick(0,t);if(ADV.tAmb)ADV.tAmb.tick(0,t,0);}else if(was&&started&&mode==='play')Audio.startMusic(S.music);},
     setMusic(g){S.music=one(g,Object.keys(MUSIC),'none');if(Audio.unlock()){if(!started){started=true;buildZones();}if(!paused&&mode==='play')Audio.startMusic(S.music);}},
     setEdit(b){edit=!!b;for(const z of zoneObjs)z.g.visible=edit;},
     addZone(sound,r){const z={x:+pl.p.x.toFixed(1),y:+pl.p.y.toFixed(1),z:+pl.p.z.toFixed(1),r:clamp(r,2,25,8),sound:one(sound,Object.keys(AMB),'wind')};if(S.zones.length>=10)return false;S.zones.push(z);Audio.unlock();buildZones();return true;},
@@ -1691,17 +1781,19 @@ function create(root,spec,hooks){
       if(cmd==='core'&&ADV.core){while(ADV.core.phase===2)coreHit();return ADV.core.phase;}
       if(cmd==='boss'&&boss&&boss.alive){pop(boss);return true;}
       if(cmd==='inv'){pl.inv=a;return true;}
+      if(cmd==='hitfoe'){const e=enemies.filter(x=>x.alive&&!x.isBoss)[a|0];if(!e)return false;e.hp--;e.hit=0.3;if(e.hp<=0)pop(e);return true;}
+      if(cmd==='tfgeo'){const out=[];for(const F of ADV.fields||[])if(F.tf&&F.tf.mesh.visible)out.push({c:[F.x,F.y,F.z],pos:Array.from(F.tf.pos),col:Array.from(F.tf.col),core:F.core.scale.x});return{wells:out,cam:[camera.position.x,camera.position.y,camera.position.z],tg:[pl.p.x,pl.p.y+1.3,pl.p.z],pip:[pl.p.x,pl.p.y,pl.p.z]};}
       const C=ADV.core;return{mode,hp:pl.hp,ground:pl.ground?pl.ground.kind:null,gMul:ADV.gMul,v:[+pl.v.x.toFixed(2),+pl.v.y.toFixed(2),+pl.v.z.toFixed(2)],p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],
         debris:(ADV.debris||[]).reduce((n,D)=>n+D.live.length,0),drift:(()=>{for(const D of ADV.debris||[])for(const L of D.live)if(L.k==='drift'&&L.warn>0)return{p:[L.p.x,L.p.y,L.p.z],dir:[L.dir.x,L.dir.z]};return null;})(),lasersOn:(ADV.lasers||[]).filter(L=>L.beams[0].halo.visible).length,collGone:(ADV.coll||[]).filter(x=>x.gone).length,collArmed:(ADV.coll||[]).filter(x=>x.ct>=0).length,
-        phaseGone:(ADV.phase||[]).filter(x=>x.gone).length,core:C?{phase:C.phase,hp:C.hp,drop:(ADV.drop||[]).filter(x=>x.gone).length,after:(ADV.after||[]).filter(x=>!x.gone).length}:null,locked:rocketLocked(),rocketY:ADV.rocket?+ADV.rocket.R.position.y.toFixed(2):null,
-        shrinkK:(ADV.shrink||[]).map(x=>+x.k.toFixed(2)),sentry:(ADV.sentries||[]).map(e=>e.las.st),sentryMdl:(ADV.sentries||[]).map(e=>!!e.mdl),bossAlive:!!(boss&&boss.alive),endH:q('.gf-end').classList.contains('on')?q('.gf-end h2').textContent:null};},
+        phaseGone:(ADV.phase||[]).filter(x=>x.gone).length,core:C?{phase:C.phase,hp:C.hp,drop:(ADV.drop||[]).filter(x=>x.gone).length,after:(ADV.after||[]).filter(x=>!x.gone).length}:null,locked:rocketLocked(),tesla:(ADV.fields||[]).filter(F=>F.tf).map(F=>({reach:+F.reach.toFixed(2),lit:(()=>{let n=0;for(let i=0;i<F.tf.col.length;i+=3)if(F.tf.col[i]>0.05)n++;return n;})()})),still:ADV.still?+ADV.still.t.toFixed(2):0,tAmb:!!ADV.tAmb,audio:Audio.ready(),rocketY:ADV.rocket?+ADV.rocket.R.position.y.toFixed(2):null,
+        shrinkK:(ADV.shrink||[]).map(x=>+x.k.toFixed(2)),sentry:(ADV.sentries||[]).map(e=>e.las.st),sentryMdl:(ADV.sentries||[]).map(e=>!!e.mdl),sprockets:enemies.filter(e=>e.type==='robot'&&!e.isBoss).map(e=>({mdl:!!e.mdl,anim:e.spr?e.spr.P.cur:null,ts:e.spr&&e.spr.P.acts.Run?+e.spr.P.acts.Run.timeScale.toFixed(2):null,lean:e.spr?+e.spr.lean.toFixed(3):0,sc:e.spr?+e.spr.sc.toFixed(3):0,vis:e.g.visible,hp:e.hp,alive:e.alive,pos:[+e.pos.x.toFixed(2),+e.pos.y.toFixed(2),+e.pos.z.toFixed(2)],ry:+e.g.rotation.y.toFixed(2)})),bossAlive:!!(boss&&boss.alive),endH:q('.gf-end').classList.contains('on')?q('.gf-end h2').textContent:null};},
     state(){if(shop.on)return{p:null,ry:0,hp:0,c:shop.score,m:mode,t:+runT.toFixed(1)};return{p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],ry:+pl.ry.toFixed(2),hp:pl.hp,c:pl.coins,m:mode,t:+runT.toFixed(1)};},
     setGhosts(list){const seen=new Set();for(const g of list){if(!Array.isArray(g.p)||g.p.length<3)continue;seen.add(g.id);let gh=ghosts.get(g.id);
         if(!gh||gh.col!==g.col||gh.nm!==g.nm||gh.v!==PIP.ver){if(gh)scene.remove(gh.m);const m=makeHero(g.col);m.add(label(g.nm,g.col));scene.add(m);gh={m,col:g.col,nm:g.nm,v:PIP.ver,to:new T.Vector3(),ry:0};ghosts.set(g.id,gh);m.position.set(+g.p[0]||0,+g.p[1]||0,+g.p[2]||0);}
         gh.to.set(clamp(g.p[0],-320,320,0),clamp(g.p[1],-50,100,0),clamp(g.p[2],-320,320,0));gh.ry=clamp(g.ry,-100,100,0);}
       for(const[id,gh]of ghosts)if(!seen.has(id)){scene.remove(gh.m);ghosts.delete(id);}},
     setPlayers(lines){const el=q('.gf-players');el.textContent='';for(const l of lines){const d=document.createElement('div');d.textContent=l;el.appendChild(d);}},
-    destroy(){for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.removeEventListener(ev,noZoom);document.removeEventListener('touchmove',noPinch);root.removeEventListener('touchstart',noDouble);document.documentElement.style.touchAction='';cancelAnimationFrame(raf);ro.disconnect();clearZones();Audio.stopAll();window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);document.body.classList.remove('gf-real-on');try{renderer.dispose();}catch(e){}root.innerHTML='';root.classList.remove('gf-root');}
+    destroy(){if(ADV.tAmb){ADV.tAmb.stop();ADV.tAmb=null;}for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.removeEventListener(ev,noZoom);document.removeEventListener('touchmove',noPinch);root.removeEventListener('touchstart',noDouble);document.documentElement.style.touchAction='';cancelAnimationFrame(raf);ro.disconnect();clearZones();Audio.stopAll();window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);document.body.classList.remove('gf-real-on');try{renderer.dispose();}catch(e){}root.innerHTML='';root.classList.remove('gf-root');}
   };
 }
 
@@ -1723,8 +1815,8 @@ function demo(){
 }
 // ================= Pip's Space Adventure: the four hand-built levels =================
 const ADV_NAMES=['Training Run','Asteroid Field','Nebula Outpost','Mothership Core'];
-function adventure(n){
-  n=Math.max(1,Math.min(4,Math.round(+n)||1));
+function adventure(n,diff){
+  n=Math.max(1,Math.min(4,Math.round(+n)||1));diff=['easy','normal','hard'].includes(diff)?diff:'normal';
   const P=[],C=[],E=[],CP=[];let cx=0,cy=0,cz=0,cd=6;const cols=['#4dc3ff','#ffd23f','#ff6fae','#47d16a','#c58cff'];
   const r2=v=>Math.round(v*100)/100;
   // go(): next platform `gap` metres beyond the last one (edge to edge, heading -z), shifted dx sideways and dy up
@@ -1802,8 +1894,22 @@ function adventure(n){
     [[0,-10],[0,10],[-10,0],[10,0]].forEach(([dx,dz],i)=>{put(ax+dx,py,az+dz,3.4,3.4,{kind:'shrink',p2:true,per:5,ph:r2(0.8+i*1.3),min:0.55,c:'#c58cff'});C.push([r2(ax+dx),r2(py+1.1),r2(az+dz)]);});
     adv.core={x:ax,y:r2(fl.y+6.5),z:az,hp:18,nodes,beams:2,beamY:fl.y,beamR:12.5,beamSpeed:0.75,safe:[ax,py,r2(az+10)],name:'Dread-AI Core'};
     const R=put(ax,py,az-17,8,8,{after:true,c:'#ffd23f'});goal={x:R.x,y:R.y,z:R.z};}
-  return{title:n+' · '+ADV_NAMES[n-1],note:'',theme:{sky:'#02030a',ground:'#3a3f4f',floor:'void',light:'night',decor:'crystals',env:'space'},style:'cartoon',camera:'third',kind:'adventure',
-    player:{speed:6,jump:6,gravity:5,hp:5,color:'#ff5a36'},blaster:{kind:'laser',color:'#4dfff0',rate:6},tune:{enemySpeed:1},
+  // ---- difficulty: Normal is the level as designed ----
+  const D={easy:{hp:7,es:0.75,hpE:0,every:1.5,on:0.8,off:1.35,per:1.25,lane:0.75,coll:1.6,still:3,coreHp:12,beam:0.55,rate:2.2,aim:1.7,boss:10,pull:0.7,fall:false},
+    normal:{hp:5,es:1,hpE:0,every:1,on:1,off:1,per:1,lane:1,coll:1.1,still:2,coreHp:18,beam:0.75,rate:1.7,aim:1.35,boss:14,pull:1,fall:n===4},
+    hard:{hp:3,es:1.25,hpE:1,every:0.7,on:1.15,off:0.8,per:0.85,lane:1.2,coll:0.8,still:1.4,coreHp:24,beam:0.95,rate:1.3,aim:1.05,boss:18,pull:1.25,fall:n>=3}}[diff];
+  adv.diff=diff;adv.fallHurt=D.fall;adv.collapseT=D.coll;adv.stillT=D.still;adv.coreRate=D.rate;adv.aimT=D.aim;
+  for(const d of adv.debris)d.every=r2(d.every*D.every);
+  for(const l of adv.lasers)if(l.off>0){l.on=r2(l.on*D.on);l.off=r2(l.off*D.off);}else if(l.move)l.move.speed=r2(l.move.speed*(diff==='easy'?0.8:diff==='hard'?1.2:1));
+  for(const p of P)if(p.kind==='phase')p.per=r2(p.per*D.per),p.ph=r2(p.ph*D.per);
+  for(const L of adv.streams)L.speed=r2(L.speed*D.lane);
+  for(const f of adv.fields)if(f.type==='well')f.pull=r2(f.pull*D.pull);
+  for(const e of E)e.hp+=D.hpE;
+  if(boss)boss.hp=D.boss;if(adv.core){adv.core.hp=D.coreHp;adv.core.beamSpeed=D.beam;}
+  if(diff==='easy')adv.intro=adv.intro.replace(' Falling costs a heart now.','');
+  if(diff==='hard'&&n===3)adv.intro+=' (Hard: falling costs a heart.)';
+  return{title:n+' · '+ADV_NAMES[n-1]+(diff==='normal'?'':' ('+(diff==='easy'?'Easy':'Hard')+')'),note:'',theme:{sky:'#02030a',ground:'#3a3f4f',floor:'void',light:'night',decor:'crystals',env:'space'},style:'cartoon',camera:'third',kind:'adventure',
+    player:{speed:6,jump:6,gravity:5,hp:D.hp,color:'#ff5a36'},blaster:{kind:'laser',color:'#4dfff0',rate:6},tune:{enemySpeed:D.es},
     platforms:P,hazards:[],coins:C,checkpoints:CP,enemies:E,boss,goal,win:'goal',timeLimit:0,music:n===4?'orchestral':'synthwave',zones:[],sounds:{},adv};
 }
 return{create,normalize,demo,adventure,ADV_NAMES,Audio,SFX,EVENTS,EV,MUSIC,AMB};
