@@ -63,6 +63,9 @@ const Audio=(function(){
     buzzer:(t,p,v)=>tone('sawtooth',150*p,110*p,0.55,0.12*v,t,null,{lp:1200}),
     tick:(t,p,v)=>tone('square',2000*p,2000*p,0.025,0.08*v,t),
     ouch:(t,p,v)=>tone('square',420*p,150*p,0.22,0.1*v,t),
+    charge:(t,p,v)=>{tone('sawtooth',180*p,720*p,0.7,0.06*v,t,null,{lp:2400});noise(0.6,0.12*v,'bandpass',1800*p,600,t);},
+    pulsecharge:(t,p,v)=>{tone('square',220*p,880*p,0.9,0.045*v,t,null,{lp:1800});},
+    pulse:(t,p,v)=>{tone('sawtooth',1200*p,160*p,0.35,0.11*v,t,null,{lp:4200});tone('square',70*p,45*p,0.25,0.09*v,t);},
     teslazap:(t,p,v)=>{noise(0.14,0.55*v,'highpass',2600*p,7500,t);tone('sawtooth',1500*p,170*p,0.17,0.13*v,t,null,{lp:5200});noise(0.06,0.45*v,'bandpass',950*p,320,t+0.015);tone('square',90*p,60*p,0.1,0.08*v,t);},
     none:()=>{}
   };
@@ -149,7 +152,7 @@ function shopN(o){o=o&&typeof o==='object'?o:{};let ing=arr(o.ingredients,8).map
   if(ing.length<3)ing=SHOP_DEF.slice();
   return{place:txt(o.place,30,'Smoothie Stand'),item:txt(o.item,20,'Smoothie'),verb:txt(o.verb,10,'Blend'),ingredients:ing,time:Math.round(clamp(o.time,30,300,90)),goal:Math.round(clamp(o.goal,30,2000,150)),counter:hex(o.counter,'#ff6fae')};}
 function advN(a,P,Y,pt){if(!a||typeof a!=='object')return null;const c=a.core;
-  return{level:Math.round(clamp(a.level,0,9,0)),diff:one(a.diff,['easy','normal','hard'],'normal'),collapseT:clamp(a.collapseT,0.4,3,1.1),stillT:clamp(a.stillT,0.8,6,2),coreRate:clamp(a.coreRate,0.6,4,1.7),aimT:clamp(a.aimT,0.6,3,1.35),rocket:!!a.rocket,lock:one(a.lock,['none','boss','core'],'none'),fallHurt:!!a.fallHurt,intro:txt(a.intro,140,''),
+  return{level:Math.round(clamp(a.level,0,9,0)),diff:one(a.diff,['easy','normal','hard'],'normal'),collapseT:clamp(a.collapseT,0.4,3,1.1),stillT:clamp(a.stillT,0.8,6,2),coreRate:clamp(a.coreRate,0.6,4,1.7),ringP:clamp(a.ringP,3,12,5.5),ringV:clamp(a.ringV,3,12,6.5),aimT:clamp(a.aimT,0.6,3,1.35),rocket:!!a.rocket,lock:one(a.lock,['none','boss','core'],'none'),fallHurt:!!a.fallHurt,intro:txt(a.intro,140,''),
     debris:arr(a.debris,12).map(d=>{d=d||{};return{kind:one(d.kind,['fall','drift'],'fall'),x:P(d.x),y:Y(d.y),z:P(d.z),w:clamp(d.w,2,40,8),d:clamp(d.d,2,40,8),every:clamp(d.every,0.4,10,2),axis:one(d.axis,['x','z'],'x'),speed:clamp(d.speed,2,20,7)};}),
     lasers:arr(a.lasers,24).map(l=>{l=l||{};const m=l.move&&typeof l.move==='object'?{axis:one(l.move.axis,['x','z'],'z'),dist:clamp(l.move.dist,0.5,20,3),speed:clamp(l.move.speed,0.1,4,1)}:null;
       return{x:P(l.x),y:Y(l.y),z:P(l.z),len:clamp(l.len,1,30,6),axis:one(l.axis,['x','z'],'x'),on:clamp(l.on,0.3,20,1.5),off:clamp(l.off,0,20,1.5),ph:clamp(l.ph,0,20,0),n:Math.round(clamp(l.n,1,6,4)),hgt:clamp(l.hgt,0.5,8,4),move:m};}),
@@ -774,6 +777,85 @@ function create(root,spec,hooks){
 
   // lightning helpers for the Tesla coil gates
   const ARC_S=7,ARC_V=ARC_S*12+3*12;
+  // ================= Tesla fence VFX (ported from Tesla-Fence.js) =================
+  // Branching arcs between the two pylons of each laser gate, plus a crackling corona on each top orb.
+  // Same midpoint-displacement paths (64 segments), camera-facing ribbon shader (white-hot core,
+  // lavender glow, violet halo) and corona shader as the supplied module. Changes for the game/iPad:
+  // every ribbon of one fence lives in ONE buffer (1 draw call for all arcs + 1 per corona), paths are
+  // only rebuilt when their ~13 Hz shape "epoch" changes, and the main arcs are clamped to the hurt zone.
+  // Purely visual: gate timing and damage stay in the laser code.
+  function tfLightning(a,b,seed,amp,levels,maxOff){let st=(seed|0)||1;const rnd=()=>{st^=st<<13;st^=st>>>17;st^=st<<5;return(st>>>0)/4294967296;};
+    const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(d[0],d[1],d[2]),N=(1<<levels)+1;
+    if(L<1e-8){const o=[];for(let i=0;i<N;i++)o.push([a[0],a[1],a[2]]);return o;}
+    const ax=[d[0]/L,d[1]/L,d[2]/L],h=Math.abs(ax[1])<0.9?[0,1,0]:[1,0,0];const cr=(p,q)=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];
+    let n=cr(ax,h);const nl=Math.hypot(n[0],n[1],n[2]);n=[n[0]/nl,n[1]/nl,n[2]/nl];const bn=cr(ax,n);
+    let pts=[[a[0],a[1],a[2]],[b[0],b[1],b[2]]],disp=L*amp;
+    for(let dep=0;dep<levels;dep++){const out=[pts[0]];for(let i=0;i<pts.length-1;i++){const p=pts[i],q=pts[i+1],u=(rnd()*2-1)*disp,v=(rnd()*2-1)*disp;
+        out.push([(p[0]+q[0])/2+n[0]*u+bn[0]*v,(p[1]+q[1])/2+n[1]*u+bn[1]*v,(p[2]+q[2])/2+n[2]*u+bn[2]*v],q);}pts=out;disp*=0.54;}
+    // keep the arc inside a tube around the straight line (the gate's hurt zone)
+    if(maxOff>0)for(const p of pts){const w=[p[0]-a[0],p[1]-a[1],p[2]-a[2]],s=w[0]*ax[0]+w[1]*ax[1]+w[2]*ax[2],o=[w[0]-ax[0]*s,w[1]-ax[1]*s,w[2]-ax[2]*s],ol=Math.hypot(o[0],o[1],o[2]);
+      if(ol>maxOff){const k=maxOff/ol;p[0]=a[0]+ax[0]*s+o[0]*k;p[1]=a[1]+ax[1]*s+o[1]*k;p[2]=a[2]+ax[2]*s+o[2]*k;}}
+    return pts;}
+  const TF_VS=`attribute vec3 previous;attribute vec3 next;attribute float side;attribute float progress;attribute vec3 rib;attribute float strength;
+    varying float vSide;varying float vProgress;varying float vStrength;varying float vPhase;
+    void main(){vec4 c=modelViewMatrix*vec4(position,1.0);vec4 p=modelViewMatrix*vec4(previous,1.0);vec4 n=modelViewMatrix*vec4(next,1.0);
+      vec2 d=n.xy-p.xy;float m=length(d);vec2 perp=m>0.00001?vec2(-d.y,d.x)/m:vec2(1.0,0.0);
+      float tip=mix(1.0,max(0.08,1.0-progress),rib.y);c.xy+=perp*side*rib.x*tip*step(0.001,strength);
+      gl_Position=projectionMatrix*c;vSide=side;vProgress=progress;vStrength=strength;vPhase=rib.z;}`;
+  const TF_FS=`uniform float time;varying float vSide;varying float vProgress;varying float vStrength;varying float vPhase;
+    void main(){float s=abs(vSide);float core=exp(-pow(s*12.0,2.0));float inner=exp(-pow(s*4.0,2.0));float halo=exp(-pow(s*1.8,2.0));
+      float surge=0.80+0.20*sin(vProgress*24.0-time*27.0+vPhase);
+      vec3 col=vec3(0.34,0.045,1.0)*halo*0.65+vec3(0.66,0.31,1.0)*inner+vec3(1.0,0.96,1.0)*core*1.45;
+      gl_FragColor=vec4(col*surge,(1.0-smoothstep(0.80,1.0,s))*vStrength);}`;
+  const TF_CVS=`varying vec2 uvPosition;uniform float size;void main(){uvPosition=uv;vec4 c=modelViewMatrix*vec4(0.0,0.0,0.0,1.0);c.xy+=position.xy*size;gl_Position=projectionMatrix*c;}`;
+  const TF_CFS=`varying vec2 uvPosition;uniform float time;uniform float charge;uniform float phase;
+    void main(){vec2 p=(uvPosition-0.5)*2.0;float r=length(p);float a=atan(p.y,p.x);float fl=0.86+0.08*sin(time*19.0+phase)+0.06*sin(time*31.0-phase);
+      float core=exp(-r*r*95.0);float halo=exp(-r*r*6.5);float cor=exp(-pow((r-0.24)*11.0,2.0))*(0.55+0.45*sin(a*17.0+time*9.0+phase));
+      vec3 col=vec3(0.30,0.035,1.0)*(halo*0.5+cor*0.25)+vec3(0.76,0.45,1.0)*exp(-r*r*27.0)+vec3(1.0,0.96,1.0)*core*1.7;
+      gl_FragColor=vec4(col*1.7,(1.0-smoothstep(0.75,1.0,r))*fl*charge);}`;
+  let TF_PLANE=null;
+  // spans/terminals are [x,y,z] in the parent's local space (the gate group), so a moving gate carries them along
+  function teslaFence(o){const parent=o.parent,seed=o.seed||31415,width=o.width||0.065,amp=o.amplitude==null?0.075:o.amplitude,forks=Math.max(0,Math.min(8,o.forks==null?3:o.forks)),hz=o.jitterHz||13,cs=o.coronaSize||0.55,maxOff=o.maxOff||0;
+    const group=new T.Group();group.name='TeslaFenceVFX';parent.add(group);let time=0,dead=false,dirty=true;
+    const ribs=[];let N=0;const rib=(count,w,phase,taper)=>{const r={off:N,count,w,phase,taper,s:0};N+=count;ribs.push(r);return r;};
+    const SP=o.spans.map((s,i)=>({a:s.a,b:s.b,on:s.active!==false,epoch:null,pts:null,main:rib(65,width,i,0),sec:rib(65,width*0.45,i+4,0),br:Array.from({length:forks},(_,j)=>rib(17,width*0.46,i+j,1)),brE:[]}));
+    const TM=o.terminals.map((c,i)=>({c,charge:1,epoch:null,sp:Array.from({length:4},(_,j)=>rib(17,width*0.3,i+j,1))}));
+    const V=N*2,buf=k=>new Float32Array(V*k);const A={position:buf(3),previous:buf(3),next:buf(3),side:buf(1),progress:buf(1),rib:buf(3),strength:buf(1)};
+    const idx=[];for(const r of ribs)for(let i=0;i<r.count;i++){const v=(r.off+i)*2;A.side[v]=-1;A.side[v+1]=1;A.progress[v]=A.progress[v+1]=i/(r.count-1);
+      for(const q of[v,v+1]){A.rib[q*3]=r.w;A.rib[q*3+1]=r.taper;A.rib[q*3+2]=r.phase;}if(i<r.count-1)idx.push(v,v+1,v+2,v+1,v+3,v+2);}
+    const geo=new T.BufferGeometry();for(const[k,a]of Object.entries(A)){const at=new T.BufferAttribute(a,k==='side'||k==='progress'||k==='strength'?1:3);if(at.setUsage&&(k==='position'||k==='previous'||k==='next'||k==='strength'))at.setUsage(T.DynamicDrawUsage);geo.setAttribute(k,at);}
+    geo.setIndex(V>65535?new T.BufferAttribute(new Uint32Array(idx),1):new T.BufferAttribute(new Uint16Array(idx),1));
+    const mat=new T.ShaderMaterial({vertexShader:TF_VS,fragmentShader:TF_FS,uniforms:{time:{value:0}},transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false});
+    const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;group.add(mesh);
+    if(!TF_PLANE)TF_PLANE=new T.PlaneGeometry(1,1);
+    for(const[i,tm]of TM.entries()){const m=new T.ShaderMaterial({vertexShader:TF_CVS,fragmentShader:TF_CFS,uniforms:{time:{value:0},charge:{value:1},phase:{value:i*2.7},size:{value:cs}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
+      tm.mesh=new T.Mesh(TF_PLANE,m);tm.mesh.frustumCulled=false;tm.mesh.position.set(tm.c[0],tm.c[1],tm.c[2]);group.add(tm.mesh);}
+    function write(r,pts){for(let i=0;i<pts.length&&i<r.count;i++){const v=(r.off+i)*6,p=pts[i],q=pts[Math.max(0,i-1)],n=pts[Math.min(pts.length-1,i+1)];
+        A.position.set(p,v);A.position.set(p,v+3);A.previous.set(q,v);A.previous.set(q,v+3);A.next.set(n,v);A.next.set(n,v+3);}dirty=true;}
+    function update(dt){if(dead)return;time+=dt;
+      SP.forEach((s,i)=>{const L=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1],s.b[2]-s.a[2]);
+        if(!s.on||L<1e-6){s.main.s=s.sec.s=0;for(const r of s.br)r.s=0;return;}
+        const clock=time*hz*(1+i*0.037)+i*0.39,ep=Math.floor(clock),id=seed+i*1327+ep*7919;
+        if(ep!==s.epoch){s.epoch=ep;s.pts=tfLightning(s.a,s.b,id,amp,6,maxOff);write(s.main,s.pts);write(s.sec,tfLightning(s.a,s.b,id+47,amp*0.8,6,maxOff*1.4));}
+        const br=0.62+0.30*Math.abs(Math.sin(time*21+i*2.6));s.main.s=br;s.sec.s=0.24+0.22*Math.max(0,Math.sin(time*17+i));
+        s.br.forEach((r,j)=>{const bc=clock*1.31+j*0.43,be=Math.floor(bc),life=bc-be;
+          if(s.brE[j]!==be+':'+ep){s.brE[j]=be+':'+ep;const org=s.pts[12+((j*13+ep*7)%42+42)%42],ang=(id%941)*0.017+j*2.4+be*0.9,reach=Math.min(0.55,L*(0.09+0.035*(j%3)));
+            write(r,tfLightning(org,[org[0]+reach*Math.cos(ang),org[1]+reach*Math.sin(ang),org[2]+reach*Math.sin(ang*1.7)*0.6],id+j*101+be,0.16,4,0));}
+          // decorative forks are dimmer than the main arc
+          r.s=life<0.7?br*(1-life/0.7)*0.5:0;});});
+      TM.forEach((tm,i)=>{tm.mesh.visible=tm.charge>0.001;tm.mesh.material.uniforms.time.value=time;tm.mesh.material.uniforms.charge.value=tm.charge;
+        const ep=Math.floor(time*hz*0.8+i*0.73);if(ep!==tm.epoch){tm.epoch=ep;tm.sp.forEach((r,j)=>{const ang=ep*1.39+j*2.399+i,reach=cs*(0.27+0.14*Math.sin(ep+j)**2);
+            write(r,tfLightning(tm.c,[tm.c[0]+reach*Math.cos(ang),tm.c[1]+reach*Math.sin(ang),tm.c[2]+reach*Math.sin(ang*1.7)],seed+ep*367+j*97+i,0.18,4,0));});}
+        tm.sp.forEach((r,j)=>{r.s=tm.charge*(0.35+0.3*Math.max(0,Math.sin(time*29+j)));});});
+      for(const r of ribs){const s=r.s;for(let i=0;i<r.count*2;i++)A.strength[r.off*2+i]=s;}
+      geo.attributes.strength.needsUpdate=true;if(dirty){geo.attributes.position.needsUpdate=geo.attributes.previous.needsUpdate=geo.attributes.next.needsUpdate=true;dirty=false;}
+      mat.uniforms.time.value=time;}
+    function setSpanActive(i,on){if(SP[i])SP[i].on=!!on;}
+    function setTerminalCharge(i,c){if(TM[i]&&isFinite(c))TM[i].charge=Math.max(0,Math.min(1,c));}
+    function dispose(){if(dead)return;dead=true;if(group.parent)group.parent.remove(group);const D=x=>{if(x&&x.dispose)x.dispose();};D(geo);D(mat);for(const tm of TM)D(tm.mesh.material);}
+    // for tests: current main-arc points of span i (local space), its brightness, and terminal charges
+    function info(){return{spans:SP.map(s=>({on:s.on,s:+s.main.s.toFixed(3),a:s.a,b:s.b,pts:s.pts&&s.on?[s.pts[0],s.pts[16],s.pts[32],s.pts[48],s.pts[64]]:null,maxOff:s.pts?Math.max(...s.pts.map(p=>Math.hypot(p[1]-s.a[1],p[2]-s.a[2]))):0,fork:+Math.max(0,...s.br.map(r=>r.s)).toFixed(3)})),charge:TM.map(t=>+t.charge.toFixed(3)),verts:V};}
+    update(0);return{group,update,setSpanActive,setTerminalCharge,dispose,info};}
   function zig(mesh,half,y,w,seed,amp){const r=rng('z'+seed);const pts=[];for(let i=0;i<=ARC_S;i++){const u=i/ARC_S;const e=i===0||i===ARC_S?0:1;pts.push([-half+2*half*u,y+(r()-0.5)*2*amp*e,(r()-0.5)*2*amp*e]);}
     const a=mesh.geometry.attributes.position,arr=a.array;let o=0;const quad=(p,q,dy,dz)=>{const v=[[p[0],p[1]-dy,p[2]-dz],[p[0],p[1]+dy,p[2]+dz],[q[0],q[1]+dy,q[2]+dz],[p[0],p[1]-dy,p[2]-dz],[q[0],q[1]+dy,q[2]+dz],[q[0],q[1]-dy,q[2]-dz]];for(const x of v){arr[o++]=x[0];arr[o++]=x[1];arr[o++]=x[2];}};
     for(let i=0;i<ARC_S;i++){quad(pts[i],pts[i+1],w,0);quad(pts[i],pts[i+1],0,w);}
@@ -848,6 +930,7 @@ function create(root,spec,hooks){
     F.tf.mesh.geometry.attributes.position.needsUpdate=true;F.tf.mesh.geometry.attributes.color.needsUpdate=true;}
   function buildAdv(){
     if(ADV.tAmb){ADV.tAmb.stop();ADV.tAmb=null;}
+    for(const L of ADV.lasers||[])if(L.fx)L.fx.dispose();
     const A=S.adv;ADV.on=!!A;ADV.debris=[];ADV.lasers=[];ADV.fields=[];ADV.rocks=[];ADV.phase=[];ADV.coll=[];ADV.shrink=[];ADV.after=[];ADV.drop=[];ADV.core=null;ADV.rocket=null;ADV.launch=0;ADV.tip={};ADV.sentries=[];ADV.gMul=1;ADV.emit=[];
     if(!A)return;
     ADV.geo={ring:new T.RingGeometry(0.2,1.5,32),trail:new T.ConeGeometry(0.55,4.5,10,1,true),glow:new T.SphereGeometry(1.25,14,10)};
@@ -876,12 +959,11 @@ function create(root,spec,hooks){
         add(GEO.cyl(0.13,0.15,H-0.55,14),copper,0,0.5+(H-0.55)/2,0,c);for(let k=1;k<=5;k++)add(new T.TorusGeometry(0.17,0.025,6,18),copper,0,0.5+(H-0.55)*k/6,0,c).rotation.x=Math.PI/2;
         const top=new T.Group();top.position.y=H;c.add(top);add(GEO.cyl(0.55,0.62,0.09,24),chrome,0,0,0,top);add(GEO.cyl(0.42,0.5,0.08,24),chrome,0,0.11,0,top);add(GEO.cyl(0.3,0.36,0.07,20),chrome,0,0.21,0,top);
         add(new T.TorusGeometry(0.6,0.07,8,28),chrome,0,-0.02,0,top,false).rotation.x=Math.PI/2;const orb=add(GEO.sph(0.22,12,10),glowM('#e2c8ff',0.9),0,0.32,0,top,false);tops.push(orb);}
-      // each beam is a forked lightning ribbon (two crossed strips) that re-zigzags while it's live
-      const beams=[];for(let k=0;k<l.n;k++){const hb=l.n===1?l.hgt:0.35+(l.hgt-0.35)*k/(l.n-1);
-        const mk=(col,op)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array(ARC_V*3),3));const m=new T.Mesh(geo,glowM(col,op));m.frustumCulled=false;g.add(m);return m;};
-        beams.push({hb,core:mk('#ffffff',0.95),halo:mk('#b86bff',0.55)});}
-      const sparks=[];for(const sx of[-1,1])sparks.push(mkArc(g,sx*cx,H+0.32));
-      ADV.lasers.push({...l,g,beams,lamps,tops,sparks,cx,H,state:'off',zt:0});}
+      // Tesla fence: one branching arc per tier between the two coils, corona on each top orb
+      const beams=[];for(let k=0;k<l.n;k++)beams.push({hb:l.n===1?l.hgt:0.35+(l.hgt-0.35)*k/(l.n-1)});const ex=cx-0.12;
+      const fx=teslaFence({parent:g,spans:beams.map(b=>({a:[-ex,b.hb,0],b:[ex,b.hb,0],active:false})),terminals:[[-cx,H+0.32,0],[cx,H+0.32,0]],
+        width:0.15,amplitude:0.075,maxOff:0.18,forks:3,jitterHz:13,coronaSize:1.8,seed:31415+ADV.lasers.length*7919});const sparks=[];
+      ADV.lasers.push({...l,g,beams,lamps,tops,sparks,fx,cx,H,state:'off',zt:0});}
     // fields: low gravity columns and gravity wells
     for(const f of A.fields){const g=new T.Group();g.position.set(f.x,f.y,f.z);world.add(g);const F={...f,obj:g,parts:[]};
       if(f.type==='lowg'){const col=add(new T.CylinderGeometry(f.r,f.r,f.h,40,1,true),glowM('#4dc3ff',0.09),0,f.h/2-1,0,g,false);col.material.side=T.DoubleSide;
@@ -903,8 +985,8 @@ function create(root,spec,hooks){
       const nodes=C.nodes.map((n,i)=>{const ng=new T.Group();ng.position.set(n[0],n[1],n[2]);world.add(ng);const o=add(GEO.oct(0.7,0),mat('#4dfff0',true),0,0.9,0,ng);o.scale.y=1.6;
         add(GEO.cyl(0.6,0.8,0.3,16),mat('#3a3f4f'),0,0.15,0,ng);const halo=add(GEO.sph(1.15,16,12),glowM('#4dfff0',0.25),0,0.9,0,ng,false);
         const link=beamObj('#4dfff0',0.05);return{g:ng,o,halo,link,hp:3,alive:true,hit:0,c:v3(n[0],n[1]+0.9,n[2])};});
-      const beams=[];for(let i=0;i<C.beams;i++)beams.push({a:i*Math.PI*2/C.beams,b:beamObj('#ff2448',0.09)});
-      ADV.core={...C,g,shell,eye,eyeL,rings,shield,nodes,beams,phase:1,hp:C.hp,max:C.hp,cd:2,ring:5,dropT:-1,hit:0,c:v3(C.x,C.y,C.z),floorY:C.beamY};}
+      const beams=[];
+      ADV.core={...C,g,shell,eye,eyeL,rings,shield,nodes,beams,phase:1,hp:C.hp,max:C.hp,cd:2,ring:5,dropT:-1,hit:0,c:v3(C.x,C.y,C.z),floorY:C.beamY,pyTop:C.beamY+2.6,ringP:S.adv.ringP||5.5,ringV:S.adv.ringV||6.5,hitT:0};buildBoss(ADV.core);}
     // rocket goal
     if(A.rocket&&goal){goal.g.visible=false;const g=new T.Group();g.position.set(S.goal.x,S.goal.y,S.goal.z);world.add(g);
       const pad=add(GEO.cyl(2.2,2.4,0.24,32),mat('#3a3f4f'),0,0.12,0,g);add(new T.TorusGeometry(2.05,0.08,8,48),mat('#ffd23f',true),0,0.27,0,g,false).rotation.x=Math.PI/2;
@@ -970,16 +1052,16 @@ function create(root,spec,hooks){
           if(L.life<=0)done=true;}
         if(done){for(const k of['ring','rk','trail','glow'])if(L[k])world.remove(L[k]);D.live.splice(i,1);}}}
     // laser gates
-    for(const L of ADV.lasers){let on=true,warn=false;if(L.off>0){const cyc=L.on+L.off;const u=((t+L.ph)%cyc+cyc)%cyc;on=u<L.on;warn=!on&&u>cyc-0.75;}
+    for(const L of ADV.lasers){let on=true,warn=false,wk=0;if(L.off>0){const cyc=L.on+L.off;const u=((t+L.ph)%cyc+cyc)%cyc;on=u<L.on;warn=!on&&u>cyc-0.75;if(warn)wk=(u-(cyc-0.75))/0.75;}
       if(L.move){const k=Math.sin(t*L.move.speed)*L.move.dist;L.g.position.set(L.x+(L.move.axis==='x'?k:0),L.y,L.z+(L.move.axis==='z'?k:0));}
-      const fl=Math.floor(t*14)%2,near=Math.hypot(pl.p.x-L.g.position.x,pl.p.z-L.g.position.z)<45;L.zt-=dt;const redo=near&&L.zt<=0;if(redo)L.zt=0.06;
-      for(const b of L.beams){b.core.visible=on||(warn&&fl);b.halo.visible=on;if(redo&&(on||warn)){const seed=Math.random()*1e6;zig(b.core,L.cx-0.2,b.hb,on?0.035:0.02,seed,on?0.22:0.12);zig(b.halo,L.cx-0.2,b.hb,0.13,seed,on?0.22:0.12);}}
-      for(const a of L.sparks){a.m.visible=(on||(warn&&fl))&&near;if(a.m.visible&&redo)sparkArc(a,on?1:0.5);}
+      const fl=Math.floor(t*14)%2,near=Math.hypot(pl.p.x-L.g.position.x,pl.p.z-L.g.position.z)<45;L.state=on?'on':warn?'warn':'off';
+      // arcs only while the gate is dangerous; coils charge up (0.15 -> 1) during the yellow warning, stay low when safe
+      L.fx.group.visible=near;if(near){L.beams.forEach((b,k)=>L.fx.setSpanActive(k,on));const ch=on?1:warn?0.15+0.85*wk:0.12;L.fx.setTerminalCharge(0,ch);L.fx.setTerminalCharge(1,ch);L.fx.update(dt);}
       for(const o of L.tops){o.material.opacity=on?0.95:warn?0.5+0.4*fl:0.35;o.scale.setScalar(on?1.3+0.2*Math.sin(t*40):1);}
       for(const m of L.lamps)m.material=mat(on?'#ff2448':warn?'#ffd23f':'#47d16a',true);
       if(on&&play){const gx=L.g.position.x,gz=L.g.position.z;const px=pl.p.x-gx,pz=pl.p.z-gz;const ax=L.axis==='z'?0:1,az=L.axis==='z'?1:0;
         const along=L.axis==='z'?-pz:px,perp=L.axis==='z'?px:pz;
-        if(Math.abs(along)<L.len/2+0.2&&Math.abs(perp)<0.5){for(const b of L.beams){const hy=L.y+b.hb;if(pl.p.y<hy+0.12&&pl.p.y+1.55>hy-0.12){const sg=perp>=0?1:-1;hurt(1,false,L.axis==='z'?{x:sg,z:0}:{x:0,z:sg});tip('laser','Lasers! Wait for the green light.');break;}}}}}
+        if(Math.abs(along)<L.len/2+0.2&&Math.abs(perp)<0.5){for(const b of L.beams){const hy=L.y+b.hb;if(pl.p.y<hy+0.14&&pl.p.y+1.55>hy-0.14){const sg=perp>=0?1:-1;hurt(1,false,L.axis==='z'?{x:sg,z:0}:{x:0,z:sg});tip('laser','Lasers! Wait for the green light.');break;}}}}}
     // Tesla coil sound: hum + crackle near the orbs, rising when one reaches for Pip
     {const wells=ADV.fields.filter(F=>F.tf);if(wells.length){if(!ADV.tAmb&&Audio.ready())ADV.tAmb=Audio.ambient('tesla');
       if(ADV.tAmb){let lv=0,rx=0;for(const F of wells){const d=Math.hypot(pl.p.x-F.x,pl.p.y-F.y,pl.p.z-F.z);lv=Math.max(lv,Math.max(0,1-d/14));rx=Math.max(rx,F.reach||0);}ADV.tAmb.tick(mode==='play'?lv:0,t,rx);}}}
@@ -998,7 +1080,7 @@ function create(root,spec,hooks){
     // the Core
     const C=ADV.core;if(C){C.g.position.y=C.y+Math.sin(t*1.3)*0.35;C.c.set(C.x,C.g.position.y,C.z);C.rings.forEach((r,i)=>{r.rotation.z+=dt*(0.7+i*0.5);r.rotation.y+=dt*0.4*(i?1:-1);});
       const ang=Math.atan2(pl.p.x-C.x,pl.p.z-C.z);C.shell.rotation.y=ang;C.eye.position.set(Math.sin(ang)*1.6,0,Math.cos(ang)*1.6);C.eyeL.position.copy(C.eye.position);
-      if(C.hit>0){C.hit-=dt;C.eye.visible=Math.floor(C.hit*20)%2===0;}else C.eye.visible=true;
+      if(!C.mdl){if(C.hit>0){C.hit-=dt;C.eye.visible=Math.floor(C.hit*20)%2===0;}else C.eye.visible=true;}else if(C.hit>0)C.hit-=dt;
       for(const n of C.nodes){if(!n.alive)continue;n.o.rotation.y+=dt*2;if(n.hit>0){n.hit-=dt;n.o.visible=Math.floor(n.hit*20)%2===0;}else n.o.visible=true;n.link.g.visible=C.phase===1;if(C.phase===1){n.link.set(n.c,C.c);n.link.width(0.6+0.3*Math.sin(t*8));}}
       if(C.phase===1){C.shield.visible=true;C.shield.material.opacity=0.16+0.06*Math.sin(t*3);
         for(const B of C.beams){B.a+=dt*C.beamSpeed;const a=v3(C.x,C.floorY+0.55,C.z),b=v3(C.x+Math.cos(B.a)*C.beamR,C.floorY+0.55,C.z-Math.sin(B.a)*C.beamR);B.b.g.visible=true;B.b.set(a,b);B.b.width(1+0.25*Math.sin(t*12));
@@ -1006,10 +1088,8 @@ function create(root,spec,hooks){
       else for(const B of C.beams)B.b.g.visible=false;
       if(C.dropT>=0){C.dropT-=dt;for(const s of ADV.drop){s.g.visible=Math.floor(t*(C.dropT<0.8?14:6))%2===0;}
         if(C.dropT<0){C.dropT=-1;for(const s of ADV.drop){s.gone=true;s.g.visible=false;burst(s.base.x,s.base.y,s.base.z,30,'#8a90a0');if(pl.ground===s)pl.ground=null;}emit('break');}}
-      if(C.phase===2&&play){C.cd-=dt;C.ring-=dt;const o=C.c;const aim=v3(pl.p.x,pl.p.y+1,pl.p.z).sub(o).normalize();
-        if(C.cd<=0){C.cd=S.adv.coreRate;for(let i=-1;i<=1;i++){const dv=aim.clone().applyAxisAngle(v3(0,1,0),i*0.22);const sh=add(shotGeo.big,mat('#ff2448',true),o.x+dv.x*2.4,o.y+dv.y*2.4,o.z+dv.z*2.4,world,false);eshots.push({o:sh,v:dv.multiplyScalar(9),life:4});}emit('shoot');}
-        if(C.ring<=0){C.ring=5.5;for(let i=0;i<14;i++){const a=i/14*Math.PI*2;const dv=v3(Math.cos(a),(pl.p.y+1-o.y)/14,Math.sin(a)).normalize();const sh=add(shotGeo.ball,mat('#ffb020',true),o.x+dv.x*2.4,o.y,o.z+dv.z*2.4,world,false);eshots.push({o:sh,v:dv.multiplyScalar(7),life:4.5});}tip('ring','Ring blast! Jump or hop to another platform!');}}
-      if(C.phase===3){C.g.position.y-=dt*1.5;C.g.rotation.z+=dt*0.8;if(Math.random()<dt*8)burst(C.x+(Math.random()-.5)*4,C.g.position.y+(Math.random()-.5)*4,C.z+(Math.random()-.5)*4,8,null);}}
+      stepBoss(C,dt,play);
+      if(C.phase===3){C.defT+=dt;if(!C.mdl||C.defT>2.1){C.g.position.y-=dt*1.5;C.g.rotation.z+=dt*0.8;}if(Math.random()<dt*8)burst(C.x+(Math.random()-.5)*4,C.g.position.y+(Math.random()-.5)*4,C.z+(Math.random()-.5)*4,8,null);}}
     // escape rocket lands once the Core is down
     const RK=ADV.rocket;if(RK){RK.dome.visible=rocketLocked()&&S.adv.lock!=='core';if(RK.dome.visible)RK.dome.material.opacity=0.14+0.06*Math.sin(t*3);
       if(RK.landT>=0&&RK.landT<1.5){RK.landT+=dt;const k=Math.min(1,RK.landT/1.5);RK.R.visible=true;RK.R.position.y=RK.base+(1-k)*(1-k)*28;RK.flame.visible=k<1;RK.flame.scale.setScalar(0.8+Math.random()*0.5);}
@@ -1018,22 +1098,136 @@ function create(root,spec,hooks){
         pl.p.set(RK.g.position.x,RK.g.position.y+RK.R.position.y,RK.g.position.z);pl.v.set(0,0,0);
         if(L>2.5){mode='play';end(true);}}}
   }
-  function coreHit(){const C=ADV.core;if(C.phase===1){tip('shield','The shield blocks it! Blast the glowing power nodes.');return;}if(C.phase!==2)return;C.hp--;C.hit=0.25;
-    if(C.hp<=0){C.phase=3;emit('pop');toast(C.name+' destroyed! The escape rocket is landing!',3200);for(let i=0;i<4;i++)setTimeout(()=>{if(ADV.core===C)burst(C.x,C.g.position.y,C.z,50,null);},i*220);
+  // ================= Dread-Eye boss + Orbital drones (Level 4 finale) =================
+  // models/dread-eye-boss.glb (Idle, Charge loop; Hit, Defeat once) sits at the core;
+  // models/orbital-drone.glb is cloned for the two flanking drones (Idle, Charge loop; Pulse, Hit once).
+  // Each character gets its own skeleton copy and AnimationMixer. If a model can't load, the old
+  // core visuals / a simple stand-in drone are used and every attack still works.
+  const BOSS_URL='models/dread-eye-boss.glb',DRONE_URL='models/orbital-drone.glb';
+  const BFX={uT:{value:0}};
+  // one additive, vertex-coloured ribbon mesh in world space for bolts, crackles and arcs
+  function mkRibbon(maxV){const geo=new T.BufferGeometry(),pos=new Float32Array(maxV*3),col=new Float32Array(maxV*3);geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3));
+    const m=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false}));m.frustumCulled=false;world.add(m);
+    const R={m,o:0,begin(){R.o=0;},V(x,y,z,c,k){if(R.o>=pos.length)return;pos[R.o]=x;pos[R.o+1]=y;pos[R.o+2]=z;col[R.o]=c[0]*k;col[R.o+1]=c[1]*k;col[R.o+2]=c[2]*k;R.o+=3;},
+      strip(p,q,e,c0,c1,k0,k1){R.V(p.x-e.x,p.y-e.y,p.z-e.z,c0,k0);R.V(p.x+e.x,p.y+e.y,p.z+e.z,c0,k0);R.V(q.x+e.x,q.y+e.y,q.z+e.z,c1,k1);R.V(p.x-e.x,p.y-e.y,p.z-e.z,c0,k0);R.V(q.x+e.x,q.y+e.y,q.z+e.z,c1,k1);R.V(q.x-e.x,q.y-e.y,q.z-e.z,c1,k1);},
+      seg(p,q,w,c0,c1,k0,k1){const d=v3(q.x-p.x,q.y-p.y,q.z-p.z),l=d.length()||1;let n=Math.abs(d.y/l)<0.9?v3(-d.z,0,d.x):v3(1,0,0);n.normalize().multiplyScalar(w);const b=v3(d.y*n.z-d.z*n.y,d.z*n.x-d.x*n.z,d.x*n.y-d.y*n.x).multiplyScalar(1/l);R.strip(p,q,n,c0,c1,k0,k1);R.strip(p,q,b,c0,c1,k0,k1);},
+      end(){for(let i=R.o;i<pos.length;i++){pos[i]=0;col[i]=0;}geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;}};return R;}
+  const cW=[1,1,1],cV=[0.62,0.45,1],cB=[0.35,0.55,1],cR=[1,0.12,0.2],cO=[1,0.55,0.15];
+  // jagged bolt from a to b with branches; returns the main path points
+  function bolt(R,a,b,w,k,nb,seed){const r=rng('bolt'+seed),n=12,pts=[a];const d=v3(b.x-a.x,b.y-a.y,b.z-a.z),L=d.length();
+    for(let i=1;i<n;i++){const u=i/n,amp=Math.min(1.4,L*0.07)*Math.sin(u*Math.PI);pts.push(v3(a.x+d.x*u+(r()-0.5)*amp,a.y+d.y*u+(r()-0.5)*amp*0.6,a.z+d.z*u+(r()-0.5)*amp));}pts.push(b);
+    for(let i=0;i<n;i++)R.seg(pts[i],pts[i+1],w,cW,cW,k,k);for(let i=0;i<n;i++)R.seg(pts[i],pts[i+1],w*3.2,cV,cB,k*0.5,k*0.45);
+    for(let j=0;j<nb;j++){let p=pts[2+Math.floor(r()*(n-4))];const dir=v3((r()-0.5)*2,(r()-0.7)*1.4,(r()-0.5)*2).normalize();for(let s=0;s<3;s++){const q=v3(p.x+dir.x*0.8+(r()-0.5)*0.5,p.y+dir.y*0.8+(r()-0.5)*0.5,p.z+dir.z*0.8+(r()-0.5)*0.5);R.seg(p,q,w*0.55,cW,cV,k*0.8*(1-s/3),k*0.6*(1-(s+1)/3));p=q;}}
+    return pts;}
+  function bossMats(inner,G){const mats={},cache=new Map();inner.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;const m0=o.material;if(!cache.has(m0)){const m=m0.clone();m.userData.base=m.emissiveIntensity||1;cache.set(m0,m);
+        // flame/plasma/lightning ribbons: vertex wobble + flicker (shader distortion); pupil and armour stay untouched
+        if(/Molten|Plasma|Lightning/.test(m.name||'')){m.onBeforeCompile=sh=>{sh.uniforms.uT=BFX.uT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  transformed += normal*(sin(position.x*7.0+uT*11.0)*0.035+sin(position.y*9.0-uT*13.0)*0.03);');};m.customProgramCacheKey=()=>'gfwobble';m.needsUpdate=true;}
+        (mats[m.name]=mats[m.name]||[]).push(m);}o.material=cache.get(m0);});return mats;}
+  function fitModel(holder,inner,size){holder.updateMatrixWorld(true);let b=new T.Box3().setFromObject(inner),s=b.getSize(v3()),h=Math.max(s.x,s.y,s.z)/2||1;const k=size/h;inner.scale.setScalar(k);holder.updateMatrixWorld(true);
+    b=new T.Box3().setFromObject(inner);const c=b.getCenter(v3()),hp=holder.getWorldPosition?holder.getWorldPosition(v3()):holder.position.clone();inner.position.x-=c.x-hp.x;inner.position.y-=c.y-hp.y;inner.position.z-=c.z-hp.z;return k;}
+  function rigOnce(inner,G,g,once){const P=rigPlayer(inner,G,g);P.fire=(n,f)=>{if(P.cur===n)P.cur=null;P.play(n,f);};for(const n of once){const a=P.acts[n];if(a){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;}}P.driven=true;return P;}
+  function skinBoss(C,G){try{const holder=new T.Group();C.g.add(holder);const inner=T.SkeletonUtils.clone(G.scene);holder.add(inner);
+      // fit the whole model (orbit ribbons included) inside the shield: largest half-extent 3.5 m
+      const k=fitModel(holder,inner,3.5);C.mats=bossMats(inner,G);C.P=rigOnce(inner,G,holder,['Hit','Defeat']);C.holder=holder;C.inner=inner;C.sc=k;
+      inner.traverse(o=>{if(o.name==='FireOrbit')C.boneFire=o;if(o.name==='PlasmaOrbit')C.bonePlasma=o;if(o.name==='Eye'&&!o.isMesh)C.boneEye=o;});
+      for(const o of[C.shell,C.eye,C.eyeL,...C.rings])o.visible=false;C.mdl=true;C.shieldR=3.9;}catch(e){console.warn('Boss model off',e);}}
+  function skinDrone(D,G){try{const holder=new T.Group();D.g.add(holder);const inner=T.SkeletonUtils.clone(G.scene);holder.add(inner);
+      // drone body is a third of the boss height (boss half-size 3.5 m -> drone half-size about 1.17 m)
+      fitModel(holder,inner,3.5/3);
+      bossMats(inner,G);inner.traverse(o=>{if(o.isMesh)o.castShadow=false;});D.P=rigOnce(inner,G,holder,['Pulse','Hit']);D.holder=holder;D.inner=inner;inner.traverse(o=>{if(o.name==='PulseOrigin'&&!o.isMesh)D.origin=o;});
+      D.stand.visible=false;D.mdl=true;}catch(e){console.warn('Drone model off',e);}}
+  function buildBoss(C){const A=C;C.mdl=false;C.atk={st:'rest',tm:2.5,q:0,tgt:v3(),hit:false,seed:0,k:0};C.glow=0;C.fx=mkRibbon(3000);C.defT=-1;C.arcT=1;C.shieldR=3.9;
+    // sparks: a small pooled Points cloud around the flame / plasma orbits
+    const N=48,sp=new Float32Array(N*3),sc=new Float32Array(N*3),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(sp,3));geo.setAttribute('color',new T.BufferAttribute(sc,3));
+    C.sparks={pts:new T.Points(geo,new T.PointsMaterial({size:0.22,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending})),p:[],pos:sp,col:sc,N};C.sparks.pts.frustumCulled=false;world.add(C.sparks.pts);
+    for(let i=0;i<N;i++)C.sparks.p.push({x:0,y:-999,z:0,vx:0,vy:0,vz:0,life:0,c:cO});
+    // two flanking drones above the side platforms
+    C.drones=[-1,1].map((sd,i)=>{const g=new T.Group();g.position.set(C.x+sd*10,C.pyTop+3.4,C.z);world.add(g);
+      const stand=new T.Group();g.add(stand);add(GEO.sph(0.65,18,12),mat('#1c1a2e'),0,0,0,stand);add(GEO.sph(0.28,12,10),mat('#ff2448',true),0,0,0.55,stand,false);add(GEO.cyl(0.18,0.1,0.25,12),mat('#ff2448',true),0,-0.7,0,stand,false);
+      const mark=add(new T.RingGeometry(0.3,1.1,40),glowM('#ff2448',0),0,0,0,world,false);mark.rotation.x=-Math.PI/2;
+      const pre=add(new T.CylinderGeometry(1,1,0.24,64,1,true),glowM('#ff2448',0),0,0,0,world,false);pre.material.side=T.DoubleSide;
+      return{side:sd,g,stand,mark,pre,base:g.position.clone(),st:'idle',tm:0,next:2+i*C.ringP/2,src:v3(),P:null,mdl:false,origin:null,fall:0};});
+    C.lrings=[];
+    const B=GLB.v[BOSS_URL];if(B)skinBoss(C,B);else loadGLB(BOSS_URL).then(G=>{if(G&&ADV.core===C&&!C.mdl)skinBoss(C,G);});
+    const Dg=GLB.v[DRONE_URL];if(Dg)for(const D of C.drones)skinDrone(D,Dg);else loadGLB(DRONE_URL).then(G=>{if(G&&ADV.core===C)for(const D of C.drones)if(!D.mdl)skinDrone(D,G);});}
+  // ring plane: arena floor while it exists (phase 1), the platform tops after it drops
+  const ringPlane=C=>C.phase>=2&&C.dropT<0?C.pyTop:C.floorY;
+  function droneOrigin(D){if(D.origin&&D.inner){D.g.updateMatrixWorld(true);return D.origin.getWorldPosition(v3());}return v3(D.g.position.x,D.g.position.y-0.8,D.g.position.z);}
+  function stepBoss(C,dt,play0){BFX.uT.value=t;const R=C.fx;R.begin();const play=play0&&Math.hypot(pl.p.x-C.x,pl.p.z-C.z)<19&&pl.p.y>C.floorY-5&&pl.p.y<C.floorY+16;C.inArena=play;
+    const face=Math.atan2(pl.p.x-C.x,pl.p.z-C.z);if(C.holder&&C.phase<3){let da=face-C.holder.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));C.holder.rotation.y+=da*Math.min(1,dt*3);}
+    // ---- lightning strikes from the core ----
+    const A=C.atk,hpLow=C.phase===2&&C.hp<=C.max*0.5,ringSoon=C.drones.some(D=>(D.st==='idle'&&D.next<0.9)||D.st==='charge');
+    if(!play&&A.st!=='rest'){A.st='rest';A.tm=1.5;A.q=0;}
+    if(C.phase<3&&play){A.tm-=dt;
+      if(A.st==='rest'&&A.tm<=0){if(ringSoon)A.tm=0.35;else{A.q=hpLow?3:1;A.st='warn';A.tm=0.8;A.k=0;lockTarget(C);}}
+      else if(A.st==='warn'){A.k=Math.min(1,A.k+dt/0.8);if(A.tm<=0){A.st='strike';A.tm=0.18;A.hit=false;A.seed=Math.random()*1e9;Audio.play('teslazap',1,0.75);burst(A.tgt.x,A.tgt.y+0.3,A.tgt.z,18,'#c9b8ff');}}
+      else if(A.st==='strike'){if(!A.hit&&A.tm>0.05){const a=coreMuzzle(C);if(bodyNear(a,A.tgt,0.5)||(Math.hypot(pl.p.x-A.tgt.x,pl.p.z-A.tgt.z)<1.1&&pl.p.y<A.tgt.y+1.8&&pl.p.y+1.6>A.tgt.y-0.3)){A.hit=true;const dx=pl.p.x-A.tgt.x,dz=pl.p.z-A.tgt.z,l=Math.hypot(dx,dz)||1;hurt(1,false,{x:dx/l,z:dz/l});tip('bolt','Watch for the crackling spot and move away!');}}
+        if(A.tm<=0){A.q--;if(A.q>0){A.st='warn';A.tm=0.8;A.k=0.6;lockTarget(C);}else{A.st='rest';A.tm=S.adv.coreRate*1.4*(hpLow?1.2:1);}}}}
+    else if(C.phase>=3){A.st='rest';}
+    if(A.st==='warn'){const r=rng('m'+Math.floor(t*20)),T0=A.tgt;for(let i=0;i<6;i++){const a=r()*6.28,rr=0.5+r()*0.7;let p=v3(T0.x+Math.cos(a)*0.3,T0.y+0.08,T0.z+Math.sin(a)*0.3);for(let s=0;s<3;s++){const q=v3(T0.x+Math.cos(a+(r()-0.5)*0.8)*rr*(s+1)/3+(r()-0.5)*0.2,T0.y+0.08+r()*0.25,T0.z+Math.sin(a+(r()-0.5)*0.8)*rr*(s+1)/3+(r()-0.5)*0.2);R.seg(p,q,0.035,cW,cV,1,0.5);p=q;}}
+      for(let i=0;i<24;i++){const a=i/24*6.28,b2=(i+1)/24*6.28,rr=1.05+0.05*Math.sin(t*30+i);R.seg(v3(T0.x+Math.cos(a)*rr,T0.y+0.06,T0.z+Math.sin(a)*rr),v3(T0.x+Math.cos(b2)*rr,T0.y+0.06,T0.z+Math.sin(b2)*rr),0.04,cV,cV,0.6+0.4*A.k,0.6+0.4*A.k);}}
+    if(A.st==='strike'){const a=coreMuzzle(C);bolt(R,a,A.tgt,0.07,1,4,A.seed+Math.floor(t*30));}
+    // eye and electrical rings brighten while charging (pupil stays dark)
+    const want=A.st==='warn'?0.4+0.6*A.k:A.st==='strike'?1.2:0;C.glow+=(want-C.glow)*Math.min(1,dt*10);
+    if(C.mats){const fl=1+0.18*Math.sin(t*23)+0.1*Math.sin(t*37);for(const[n,list]of Object.entries(C.mats))for(const m of list){if(!('emissiveIntensity'in m))continue;const b=m.userData.base;
+        if(/Iris|Lightning|Plasma/.test(n))m.emissiveIntensity=b*(1+2.6*C.glow)*(/Plasma|Lightning/.test(n)?fl:1);else if(/Molten/.test(n))m.emissiveIntensity=b*fl;}}
+    if(C.P){C.P.driven=true;if(!PIP.mixers.includes(C.P))PIP.mixers.push(C.P);
+      if(C.phase>=3)C.P.play('Defeat',0.15);else if(C.hitT>0){C.hitT-=dt;}else C.P.play(A.st==='warn'||A.st==='strike'?'Charge':'Idle',0.2);}
+    // occasional branching electricity around the boss, and pooled sparks off the flame / plasma orbits
+    C.arcT-=dt;if(C.arcT<=0&&C.phase<3){C.arcT=0.7+Math.random()*1.2;C.arcOn=0.12;C.arcSeed=Math.random()*1e9;}
+    if(C.arcOn>0){C.arcOn-=dt;const r=rng('arc'+C.arcSeed),a=r()*6.28,y=(r()-0.5)*2.5;const p=v3(C.x+Math.cos(a)*2.2,C.c.y+y,C.z+Math.sin(a)*2.2),q=v3(C.x+Math.cos(a+0.6)*4.2,C.c.y+y+(r()-0.5)*1.5,C.z+Math.sin(a+0.6)*4.2);bolt(R,p,q,0.035,0.9,2,C.arcSeed+Math.floor(t*25));}
+    const S2=C.sparks;if(C.phase<3&&Math.random()<dt*30){const s=S2.p.find(x=>x.life<=0);if(s){const bone=Math.random()<0.5?C.boneFire:C.bonePlasma;let o=bone?bone.getWorldPosition(v3()):v3(C.x,C.c.y,C.z);const a=Math.random()*6.28,rr=(bone?1.2:3)+Math.random()*1.8;
+        s.x=o.x+Math.cos(a)*rr;s.y=o.y+(Math.random()-0.5)*2;s.z=o.z+Math.sin(a)*rr;s.vx=Math.cos(a)*2;s.vy=Math.random()*2;s.vz=Math.sin(a)*2;s.life=0.5+Math.random()*0.4;s.c=Math.random()<0.5?cO:cV;}}
+    for(let i=0;i<S2.N;i++){const s=S2.p[i];if(s.life>0){s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.vy-=3*dt;}const k=Math.max(0,s.life*1.6);S2.pos[i*3]=s.x;S2.pos[i*3+1]=s.life>0?s.y:-999;S2.pos[i*3+2]=s.z;S2.col[i*3]=s.c[0]*k;S2.col[i*3+1]=s.c[1]*k;S2.col[i*3+2]=s.c[2]*k;}
+    S2.pts.geometry.attributes.position.needsUpdate=true;S2.pts.geometry.attributes.color.needsUpdate=true;
+    // ---- drones: Charge (1 s warning) -> Pulse -> expanding ring ----
+    const plane=ringPlane(C),hold=A.st!=='rest'&&A.q>1;
+    for(const D of C.drones){if(C.phase<3)D.g.position.y=D.base.y+Math.sin(t*1.7+D.side)*0.25;if(D.holder){let da=Math.atan2(pl.p.x-D.g.position.x,pl.p.z-D.g.position.z)-D.holder.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));D.holder.rotation.y+=da*Math.min(1,dt*4);}
+      if(D.P){D.P.driven=true;if(!PIP.mixers.includes(D.P))PIP.mixers.push(D.P);}
+      if(C.phase>=3){if(D.fall===0){D.fall=0.01;if(D.P)D.P.fire('Hit',0.08);}D.fall+=dt;if(D.fall>0.9){D.g.position.y-=(D.fall-0.9)*14*dt*3;if(D.g.position.y<D.base.y-40)D.g.visible=false;D.g.rotation.z+=dt*3*D.side;if(Math.random()<dt*10)burst(D.g.position.x,D.g.position.y,D.g.position.z,6,'#ff6a3a');}
+        D.mark.material.opacity=0;D.pre.material.opacity=0;continue;}
+      if(!play){D.mark.material.opacity=0;D.pre.material.opacity=0;continue;}
+      if(D.st==='idle'){D.next-=dt;if(D.next<=0){if(hold)D.next=0.4;else{D.st='charge';D.tm=1.0;const o=droneOrigin(D);D.src.set(o.x,plane,o.z);if(D.P)D.P.play('Charge',0.12);Audio.play('pulsecharge',0.7,1);}}}
+      else if(D.st==='charge'){D.tm-=dt;const o=droneOrigin(D);D.src.set(o.x,plane,o.z);const k=1-D.tm;
+        D.mark.position.set(D.src.x,plane+0.05,D.src.z);D.mark.material.opacity=0.35+0.45*(Math.floor(t*(k>0.6?16:8))%2);D.mark.scale.setScalar(0.6+0.6*k);
+        D.pre.position.set(D.src.x,plane+0.45,D.src.z);D.pre.scale.set(0.8+0.6*k,1,0.8+0.6*k);D.pre.material.opacity=0.25+0.3*(Math.floor(t*14)%2);
+        R.seg(o,v3(D.src.x,plane+0.45,D.src.z),0.03+0.03*k,cR,cR,0.5+0.5*k,0.5+0.5*k);
+        if(D.tm<=0){D.st='pulse';D.tm=1.1;D.next=C.ringP;if(D.P)D.P.fire('Pulse',0.05);Audio.play('pulse',1,1);D.mark.material.opacity=0;D.pre.material.opacity=0;C.lrings.push(newRing(C,D));}}
+      else if(D.st==='pulse'){D.tm-=dt;if(D.tm<=0){D.st='idle';if(D.P)D.P.play('Idle',0.25);}}}
+    // ---- expanding laser rings: swept annulus test, one hit per ring ----
+    for(let i=C.lrings.length-1;i>=0;i--){const g=C.lrings[i];const r0=g.r;g.r+=C.ringV*dt;const r1=g.r;
+      g.band.scale.set(r1,1,r1);g.glow.scale.set(r1,1,r1);const fade=Math.min(1,(g.max-r1)/3);g.band.material.opacity=0.95*fade;g.glow.material.opacity=0.35*fade;
+      if(play&&!g.hit){const d=Math.hypot(pl.p.x-g.src.x,pl.p.z-g.src.z),pd=Math.hypot(g.px-g.src.x,g.pz-g.src.z);const lo=Math.min(r0,r1)-0.2,hi=Math.max(r0,r1)+0.2;
+        const crossed=(d>=lo&&d<=hi)||((pd-r0)*(d-r1)<0);if(crossed&&pl.p.y<g.y+0.14&&pl.p.y+1.6>g.y-0.14){g.hit=true;const l=d||1;hurt(1,false,{x:(pl.p.x-g.src.x)/l,z:(pl.p.z-g.src.z)/l});tip('ring','Jump over the red laser rings!');}}
+      g.px=pl.p.x;g.pz=pl.p.z;
+      if(r1>=g.max){world.remove(g.band);world.remove(g.glow);C.lrings.splice(i,1);}}
+    R.end();}
+  function newRing(C,D){const y=D.src.y+0.45;const band=add(RING_GEO(),glowM('#ff2448',0.95),D.src.x,y,D.src.z,world,false);band.material.side=T.DoubleSide;const glow=add(RING_GEO(true),glowM('#ff4d6d',0.35),D.src.x,y,D.src.z,world,false);glow.material.side=T.DoubleSide;
+    // ring ends past the farthest arena corner
+    let mx=0;for(const sx of[-12,12])for(const sz of[-12,12])mx=Math.max(mx,Math.hypot(C.x+sx-D.src.x,C.z+sz-D.src.z));
+    return{src:D.src.clone(),y,r:0.6,max:mx+1,band,glow,hit:false,px:pl.p.x,pz:pl.p.z};}
+  const RING_GEO=(()=>{let a=null,b=null;return glow=>glow?(b||(b=new T.CylinderGeometry(1,1,0.55,72,1,true))):(a||(a=new T.CylinderGeometry(1,1,0.22,72,1,true)));})();
+  function coreMuzzle(C){if(C.boneEye&&C.holder){C.g.updateMatrixWorld(true);const e=C.boneEye.getWorldPosition(v3());const f=v3(Math.sin(C.holder.rotation.y),0,Math.cos(C.holder.rotation.y));return e.add(f.multiplyScalar(1.4*(C.sc||1)));}const f=v3(pl.p.x-C.x,0,pl.p.z-C.z).normalize();return v3(C.x+f.x*2.2,C.c.y,C.z+f.z*2.2);}
+  function lockTarget(C){const A=C.atk;const y=topAt(pl.p.x,pl.p.z,pl.p.y+0.6);A.tgt.set(pl.p.x,y===null?pl.p.y:y,pl.p.z);Audio.play('charge',0.8,1);}
+  function resetBoss(C){C.atk.st='rest';C.atk.tm=2.5;C.atk.q=0;C.glow=0;C.hitT=0;C.defT=-1;C.arcOn=0;for(const g of C.lrings){world.remove(g.band);world.remove(g.glow);}C.lrings=[];
+    C.drones.forEach((D,i)=>{D.st='idle';D.next=2+i*C.ringP/2;D.fall=0;D.g.position.copy(D.base);D.g.rotation.z=0;D.g.visible=true;D.mark.material.opacity=0;D.pre.material.opacity=0;if(!D.g.parent)world.add(D.g);if(D.P)D.P.play('Idle',0.1);});
+    if(C.holder){C.holder.rotation.z=0;}if(C.P)C.P.play('Idle',0.1);C.fx.begin();C.fx.end();}
+  function coreHit(){const C=ADV.core;if(C.phase===1){tip('shield','The shield blocks it! Blast the glowing power nodes.');return;}if(C.phase!==2)return;C.hp--;C.hit=0.25;if(C.P&&C.hp>0){C.P.fire('Hit',0.06);C.hitT=0.55;}
+    if(C.hp<=0){C.phase=3;C.defT=0;if(C.P)C.P.fire('Defeat',0.1);for(const g of C.lrings){world.remove(g.band);world.remove(g.glow);}C.lrings=[];emit('pop');toast(C.name+' destroyed! The escape rocket is landing!',3200);for(let i=0;i<4;i++)setTimeout(()=>{if(ADV.core===C)burst(C.x,C.g.position.y,C.z,50,null);},i*220);
       for(const s of ADV.after){s.gone=false;s.g.visible=true;}ADV.collHold=false;if(ADV.rocket){ADV.rocket.landT=0;}for(const e of eshots)world.remove(e.o);eshots.length=0;}}
   function nodeHit(n){const C=ADV.core;n.hp--;n.hit=0.25;if(n.hp>0)return;n.alive=false;world.remove(n.g);n.link.g.visible=false;burst(n.c.x,n.c.y,n.c.z,24,'#4dfff0');emit('pop');
-    const left=C.nodes.filter(x=>x.alive).length;
+    const left=C.nodes.filter(x=>x.alive).length;for(const D of C.drones||[])if(D.P&&D.st==='idle')D.P.fire('Hit',0.06);
     if(left>0){toast('Power node down! '+left+' to go.',1800);return;}
-    C.phase=2;C.cd=2.5;C.ring=6;C.shield.visible=false;burst(C.x,C.c.y,C.z,40,'#4dc3ff');toast('Shield down! The floor is breaking — jump onto a platform!',3200);C.dropT=2.6;
+    C.phase=2;C.cd=2.5;C.ring=6;C.shield.visible=false;C.atk.st='rest';C.atk.tm=3.4;C.drones.forEach((D,i)=>{if(D.st==='idle')D.next=Math.max(D.next,3.2+i*C.ringP/2);});burst(C.x,C.c.y,C.z,40,'#4dc3ff');toast('Shield down! The floor is breaking — jump onto a platform!',3200);C.dropT=2.6;
     if(C.safe)pl.safe.set(C.safe[0],C.safe[1]+0.01,C.safe[2]);}
   // targets the blaster can aim at and hit, besides enemies
-  function advTargets(){const out=[];const C=ADV.core;if(!C)return out;for(const n of C.nodes)if(n.alive)out.push({c:n.c,r:0.9,hit:()=>nodeHit(n)});if(C.phase<=2)out.push({c:C.c,r:C.phase===1?3.9:2.3,hit:coreHit,shielded:C.phase===1});return out;}
+  function advTargets(){const out=[];const C=ADV.core;if(!C)return out;for(const n of C.nodes)if(n.alive)out.push({c:n.c,r:0.9,hit:()=>nodeHit(n)});if(C.phase<=2)out.push({c:C.c,r:C.phase===1?3.9:(C.mdl?2.9:2.3),hit:coreHit,shielded:C.phase===1});return out;}
   function advReset(fromCp){if(!ADV.on)return;
     for(const D of ADV.debris){for(const L of D.live)for(const k of['ring','rk','trail','glow'])if(L[k])world.remove(L[k]);D.live=[];D.cd=1.2;}
     for(const s of ADV.coll){s.ct=-1;s.gone=false;s.g.visible=true;s.g.position.copy(s.base);s.warn.material.opacity=0;}
     for(const e of ADV.sentries){e.las.st='cool';e.las.tm=2.2;e.las.beam.g.visible=false;if(fromCp&&e.alive)e.hp=e.max;}
     if(fromCp&&boss&&boss.alive)boss.hp=boss.max;
-    const C=ADV.core;if(C&&C.phase<3){C.phase=1;C.hp=C.max;C.dropT=-1;C.shield.visible=true;C.g.rotation.z=0;
+    const C=ADV.core;if(C&&C.phase<3){C.phase=1;C.hp=C.max;C.dropT=-1;C.shield.visible=true;C.g.rotation.z=0;resetBoss(C);
       for(const n of C.nodes){n.hp=3;n.hit=0;if(!n.alive){n.alive=true;world.add(n.g);}}
       for(const s of ADV.drop){s.gone=false;s.g.visible=true;}for(const s of ADV.after){s.gone=true;s.g.visible=false;}if(ADV.rocket){ADV.rocket.landT=-1;ADV.rocket.R.visible=false;}}
     for(const e of eshots)world.remove(e.o);eshots.length=0;
@@ -1309,11 +1503,21 @@ function create(root,spec,hooks){
       if(cmd==='nodes'&&ADV.core){for(const n of ADV.core.nodes)while(n.alive)nodeHit(n);return ADV.core.phase;}
       if(cmd==='core'&&ADV.core){while(ADV.core.phase===2)coreHit();return ADV.core.phase;}
       if(cmd==='boss'&&boss&&boss.alive){pop(boss);return true;}
+      if(cmd==='fence'){return(ADV.lasers||[]).map(L=>({state:L.state,vis:L.fx.group.visible,pos:[L.g.position.x,L.g.position.y,L.g.position.z],axis:L.axis,on:L.on,off:L.off,ph:L.ph,move:!!L.move,hgt:L.hgt,n:L.n,...L.fx.info()}));}
+      if(cmd==='fencecount'){let n=0;scene.traverse(o=>{if(o.name==='TeslaFenceVFX')n++;});return n;}
+      if(cmd==='fenceglsl')return{vs:TF_VS,fs:TF_FS,cvs:TF_CVS,cfs:TF_CFS};
+      if(cmd==='fencebench'){const t0=performance.now();for(let i=0;i<a;i++)for(const L of ADV.lasers)L.fx.update(1/60);return(performance.now()-t0)/a;}
+      if(cmd==='fencegeo'){const L=ADV.lasers[a];L.g.updateMatrixWorld&&L.g.updateMatrixWorld(true);const m=L.fx.group.children[0],g=m.geometry,at=k=>Array.from(g.attributes[k].array);return{world:L.g.matrixWorld?Array.from(L.g.matrixWorld.elements):null,pos:at('position'),prev:at('previous'),next:at('next'),side:at('side'),prog:at('progress'),rib:at('rib'),str:at('strength'),idx:Array.from(g.index.array),time:m.material.uniforms.time.value,
+        coronas:L.fx.group.children.slice(1).map(c=>({p:[c.position.x,c.position.y,c.position.z],charge:c.material.uniforms.charge.value,size:c.material.uniforms.size.value,vis:c.visible})),cam:(()=>{camera.updateMatrixWorld&&camera.updateMatrixWorld(true);return{p:[camera.position.x,camera.position.y,camera.position.z],fov:camera.fov,m:camera.matrixWorldInverse?Array.from(camera.matrixWorldInverse.elements):null};})()};}
+      if(cmd==='dread'&&ADV.core){const C=ADV.core,A=C.atk,f=v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)];return{mdl:C.mdl,sc:C.sc||0,anim:C.P?C.P.cur:null,phase:C.phase,hp:C.hp,glow:+C.glow.toFixed(2),shieldR:C.shieldR,pupil:C.mats&&C.mats['Pupil | obsidian']?C.mats['Pupil | obsidian'].map(m=>m.emissiveIntensity||0):null,
+        atk:{st:A.st,q:A.q,tm:+A.tm.toFixed(2),tgt:f(A.tgt),muzzle:f(coreMuzzle(C))},drones:C.drones.map(D=>({mdl:D.mdl,st:D.st,anim:D.P?D.P.cur:null,next:+D.next.toFixed(2),pos:f(D.g.position),src:f(D.src),origin:!!D.origin})),
+        rings:C.lrings.map(g=>({r:+g.r.toFixed(2),max:+g.max.toFixed(2),y:+g.y.toFixed(2),hit:g.hit,src:f(g.src)})),plane:ringPlane(C),ringP:C.ringP,ringV:C.ringV,inv:pl.inv,hpP:pl.hp};}
+      if(cmd==='dcfg'&&ADV.core){const C=ADV.core;if(a.atk!=null){C.atk.st='rest';C.atk.tm=a.atk;}if(a.drones)a.drones.forEach((v,i)=>{const D=C.drones[i];D.st='idle';D.next=v;});if(a.hp!=null)C.hp=a.hp;if(a.hit)coreHit();if(a.clear){for(const g of C.lrings){world.remove(g.band);world.remove(g.glow);}C.lrings=[];}return true;}
       if(cmd==='inv'){pl.inv=a;return true;}
       if(cmd==='hitfoe'){const e=enemies.filter(x=>x.alive&&!x.isBoss)[a|0];if(!e)return false;e.hp--;e.hit=0.3;if(e.hp<=0)pop(e);return true;}
       if(cmd==='tfgeo'){const out=[];for(const F of ADV.fields||[])if(F.tf&&F.tf.mesh.visible)out.push({c:[F.x,F.y,F.z],pos:Array.from(F.tf.pos),col:Array.from(F.tf.col),core:F.core.scale.x});return{wells:out,cam:[camera.position.x,camera.position.y,camera.position.z],tg:[pl.p.x,pl.p.y+1.3,pl.p.z],pip:[pl.p.x,pl.p.y,pl.p.z]};}
       const C=ADV.core;return{mode,hp:pl.hp,ground:pl.ground?pl.ground.kind:null,gMul:ADV.gMul,v:[+pl.v.x.toFixed(2),+pl.v.y.toFixed(2),+pl.v.z.toFixed(2)],p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],
-        debris:(ADV.debris||[]).reduce((n,D)=>n+D.live.length,0),drift:(()=>{for(const D of ADV.debris||[])for(const L of D.live)if(L.k==='drift'&&L.warn>0)return{p:[L.p.x,L.p.y,L.p.z],dir:[L.dir.x,L.dir.z]};return null;})(),lasersOn:(ADV.lasers||[]).filter(L=>L.beams[0].halo.visible).length,collGone:(ADV.coll||[]).filter(x=>x.gone).length,collArmed:(ADV.coll||[]).filter(x=>x.ct>=0).length,
+        debris:(ADV.debris||[]).reduce((n,D)=>n+D.live.length,0),drift:(()=>{for(const D of ADV.debris||[])for(const L of D.live)if(L.k==='drift'&&L.warn>0)return{p:[L.p.x,L.p.y,L.p.z],dir:[L.dir.x,L.dir.z]};return null;})(),lasersOn:(ADV.lasers||[]).filter(L=>L.state==='on').length,collGone:(ADV.coll||[]).filter(x=>x.gone).length,collArmed:(ADV.coll||[]).filter(x=>x.ct>=0).length,
         phaseGone:(ADV.phase||[]).filter(x=>x.gone).length,core:C?{phase:C.phase,hp:C.hp,drop:(ADV.drop||[]).filter(x=>x.gone).length,after:(ADV.after||[]).filter(x=>!x.gone).length}:null,locked:rocketLocked(),tesla:(ADV.fields||[]).filter(F=>F.tf).map(F=>({reach:+F.reach.toFixed(2),lit:(()=>{let n=0;for(let i=0;i<F.tf.col.length;i+=3)if(F.tf.col[i]>0.05)n++;return n;})()})),still:ADV.still?+ADV.still.t.toFixed(2):0,tAmb:!!ADV.tAmb,audio:Audio.ready(),rocketY:ADV.rocket?+ADV.rocket.R.position.y.toFixed(2):null,
         shrinkK:(ADV.shrink||[]).map(x=>+x.k.toFixed(2)),sentry:(ADV.sentries||[]).map(e=>e.las.st),sentryMdl:(ADV.sentries||[]).map(e=>!!e.mdl),sprockets:enemies.filter(e=>e.type==='robot'&&!e.isBoss).map(e=>({mdl:!!e.mdl,anim:e.spr?e.spr.P.cur:null,ts:e.spr&&e.spr.P.acts.Run?+e.spr.P.acts.Run.timeScale.toFixed(2):null,lean:e.spr?+e.spr.lean.toFixed(3):0,sc:e.spr?+e.spr.sc.toFixed(3):0,vis:e.g.visible,hp:e.hp,alive:e.alive,pos:[+e.pos.x.toFixed(2),+e.pos.y.toFixed(2),+e.pos.z.toFixed(2)],ry:+e.g.rotation.y.toFixed(2)})),bossAlive:!!(boss&&boss.alive),endH:q('.gf-end').classList.contains('on')?q('.gf-end h2').textContent:null};},
     state(){if(shop.on)return{p:null,ry:0,hp:0,c:shop.score,m:mode,t:+runT.toFixed(1)};return{p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],ry:+pl.ry.toFixed(2),hp:pl.hp,c:pl.coins,m:mode,t:+runT.toFixed(1)};},
@@ -1424,10 +1628,10 @@ function adventure(n,diff){
     adv.core={x:ax,y:r2(fl.y+6.5),z:az,hp:18,nodes,beams:2,beamY:fl.y,beamR:12.5,beamSpeed:0.75,safe:[ax,py,r2(az+10)],name:'Dread-AI Core'};
     const R=put(ax,py,az-17,8,8,{after:true,c:'#ffd23f'});goal={x:R.x,y:R.y,z:R.z};}
   // ---- difficulty: Normal is the level as designed ----
-  const D={easy:{hp:7,es:0.75,hpE:0,every:1.5,on:0.8,off:1.35,per:1.25,lane:0.75,coll:1.6,still:3,coreHp:12,beam:0.55,rate:2.2,aim:1.7,boss:10,pull:0.7,fall:false},
-    normal:{hp:5,es:1,hpE:0,every:1,on:1,off:1,per:1,lane:1,coll:1.1,still:2,coreHp:18,beam:0.75,rate:1.7,aim:1.35,boss:14,pull:1,fall:n===4},
-    hard:{hp:3,es:1.25,hpE:1,every:0.7,on:1.15,off:0.8,per:0.85,lane:1.2,coll:0.8,still:1.4,coreHp:24,beam:0.95,rate:1.3,aim:1.05,boss:18,pull:1.25,fall:n>=3}}[diff];
-  adv.diff=diff;adv.fallHurt=D.fall;adv.collapseT=D.coll;adv.stillT=D.still;adv.coreRate=D.rate;adv.aimT=D.aim;
+  const D={easy:{hp:7,es:0.75,hpE:0,every:1.5,on:0.8,off:1.35,per:1.25,lane:0.75,coll:1.6,still:3,coreHp:12,beam:0.55,ringP:7,ringV:5.2,rate:2.2,aim:1.7,boss:10,pull:0.7,fall:false},
+    normal:{hp:5,es:1,hpE:0,every:1,on:1,off:1,per:1,lane:1,coll:1.1,still:2,coreHp:18,beam:0.75,ringP:5.5,ringV:6.5,rate:1.7,aim:1.35,boss:14,pull:1,fall:n===4},
+    hard:{hp:3,es:1.25,hpE:1,every:0.7,on:1.15,off:0.8,per:0.85,lane:1.2,coll:0.8,still:1.4,coreHp:24,beam:0.95,ringP:4.6,ringV:7.6,rate:1.3,aim:1.05,boss:18,pull:1.25,fall:n>=3}}[diff];
+  adv.diff=diff;adv.fallHurt=D.fall;adv.collapseT=D.coll;adv.stillT=D.still;adv.coreRate=D.rate;adv.ringP=D.ringP;adv.ringV=D.ringV;adv.aimT=D.aim;
   for(const d of adv.debris)d.every=r2(d.every*D.every);
   for(const l of adv.lasers)if(l.off>0){l.on=r2(l.on*D.on);l.off=r2(l.off*D.off);}else if(l.move)l.move.speed=r2(l.move.speed*(diff==='easy'?0.8:diff==='hard'?1.2:1));
   for(const p of P)if(p.kind==='phase')p.per=r2(p.per*D.per),p.ph=r2(p.ph*D.per);

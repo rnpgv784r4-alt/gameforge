@@ -22,6 +22,8 @@ Then copy those two files to the repo root.
   python3 src/test/t_tesla.py [out.png]  (Level 4 Tesla orbs + stand-still shock; writes a player-camera preview)
   python3 src/test/t_diff.py    (Easy / Normal / Hard for the adventure)
   python3 src/test/t_sprocket.py (Sprocket-S4 replaces the minor orange robots)
+  python3 src/test/t_boss.py     (Level 4 finale: Dread-Eye boss lightning + Orbital drone laser rings)
+  python3 src/test/t_fence.py    (Level 3 Tesla fence: timing, damage, real-shader WebGL preview)
 - Leaderboard: worker route /scores, stored in the LIMITS KV under board:adventure:v1. Redeploy the worker after changing it.
 - Adventure levels are defined in engine.js: function adventure(n). Mechanics: '// ===== Adventure mechanics' block.
 - Add ?debug=1 to the site URL for an on-screen error box.
