@@ -138,7 +138,11 @@ def run(noBoss=False):
     check(tag+'escape rocket unlocked',not D('info')['locked'],D('info')['locked'])
     check(tag+'no page errors',not errs,errs)
     b.close()
-run(False);run(True)
+try:
+    run(False);run(True)
+finally:
+    try:os.remove(os.path.join(HERE,'_fake_gltf3.js'))
+    except OSError:pass
 # --- safe-landing check: worst gap between two staggered rings vs. Pip's jumps (g 27, jump 11.85, double 0.9x) ---
 def above(t_jumps,h=0.59,g=27,v=11.85):
     # time intervals above h for a jump at 0 then double jump at t_jumps (None = single)

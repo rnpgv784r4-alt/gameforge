@@ -47,9 +47,12 @@ with sync_playwright() as p:
     tiles=pg.evaluate("()=>[...document.querySelectorAll('#advLv .lv')].map(b=>[b.disabled,b.classList.contains('done')])")
     check('Level 2 unlocked on Easy too; Level 1 not marked done on Easy',tiles[1][0]==False and tiles[0][1]==False,tiles)
     # old saves (before difficulty existed) count as Normal
-    pg.evaluate("()=>localStorage.setItem('gf-adv',JSON.stringify({l1:{t:40,c:9},l2:{t:60,c:9}}))");pg.reload();pg.wait_for_timeout(1200)
+    # (headless Chromium sometimes drops a file:// localStorage write across a reload; retry the setup, not the check)
+    for _ in range(3):
+        pg.evaluate("()=>localStorage.setItem('gf-adv',JSON.stringify({l1:{t:40,c:9},l2:{t:60,c:9}}))");pg.reload();pg.wait_for_timeout(1200)
+        if pg.evaluate("()=>localStorage.getItem('gf-adv')"):break
     tiles=pg.evaluate("()=>[...document.querySelectorAll('#advLv .lv')].map(b=>[b.disabled,b.classList.contains('done')])")
-    check('earlier progress shows as Normal',tiles[0][1] and tiles[1][1] and not tiles[2][0],tiles)
+    check('earlier progress shows as Normal',tiles[0][1] and tiles[1][1] and not tiles[2][0],(tiles,pg.evaluate("()=>localStorage.getItem('gf-adv')")))
     check('no page errors',not errs,errs)
     b.close()
 print('ALL PASS' if not fails else 'FAILED: '+', '.join(fails))

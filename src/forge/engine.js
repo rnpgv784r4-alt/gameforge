@@ -158,7 +158,7 @@ function advN(a,P,Y,pt){if(!a||typeof a!=='object')return null;const c=a.core;
       return{x:P(l.x),y:Y(l.y),z:P(l.z),len:clamp(l.len,1,30,6),axis:one(l.axis,['x','z'],'x'),on:clamp(l.on,0.3,20,1.5),off:clamp(l.off,0,20,1.5),ph:clamp(l.ph,0,20,0),n:Math.round(clamp(l.n,1,6,4)),hgt:clamp(l.hgt,0.5,8,4),move:m};}),
     fields:arr(a.fields,12).map(f=>{f=f||{};return{type:one(f.type,['lowg','well'],'lowg'),x:P(f.x),y:Y(f.y),z:P(f.z),r:clamp(f.r,1,30,6),h:clamp(f.h,1,40,10),pull:clamp(f.pull,0,30,7),g:clamp(f.g,0.1,1,0.35)};}),
     streams:arr(a.streams,12).map(L=>{L=L||{};return{x:P(L.x),y:Y(L.y),z:P(L.z),axis:one(L.axis,['x','z'],'x'),len:clamp(L.len,6,60,30),speed:clamp(L.speed,-12,12,3),n:Math.round(clamp(L.n,1,12,4)),size:clamp(L.size,1.2,6,2.6)};}),
-    core:c&&typeof c==='object'?{x:P(c.x),y:Y(c.y),z:P(c.z),hp:Math.round(clamp(c.hp,5,60,18)),nodes:arr(c.nodes,6).map(pt).filter(Boolean),beams:Math.round(clamp(c.beams,0,4,2)),beamY:Y(c.beamY),beamR:clamp(c.beamR,4,40,16),beamSpeed:clamp(c.beamSpeed,0.1,3,0.7),safe:pt(c.safe),name:txt(c.name,30,'Dread-AI Core')}:null};}
+    core:c&&typeof c==='object'?{x:P(c.x),y:Y(c.y),z:P(c.z),hp:Math.round(clamp(c.hp,5,60,18)),nodes:arr(c.nodes,6).map(pt).filter(Boolean),beams:Math.round(clamp(c.beams,0,4,2)),beamY:Y(c.beamY),beamR:clamp(c.beamR,4,40,16),beamSpeed:clamp(c.beamSpeed,0.1,3,0.7),safe:pt(c.safe),name:txt(c.name,30,'Dread-Eye')}:null};}
 function normalize(r){
   r=r&&typeof r==='object'?r:{};
   const th=r.theme||{},pl=r.player||{},bl=r.blaster||{},tu=r.tune||{};
@@ -755,7 +755,7 @@ function create(root,spec,hooks){
   function resetShop(){if(!shop.on)return;if(shop.cust){world.remove(shop.cust.g);shop.cust=null;}Object.assign(shop,{list:[],mixed:false,mixT:0,score:0,served:0,missed:0,next:0.6});pl.coins=0;shop.fill.scale.y=0.01;paintShop();}
   // ================= Adventure mechanics (Pip's Space Adventure) =================
   // rocket goal, falling/drifting debris, laser gates, low gravity, gravity wells, asteroid lanes,
-  // shifting / collapsing / shrinking platforms, patrols, the Sentry's tracking laser and the Dread-AI Core.
+  // shifting / collapsing / shrinking platforms, patrols, the Sentry's tracking laser and the Dread-Eye.
   const ADV={on:false};
   const glowM=(c,op,add)=>new T.MeshBasicMaterial({color:sty()==='real'?lin(c):new T.Color(c),transparent:true,opacity:op,depthWrite:false,blending:add===false?T.NormalBlending:T.AdditiveBlending,fog:false});
   const v3=(x,y,z)=>new T.Vector3(x,y,z);
@@ -976,7 +976,7 @@ function create(root,spec,hooks){
       const url='models/sentry-x9.glb';if(GLB.v[url])skinSentry(e,GLB.v[url]);else loadGLB(url).then(G=>{if(G&&e.alive&&e.g.parent&&!e.mdl)skinSentry(e,G);});}
     // minor orange robots -> Sprocket-S4 (all adventure levels, every difficulty)
     for(const e of enemies)if(e.type==='robot'&&!e.isBoss&&e.attack!=='laser'){if(GLB.v[SPR_URL])skinSprocket(e,GLB.v[SPR_URL]);else loadGLB(SPR_URL).then(G=>{if(G&&e.g.parent&&!e.mdl&&enemies.includes(e))skinSprocket(e,G);});}
-    // the Dread-AI Core
+    // the Dread-Eye
     if(A.core){const C=A.core;const g=new T.Group();g.position.set(C.x,C.y,C.z);world.add(g);
       const shell=add(GEO.sph(2.2,32,24),sty()==='real'?new T.MeshStandardMaterial({color:lin('#2a2f3d'),metalness:0.9,roughness:0.3}):mat('#3a3f55'),0,0,0,g);
       const eye=add(GEO.sph(1.0,24,16),mat('#ff2448',true),0,0,1.6,g,false);const eyeL=add(GEO.sph(1.5,20,14),glowM('#ff2448',0.35),0,0,1.6,g,false);
@@ -1609,7 +1609,7 @@ function adventure(n,diff){
     const ar=go(0,0,3,18,18,{coin:false});coinRow(ar,4);cp(ar);
     boss={type:'robot',name:'Sentry X-9',x:ar.x,y:ar.y,z:r2(ar.z-3),hp:14,speed:2.5,shoots:false,attack:'laser',color:'#ff2448',size:2.4};
     const f=go(0,0,2.5,8,8);goal={x:f.x,y:f.y,z:f.z};}
-  if(n===4){adv.intro='Level 4 · Mothership Core — three trials, then the Dread-AI Core. Falling costs a heart now. Good luck, Pip!';adv.lock='core';adv.fallHurt=true;
+  if(n===4){adv.intro='Level 4 · Mothership Core — three trials, then the Dread-Eye. Falling costs a heart now. Good luck, Pip!';adv.lock='core';adv.fallHurt=true;
     const A=go(0,0,2,8,6);
     // Trial 1: lanes of sliding, spinning asteroids
     const sp=[3,-3.6,4.2,-4.8,5.2];let z=A.z-3-1.2-1.5;
@@ -1621,11 +1621,11 @@ function adventure(n,diff){
     // Trial 3: gravity wells beside a narrow path
     for(let k=0;k<7;k++){const p=go(0,k%3===1?0.6:0,3,3,3);if(k<6)adv.fields.push({type:'well',x:r2(p.x+(k%2?6:-6)),y:p.y,z:r2(p.z-1.5-1.5),r:8,pull:10});}
     const D=go(0,0,3,8,6);cp(D);
-    // The Dread-AI Core arena
+    // The Dread-Eye arena
     const fl=go(0,0,2,24,24,{drop:true,coin:false,c:'#5f6b80'});const ax=fl.x,az=fl.z,py=fl.y+2.6;
     const nodes=[];[[-7,-7],[7,-7],[-7,7],[7,7]].forEach(([dx,dz],i)=>{put(ax+dx,py,az+dz,5,5,{kind:'shrink',p2:true,per:6,ph:r2(i*1.57),min:0.45,c:'#ff6fae'});if(i<3)nodes.push([r2(ax+dx),py,r2(az+dz)]);});
     [[0,-10],[0,10],[-10,0],[10,0]].forEach(([dx,dz],i)=>{put(ax+dx,py,az+dz,3.4,3.4,{kind:'shrink',p2:true,per:5,ph:r2(0.8+i*1.3),min:0.55,c:'#c58cff'});C.push([r2(ax+dx),r2(py+1.1),r2(az+dz)]);});
-    adv.core={x:ax,y:r2(fl.y+6.5),z:az,hp:18,nodes,beams:2,beamY:fl.y,beamR:12.5,beamSpeed:0.75,safe:[ax,py,r2(az+10)],name:'Dread-AI Core'};
+    adv.core={x:ax,y:r2(fl.y+6.5),z:az,hp:18,nodes,beams:2,beamY:fl.y,beamR:12.5,beamSpeed:0.75,safe:[ax,py,r2(az+10)],name:'Dread-Eye'};
     const R=put(ax,py,az-17,8,8,{after:true,c:'#ffd23f'});goal={x:R.x,y:R.y,z:R.z};}
   // ---- difficulty: Normal is the level as designed ----
   const D={easy:{hp:7,es:0.75,hpE:0,every:1.5,on:0.8,off:1.35,per:1.25,lane:0.75,coll:1.6,still:3,coreHp:12,beam:0.55,ringP:7,ringV:5.2,rate:2.2,aim:1.7,boss:10,pull:0.7,fall:false},

@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-29b';
+window.GF_BUILD='2026-11-29c';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -267,7 +267,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 .ai textarea{width:100%;min-height:90px;border:0;border-radius:18px;padding:12px 14px;font-size:18px;background:#fff;box-shadow:inset 0 0 0 2px #cfe9fb;resize:vertical}
 .grid:has(.hero[data-step=build]) .side{grid-template-rows:auto auto;align-content:start}
 .mine .shelf{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
-.advcard{margin-top:22px;background:linear-gradient(135deg,#0b1240 0%,#2a1a5e 100%);color:#fff}
+.advcard{margin:0 0 22px;background:linear-gradient(135deg,#0b1240 0%,#2a1a5e 100%);color:#fff}
 .advcard h2{color:#fff}
 .advcard p{margin:6px 0 14px;opacity:.88;font-weight:700}
 .seg{display:inline-flex;gap:6px;background:rgba(255,255,255,.12);padding:5px;border-radius:16px;margin:0 0 14px}
@@ -430,6 +430,12 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
       <button class="icon-btn mute" id="muteBtn" type="button" aria-label="Sound on" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><g class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18.5 7a7 7 0 0 1 0 10"/></g><g class="off" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></g></svg></button>
     </div>
   </header>
+  <section class="card advcard" aria-labelledby="advH">
+    <div class="advhead"><h2 id="advH">Pip's Space Adventure</h2><button class="pill blue" id="boardBtn" type="button">🏆 Galaxy Top 10</button></div>
+    <p>Four levels. Reach the rocket to fly on, and beat the Dread-Eye boss at the end!</p>
+    <div class="seg" id="advDiff" role="group" aria-label="Difficulty"><button type="button" data-d="easy">🟢 Easy</button><button type="button" data-d="normal">🟡 Normal</button><button type="button" data-d="hard">🔴 Hard</button></div>
+    <div class="advlv" id="advLv"></div>
+  </section>
   <div class="grid">
     <section class="card hero" id="hero" data-step="start" aria-labelledby="makeH">
       <div class="start">
@@ -502,12 +508,6 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
     </div>
   </div>
   <a class="pill blue" id="resumeAi" href="ai-setup.html" hidden style="text-decoration:none;margin-top:22px;width:100%">Continue AI setup</a>
-  <section class="card advcard" aria-labelledby="advH">
-    <div class="advhead"><h2 id="advH">Pip's Space Adventure</h2><button class="pill blue" id="boardBtn" type="button">🏆 Galaxy Top 10</button></div>
-    <p>Four levels. Reach the rocket to fly on, and beat the Dread-AI Core at the end!</p>
-    <div class="seg" id="advDiff" role="group" aria-label="Difficulty"><button type="button" data-d="easy">🟢 Easy</button><button type="button" data-d="normal">🟡 Normal</button><button type="button" data-d="hard">🔴 Hard</button></div>
-    <div class="advlv" id="advLv"></div>
-  </section>
   <details class="card padcard" id="padCard">
     <summary><span class="padico" aria-hidden="true">🎮</span><span><b>Play with a controller</b><small>Optional: Xbox or PlayStation controllers work too</small></span><span class="padst" id="padSt">Not connected</span></summary>
     <div class="padbody">
@@ -738,7 +738,7 @@ function advN(a,P,Y,pt){if(!a||typeof a!=='object')return null;const c=a.core;
       return{x:P(l.x),y:Y(l.y),z:P(l.z),len:clamp(l.len,1,30,6),axis:one(l.axis,['x','z'],'x'),on:clamp(l.on,0.3,20,1.5),off:clamp(l.off,0,20,1.5),ph:clamp(l.ph,0,20,0),n:Math.round(clamp(l.n,1,6,4)),hgt:clamp(l.hgt,0.5,8,4),move:m};}),
     fields:arr(a.fields,12).map(f=>{f=f||{};return{type:one(f.type,['lowg','well'],'lowg'),x:P(f.x),y:Y(f.y),z:P(f.z),r:clamp(f.r,1,30,6),h:clamp(f.h,1,40,10),pull:clamp(f.pull,0,30,7),g:clamp(f.g,0.1,1,0.35)};}),
     streams:arr(a.streams,12).map(L=>{L=L||{};return{x:P(L.x),y:Y(L.y),z:P(L.z),axis:one(L.axis,['x','z'],'x'),len:clamp(L.len,6,60,30),speed:clamp(L.speed,-12,12,3),n:Math.round(clamp(L.n,1,12,4)),size:clamp(L.size,1.2,6,2.6)};}),
-    core:c&&typeof c==='object'?{x:P(c.x),y:Y(c.y),z:P(c.z),hp:Math.round(clamp(c.hp,5,60,18)),nodes:arr(c.nodes,6).map(pt).filter(Boolean),beams:Math.round(clamp(c.beams,0,4,2)),beamY:Y(c.beamY),beamR:clamp(c.beamR,4,40,16),beamSpeed:clamp(c.beamSpeed,0.1,3,0.7),safe:pt(c.safe),name:txt(c.name,30,'Dread-AI Core')}:null};}
+    core:c&&typeof c==='object'?{x:P(c.x),y:Y(c.y),z:P(c.z),hp:Math.round(clamp(c.hp,5,60,18)),nodes:arr(c.nodes,6).map(pt).filter(Boolean),beams:Math.round(clamp(c.beams,0,4,2)),beamY:Y(c.beamY),beamR:clamp(c.beamR,4,40,16),beamSpeed:clamp(c.beamSpeed,0.1,3,0.7),safe:pt(c.safe),name:txt(c.name,30,'Dread-Eye')}:null};}
 function normalize(r){
   r=r&&typeof r==='object'?r:{};
   const th=r.theme||{},pl=r.player||{},bl=r.blaster||{},tu=r.tune||{};
@@ -1335,7 +1335,7 @@ function create(root,spec,hooks){
   function resetShop(){if(!shop.on)return;if(shop.cust){world.remove(shop.cust.g);shop.cust=null;}Object.assign(shop,{list:[],mixed:false,mixT:0,score:0,served:0,missed:0,next:0.6});pl.coins=0;shop.fill.scale.y=0.01;paintShop();}
   // ================= Adventure mechanics (Pip's Space Adventure) =================
   // rocket goal, falling/drifting debris, laser gates, low gravity, gravity wells, asteroid lanes,
-  // shifting / collapsing / shrinking platforms, patrols, the Sentry's tracking laser and the Dread-AI Core.
+  // shifting / collapsing / shrinking platforms, patrols, the Sentry's tracking laser and the Dread-Eye.
   const ADV={on:false};
   const glowM=(c,op,add)=>new T.MeshBasicMaterial({color:sty()==='real'?lin(c):new T.Color(c),transparent:true,opacity:op,depthWrite:false,blending:add===false?T.NormalBlending:T.AdditiveBlending,fog:false});
   const v3=(x,y,z)=>new T.Vector3(x,y,z);
@@ -1556,7 +1556,7 @@ function create(root,spec,hooks){
       const url='models/sentry-x9.glb';if(GLB.v[url])skinSentry(e,GLB.v[url]);else loadGLB(url).then(G=>{if(G&&e.alive&&e.g.parent&&!e.mdl)skinSentry(e,G);});}
     // minor orange robots -> Sprocket-S4 (all adventure levels, every difficulty)
     for(const e of enemies)if(e.type==='robot'&&!e.isBoss&&e.attack!=='laser'){if(GLB.v[SPR_URL])skinSprocket(e,GLB.v[SPR_URL]);else loadGLB(SPR_URL).then(G=>{if(G&&e.g.parent&&!e.mdl&&enemies.includes(e))skinSprocket(e,G);});}
-    // the Dread-AI Core
+    // the Dread-Eye
     if(A.core){const C=A.core;const g=new T.Group();g.position.set(C.x,C.y,C.z);world.add(g);
       const shell=add(GEO.sph(2.2,32,24),sty()==='real'?new T.MeshStandardMaterial({color:lin('#2a2f3d'),metalness:0.9,roughness:0.3}):mat('#3a3f55'),0,0,0,g);
       const eye=add(GEO.sph(1.0,24,16),mat('#ff2448',true),0,0,1.6,g,false);const eyeL=add(GEO.sph(1.5,20,14),glowM('#ff2448',0.35),0,0,1.6,g,false);
@@ -2189,7 +2189,7 @@ function adventure(n,diff){
     const ar=go(0,0,3,18,18,{coin:false});coinRow(ar,4);cp(ar);
     boss={type:'robot',name:'Sentry X-9',x:ar.x,y:ar.y,z:r2(ar.z-3),hp:14,speed:2.5,shoots:false,attack:'laser',color:'#ff2448',size:2.4};
     const f=go(0,0,2.5,8,8);goal={x:f.x,y:f.y,z:f.z};}
-  if(n===4){adv.intro='Level 4 · Mothership Core — three trials, then the Dread-AI Core. Falling costs a heart now. Good luck, Pip!';adv.lock='core';adv.fallHurt=true;
+  if(n===4){adv.intro='Level 4 · Mothership Core — three trials, then the Dread-Eye. Falling costs a heart now. Good luck, Pip!';adv.lock='core';adv.fallHurt=true;
     const A=go(0,0,2,8,6);
     // Trial 1: lanes of sliding, spinning asteroids
     const sp=[3,-3.6,4.2,-4.8,5.2];let z=A.z-3-1.2-1.5;
@@ -2201,11 +2201,11 @@ function adventure(n,diff){
     // Trial 3: gravity wells beside a narrow path
     for(let k=0;k<7;k++){const p=go(0,k%3===1?0.6:0,3,3,3);if(k<6)adv.fields.push({type:'well',x:r2(p.x+(k%2?6:-6)),y:p.y,z:r2(p.z-1.5-1.5),r:8,pull:10});}
     const D=go(0,0,3,8,6);cp(D);
-    // The Dread-AI Core arena
+    // The Dread-Eye arena
     const fl=go(0,0,2,24,24,{drop:true,coin:false,c:'#5f6b80'});const ax=fl.x,az=fl.z,py=fl.y+2.6;
     const nodes=[];[[-7,-7],[7,-7],[-7,7],[7,7]].forEach(([dx,dz],i)=>{put(ax+dx,py,az+dz,5,5,{kind:'shrink',p2:true,per:6,ph:r2(i*1.57),min:0.45,c:'#ff6fae'});if(i<3)nodes.push([r2(ax+dx),py,r2(az+dz)]);});
     [[0,-10],[0,10],[-10,0],[10,0]].forEach(([dx,dz],i)=>{put(ax+dx,py,az+dz,3.4,3.4,{kind:'shrink',p2:true,per:5,ph:r2(0.8+i*1.3),min:0.55,c:'#c58cff'});C.push([r2(ax+dx),r2(py+1.1),r2(az+dz)]);});
-    adv.core={x:ax,y:r2(fl.y+6.5),z:az,hp:18,nodes,beams:2,beamY:fl.y,beamR:12.5,beamSpeed:0.75,safe:[ax,py,r2(az+10)],name:'Dread-AI Core'};
+    adv.core={x:ax,y:r2(fl.y+6.5),z:az,hp:18,nodes,beams:2,beamY:fl.y,beamR:12.5,beamSpeed:0.75,safe:[ax,py,r2(az+10)],name:'Dread-Eye'};
     const R=put(ax,py,az-17,8,8,{after:true,c:'#ffd23f'});goal={x:R.x,y:R.y,z:R.z};}
   // ---- difficulty: Normal is the level as designed ----
   const D={easy:{hp:7,es:0.75,hpE:0,every:1.5,on:0.8,off:1.35,per:1.25,lane:0.75,coll:1.6,still:3,coreHp:12,beam:0.55,ringP:7,ringV:5.2,rate:2.2,aim:1.7,boss:10,pull:0.7,fall:false},
@@ -2312,7 +2312,7 @@ function advEnd(r){if(!current||!current.adv||!r.win)return null;const n=current
   if(better)setTimeout(()=>{if(game&&game.state().m==='win'&&current&&current.adv===n)openBoard(d);},1500);
   if(n<4)return{h:'Level '+n+' complete!',p:'Time '+r.time.toFixed(1)+'s · '+r.coins+' coins.'+nb+' Next stop: '+Engine.ADV_NAMES[n]+'!',btn:'Fly to Level '+(n+1)};
   let tc=0;for(let i=1;i<=4;i++)tc+=(pr[lk(i,d)]||{c:0}).c;
-  return{h:'You saved the galaxy!'+(d==='normal'?'':' ('+DNAME[d]+')'),p:'Pip blasted the Dread-AI Core and flew home a hero! '+r.time.toFixed(1)+'s · '+tc+' coins across the whole adventure.',btn:'Back to the menu'};}
+  return{h:'You saved the galaxy!'+(d==='normal'?'':' ('+DNAME[d]+')'),p:'Pip blasted the Dread-Eye boss and flew home a hero! '+r.time.toFixed(1)+'s · '+tc+' coins across the whole adventure.',btn:'Back to the menu'};}
 window.gfTest={game:()=>game,openAdv:(n,d)=>openAdv(n,d),board:d=>openBoard(d)};
 // ---------- Galaxy Top 10 (global leaderboard on the site owner's server, see rooms.json) ----------
 const initials=()=>{const w=String(me.nm||'').toUpperCase().replace(/[^A-Z ]/g,'').trim().split(/\s+/).filter(Boolean);let s=w.length>=3?w.slice(0,3).map(x=>x[0]).join(''):w.join('');s=(s+'PIP').slice(0,3);return s;};
@@ -2768,6 +2768,10 @@ $('joinClose').addEventListener('click',()=>{if(net&&!net.host&&!net.got)leave('
   if(h.g){try{sharedSpec=Engine.normalize(await decode(h.g));shown=sharedSpec;isSample=false;soloLink=base()+'#g='+h.g;}catch(e){note('That game link looks broken. Ask for it again.');}}
   spec=shown;showGame();spec=null;renderShelf();renderAdv();paintResume();
   window.addEventListener('pageshow',paintResume);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')paintResume();});
+  if(h.play==='space'){const pr=advLoad();if(DIFFS.includes(h.diff)){pr.diff=h.diff;advSave(pr);renderAdv();}
+    let n=Math.max(1,Math.min(4,parseInt(h.level,10)||1));const dbg=/[?&]debug=1/.test(location.search);
+    while(n>1&&!dbg&&!beaten(advLoad(),n-1))n--;
+    history.replaceState(null,'',location.pathname+location.search);const go=()=>openAdv(n);if(!needName(go))go();}
   if(h.r){$('joinCode').value=h.r.toUpperCase().slice(0,4);const go=()=>{dlgOpen('joinDlg');joinRoom(h.r);};if(!needName(go))go();}
 })();
 if('serviceWorker'in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
