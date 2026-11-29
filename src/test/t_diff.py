@@ -31,13 +31,13 @@ with sync_playwright() as p:
     l3=[sp(3,x) for x in ('easy','normal','hard')]
     check('laser gates: longer safe gaps on easy',l3[0]['adv']['lasers'][0]['off']>l3[1]['adv']['lasers'][0]['off']>l3[2]['adv']['lasers'][0]['off'])
     check('Sentry hp 10 / 14 / 18',[x['boss']['hp'] for x in l3]==[10,14,18],[x['boss']['hp'] for x in l3])
-    check('normal is unchanged (titles)',nm['title']=='4 · Mothership Core' and h['title']=='4 · Mothership Core (Hard)')
+    check('normal is unchanged (titles)',nm['title']=='4 · Dread-Eye' and h['title']=='4 · Dread-Eye (Hard)')
     # picker on the card
     check('picker shows Normal selected by default',pg.evaluate("()=>document.querySelector('#advDiff button.on').dataset.d")=='normal')
     pg.click("#advDiff button[data-d='hard']");pg.wait_for_timeout(100)
     check('picking Hard is remembered',pg.evaluate("()=>JSON.parse(localStorage.getItem('gf-adv')).diff")=='hard')
     pg.click('#advLv .lv');pg.wait_for_timeout(600)
-    check('level opens on Hard',pg.evaluate("()=>document.getElementById('ttl').textContent")=='1 · Training Run (Hard)' and pg.evaluate("()=>gfTest.game().state().hp")==3,pg.evaluate("()=>[document.getElementById('ttl').textContent,gfTest.game().state()]"))
+    check('level opens on Hard',pg.evaluate("()=>document.getElementById('ttl').textContent")=='1 · Space Jump (Hard)' and pg.evaluate("()=>gfTest.game().state().hp")==3,pg.evaluate("()=>[document.getElementById('ttl').textContent,gfTest.game().state()]"))
     # beat it on hard -> saved under hard, level 2 unlocks for every difficulty
     s=sp(1,'hard');g=s['goal'];pg.evaluate(f"()=>gfTest.game().debug('tp',{g['x']},{g['y']+0.05},{g['z']})");pg.wait_for_timeout(3300)
     pr=pg.evaluate("()=>JSON.parse(localStorage.getItem('gf-adv'))")

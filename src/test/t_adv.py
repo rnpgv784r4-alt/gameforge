@@ -27,7 +27,7 @@ with sync_playwright() as p:
     # home card
     check('home: 4 level tiles, only level 1 open',pg.evaluate("()=>{const b=[...document.querySelectorAll('#advLv .lv')];return b.length===4&&!b[0].disabled&&b.slice(1).every(x=>x.disabled)}"))
     pg.click('#advLv .lv');W(600)
-    check('level 1 opens',pg.evaluate("()=>document.getElementById('ttl').textContent")=='1 · Training Run')
+    check('level 1 opens',pg.evaluate("()=>document.getElementById('ttl').textContent")=='1 · Space Jump')
     check('edit/share hidden in adventure',pg.evaluate("()=>document.getElementById('editBtn').hidden&&document.getElementById('shareGame').hidden"))
     # ---- L1: rocket launch and next level
     s=spec(1);g=s['goal'];tp(g['x'],g['y'],g['z']);W(400)
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     check('L1 rocket: level complete screen',i['mode']=='win' and i['endH']=='Level 1 complete!',i)
     check('L1 progress saved, level 2 unlocked',pg.evaluate("()=>!!JSON.parse(localStorage.getItem('gf-adv')).l1"))
     pg.click('.gf-end button');W(700)
-    check('Fly to Level 2 button opens level 2',pg.evaluate("()=>document.getElementById('ttl').textContent")=='2 · Asteroid Field')
+    check('Fly to Level 2 button opens level 2',pg.evaluate("()=>document.getElementById('ttl').textContent")=='2 · Asteroid Alley')
     # ---- L2: meteors and drifting rocks
     s=spec(2);fz=[d for d in s['adv']['debris'] if d['kind']=='fall'][0];D('inv',0)
     tp(fz['x'],fz['y'],fz['z']);mx=0;hp0=D('info')['hp']

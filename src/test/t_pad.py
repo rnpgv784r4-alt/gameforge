@@ -39,7 +39,7 @@ with sync_playwright() as p:
     s=pg.evaluate('()=>Engine.normalize(Engine.adventure(1))');g=s['goal']
     pg.evaluate(f"()=>gfTest.game().debug('tp',{g['x']},{g['y']+0.05},{g['z']})");W(3300)
     press(0);W(700)
-    check('A on the end screen flies to level 2',pg.evaluate("()=>document.getElementById('ttl').textContent")=='2 · Asteroid Field')
+    check('A on the end screen flies to level 2',pg.evaluate("()=>document.getElementById('ttl').textContent")=='2 · Asteroid Alley')
     # shop rush
     pg.evaluate("()=>{const s=generate({world:'candy',kind:'shop',foe:'mix',level:'easy',style:'cartoon',cam:'third',seed:5});gfTest.game().setSpec(s);}");W(500)
     press(15);press(15)

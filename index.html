@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-29c';
+window.GF_BUILD='2026-11-29d';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -164,7 +164,8 @@ textarea#idea{width:100%;min-height:120px;border:0;border-radius:18px;padding:14
 .gf-time.low{color:#ff6b81;animation:gflow .5s ease-in-out infinite alternate;transform-origin:left center}
 @keyframes gflow{to{transform:scale(1.18)}}
 @media(max-width:600px){.gf-boss{top:calc(max(8px,env(safe-area-inset-top)) + 64px);left:auto;right:12px;transform:none;width:44%}}
-.gf-toast{position:absolute;left:50%;top:38%;transform:translateX(-50%);color:#fff;font-family:"Lilita One",Nunito,sans-serif;font-size:30px;text-shadow:0 3px 0 #0009;pointer-events:none;opacity:0;transition:opacity .3s;text-align:center;width:90%}
+.gf-root canvas.gf-lt{position:absolute;inset:auto;left:50%;top:18%;transform:translate(-50%,-8px);pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;image-rendering:pixelated;z-index:3}.gf-root canvas.gf-lt.on{opacity:1;transform:translate(-50%,0)}
+.gf-toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);color:#fff;font-family:"Lilita One",Nunito,sans-serif;font-size:30px;text-shadow:0 3px 0 #0009;pointer-events:none;opacity:0;transition:opacity .3s;text-align:center;width:90%}
 .gf-toast.on{opacity:1}
 .gf-flash{position:absolute;inset:0;background:#ff2d55;opacity:0;pointer-events:none;transition:opacity .25s}
 .gf-end{position:absolute;inset:0;background:rgba(8,14,60,.72);display:none;place-items:center;z-index:10}
@@ -771,7 +772,7 @@ function normalize(r){
 function rng(seed){let a=0;for(const ch of String(seed))a=(a*31+ch.charCodeAt(0))|0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const lerpA=(a,b,k)=>{let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;return a+d*k;};
 
-const HUD='<canvas></canvas><div class="gf-flash"></div><div class="gf-hud"><div class="gf-hearts"></div><div class="gf-coins"></div><div class="gf-time"></div></div><div class="gf-boss"><span></span><div><i></i></div></div><div class="gf-players"></div><div class="gf-joyhint">Move</div><div class="gf-joy"><i></i></div><div class="gf-btn gf-dash">Dash</div><div class="gf-btn gf-fire">Blast</div><div class="gf-btn gf-jump">Jump</div><div class="gf-cross"></div><div class="gf-shop"></div><div class="gf-toast"></div><div class="gf-end"><div><h2></h2><p></p><button type="button">Play again</button></div></div>';
+const HUD='<canvas></canvas><canvas class="gf-lt"></canvas><div class="gf-flash"></div><div class="gf-hud"><div class="gf-hearts"></div><div class="gf-coins"></div><div class="gf-time"></div></div><div class="gf-boss"><span></span><div><i></i></div></div><div class="gf-players"></div><div class="gf-joyhint">Move</div><div class="gf-joy"><i></i></div><div class="gf-btn gf-dash">Dash</div><div class="gf-btn gf-fire">Blast</div><div class="gf-btn gf-jump">Jump</div><div class="gf-cross"></div><div class="gf-shop"></div><div class="gf-toast"></div><div class="gf-end"><div><h2></h2><p></p><button type="button">Play again</button></div></div>';
 
 function create(root,spec,hooks){
   hooks=hooks||{};
@@ -1577,7 +1578,7 @@ function create(root,spec,hooks){
       const flame=add(GEO.cone(0.55,1.8,16),glowM('#ffb020',0.9),0,-0.6,0,R,false);flame.rotation.x=Math.PI;flame.visible=false;
       const dome=add(GEO.sph(3.2,28,20),glowM('#4dc3ff',0.18),0,2.6,0,g,false);dome.visible=A.lock!=='none';
       ADV.rocket={g,R,flame,dome,pad,base:R.position.y,landT:A.lock==='core'?-1:9};if(A.lock==='core'){R.visible=false;}}
-    if(A.intro)setTimeout(()=>{if(S.adv===A)toast(A.intro,4200);},350);
+    if(A.level)setTimeout(()=>{if(S.adv===A)levelTitle(A.level,ADV_NAMES[A.level-1]);},350);
   }
   // shield/lock state of the rocket
   const rocketLocked=()=>{const A=S.adv;if(!A)return false;if(A.lock==='boss')return!!(boss&&boss.alive);if(A.lock==='core')return!!(ADV.core&&ADV.core.phase<3);return false;};
@@ -1867,6 +1868,19 @@ function create(root,spec,hooks){
       else{if(s.maxY-pl.p.y<=0.45&&pl.v.y<=0.5){pl.p.y=s.maxY;continue;}
         if(ax==='x')pl.p.x=pl.p.x<(s.minX+s.maxX)/2?s.minX-R-0.001:s.maxX+R+0.001;else pl.p.z=pl.p.z<(s.minZ+s.maxZ)/2?s.minZ-R-0.001:s.maxZ+R+0.001;pl.v[ax]=0;}}
   }
+  // arcade level title: "LEVEL n" in yellow block letters with scanlines, white name underneath (5x7 bitmap font, no download)
+  const LT_FONT={'A':15621670449,'B':32801506878,'C':16660316687,'D':32801080894,'E':33840644639,'F':33840644624,'G':16660416047,'H':18842895921,'I':33424543903,'J':7585466956,'K':18879369809,'L':17734058527,'M':19182306865,'N':19115132465,'O':15621211694,'P':32801505808,'Q':15621215821,'R':32801509969,'S':16660235326,'T':33424543876,'U':18842437166,'V':18842436932,'W':18842572458,'X':18834663985,'Y':18834657412,'Z':33321787935,'0':15692654126,'1':4701950094,'2':15604064799,'3':32247317566,'4':2359917634,'5':33854359086,'6':6728664622,'7':33321787656,'8':15621113390,'9':15621129292,'-':1015808,'!':4433514500,' ':0};
+  function levelTitle(n,name){const cv=q('.gf-lt');if(!cv)return;const box=cv.parentNode.getBoundingClientRect(),W=box.width||800,dpr=Math.min(2,window.devicePixelRatio||1);
+    const a='LEVEL '+n,b=String(name).toUpperCase().replace(/[^A-Z0-9 !-]/g,''),H=box.height||600,hud=q('.gf-hud'),hb=hud?hud.getBoundingClientRect().bottom-box.top:H*0.25,top=Math.max(H*0.12,Math.min(hb+6,H*0.3)),u=Math.max(4,Math.floor(Math.min(Math.min(W*0.72,520)/(a.length*6-1),(H*0.44-top)/15.5))),v=Math.max(3,Math.round(u*0.5));
+    const cw=Math.max(a.length*6*u,b.length*6*v)+u*4,ch=7*u+u*2+7*v+u*3;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);cv.style.width=cw+'px';cv.style.height=ch+'px';cv.style.top=Math.round(top)+'px';
+    const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,cw,ch);
+    const draw=(s,px,y,col,line,glow)=>{const x0=Math.round((cw-(s.length*6-1)*px)/2);for(const pass of[0,1,2])for(let i=0;i<s.length;i++){const g=LT_FONT[s[i]]||0;
+        for(let r=0;r<7;r++)for(let k=0;k<5;k++)if(Math.floor(g/2**(34-r*5-k))%2){const x=x0+(i*6+k)*px,yy=y+r*px;
+          if(pass===0){c.fillStyle='rgba(10,6,30,.85)';c.fillRect(x+Math.ceil(px/3),yy+Math.ceil(px/3),px,px);}
+          else if(pass===1){c.shadowColor=glow;c.shadowBlur=px*1.4;c.fillStyle=col;c.fillRect(x,yy,px,px);c.shadowBlur=0;}
+          else{c.fillStyle=line;c.fillRect(x,yy+Math.round(px*0.62),px,Math.max(1,Math.round(px/6)));}}}};
+    draw(a,u,u,'#ffd640','#b8901f','rgba(255,190,40,.9)');draw(b,v,u+7*u+u*2,'#ffffff','#b9b3d6','rgba(200,190,255,.7)');
+    cv.classList.remove('on');void cv.offsetWidth;cv.classList.add('on');clearTimeout(levelTitle.t);levelTitle.t=setTimeout(()=>cv.classList.remove('on'),2600);}
   function toast(m,ms){const el=q('.gf-toast');el.textContent=m;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),ms||1600);}
   function hurt(n,respawn,push,evt){
     if(mode!=='play')return;
@@ -2127,7 +2141,7 @@ function demo(){
     boss:{type:'robot',name:'Captain Clank',x:A.x,y:A.y,z:A.z-3,hp:14,speed:3,shoots:true,color:'#7a4dff',size:2.6},goal:{x:A.x,y:A.y,z:A.z},win:'boss'};
 }
 // ================= Pip's Space Adventure: the four hand-built levels =================
-const ADV_NAMES=['Training Run','Asteroid Field','Nebula Outpost','Mothership Core'];
+const ADV_NAMES=['Space Jump','Asteroid Alley','Tesla Gates','Dread-Eye'];
 function adventure(n,diff){
   n=Math.max(1,Math.min(4,Math.round(+n)||1));diff=['easy','normal','hard'].includes(diff)?diff:'normal';
   const P=[],C=[],E=[],CP=[];let cx=0,cy=0,cz=0,cd=6;const cols=['#4dc3ff','#ffd23f','#ff6fae','#47d16a','#c58cff'];
@@ -2143,7 +2157,7 @@ function adventure(n,diff){
   const coinRow=(p,k)=>{for(let i=0;i<k;i++)C.push([p.x,r2(p.y+1.1),r2(p.z+p.d/2-(i+0.5)*p.d/k)]);};
   const adv={level:n,rocket:true,lock:'none',fallHurt:false,debris:[],lasers:[],fields:[],streams:[],core:null};
   let goal=null,boss=null;
-  if(n===1){adv.intro='Level 1 · Training Run — hop to the rocket! Jump, double-jump (tap twice) and blast the bad guys.';
+  if(n===1){adv.intro='Level 1 · Space Jump — hop to the rocket! Jump, double-jump (tap twice) and blast the bad guys.';
     go(0,0,2,4,4);go(2,0.5,2.5,4,4);go(-2,0.5,2.5,4,4);go(0,0,3,4,4,{move:{axis:'x',dist:2.5,speed:1}});
     const a=go(0,0.5,2.5,9,9,{coin:false});coinRow(a,3);foe(a,'slime',{hp:1,speed:2});
     go(3,0,2.5,4,4);go(3,1,2.5,4,4);go(0,0,2.5,4,4,{kind:'bounce'});
@@ -2152,7 +2166,7 @@ function adventure(n,diff){
     const c=go(2,0.5,2.5,9,9,{coin:false});coinRow(c,3);foe(c,'drone',{hp:2,speed:2,shoots:true,dx:-2});foe(c,'slime',{hp:2,speed:2,dx:2});
     go(0,0,3,4,4,{move:{axis:'y',dist:1.5,speed:1}});go(0,1,2.5,4,4);
     const f=go(0,0,2.5,12,12,{coin:false});foe(f,'robot',{hp:2,speed:2,dz:3});goal={x:f.x,y:f.y,z:r2(f.z-3)};}
-  if(n===2){adv.intro='Level 2 · Asteroid Field — red rings mean a meteor is coming! Jump over glowing drifting rocks.';
+  if(n===2){adv.intro='Level 2 · Asteroid Alley — red rings mean a meteor is coming! Jump over glowing drifting rocks.';
     go(0,0,3.5,4,4);go(2,1,3.5,4,4);go(-1,1.5,3.5,4,4);
     const a=go(0,0,4,12,12,{coin:false});coinRow(a,4);adv.debris.push({kind:'fall',x:a.x,y:a.y,z:a.z,w:11,d:11,every:1.6});foe(a,'drone',{hp:2,speed:2,shoots:true,dx:3});
     go(0,0,4,4,4,{move:{axis:'x',dist:3,speed:1.2}});
@@ -2168,7 +2182,7 @@ function adventure(n,diff){
     go(-3,2,4,4,4);go(-3,2,4,4,4);
     const f=go(0,0,4,14,14,{coin:false});coinRow(f,3);adv.debris.push({kind:'fall',x:f.x,y:f.y,z:f.z,w:13,d:13,every:1.4});
     foe(f,'drone',{hp:2,speed:2,shoots:true,dx:-4});foe(f,'drone',{hp:2,speed:2,shoots:true,dx:4});goal={x:f.x,y:f.y,z:r2(f.z-4)};}
-  if(n===3){adv.intro='Level 3 · Nebula Outpost — cross the lasers on green, ride the low gravity, then beat the Sentry!';adv.lock='boss';
+  if(n===3){adv.intro='Level 3 · Tesla Gates — cross the lasers on green, ride the low gravity, then beat the Sentry!';adv.lock='boss';
     go(0,0,3,4,4);
     const k1=go(0,0,3,6,18,{coin:false});coinRow(k1,4);
     adv.lasers.push({x:k1.x,y:k1.y,z:r2(k1.z+4),len:6,axis:'x',on:1.6,off:1.8,ph:0,n:4,hgt:4.6});
@@ -2189,7 +2203,7 @@ function adventure(n,diff){
     const ar=go(0,0,3,18,18,{coin:false});coinRow(ar,4);cp(ar);
     boss={type:'robot',name:'Sentry X-9',x:ar.x,y:ar.y,z:r2(ar.z-3),hp:14,speed:2.5,shoots:false,attack:'laser',color:'#ff2448',size:2.4};
     const f=go(0,0,2.5,8,8);goal={x:f.x,y:f.y,z:f.z};}
-  if(n===4){adv.intro='Level 4 · Mothership Core — three trials, then the Dread-Eye. Falling costs a heart now. Good luck, Pip!';adv.lock='core';adv.fallHurt=true;
+  if(n===4){adv.intro='Level 4 · Dread-Eye — three trials, then the Dread-Eye. Falling costs a heart now. Good luck, Pip!';adv.lock='core';adv.fallHurt=true;
     const A=go(0,0,2,8,6);
     // Trial 1: lanes of sliding, spinning asteroids
     const sp=[3,-3.6,4.2,-4.8,5.2];let z=A.z-3-1.2-1.5;
