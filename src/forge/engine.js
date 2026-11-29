@@ -1228,9 +1228,9 @@ function create(root,spec,hooks){
   function prizeBurst(w,kind,label){for(let i=0;i<8;i++){const c=new T.Mesh(GEO.box(0.35+Math.random()*0.2,0.08,0.35+Math.random()*0.2),i%2?mat('#e2363f'):mat('#ffd23f',true));c.position.copy(w);world.add(c);
       ORB.dead.push({o:c,pos:w.clone(),v:v3((Math.random()-0.5)*9,2+Math.random()*5,(Math.random()-0.5)*9),w:v3(Math.random()*9,Math.random()*9,Math.random()*9),r:0.05,life:1.6,age:0,g:12});}
     burst(w.x,w.y,w.z,40,null);boom(w,1.2,14,0,6);Audio.play('fanfare',0.9,1);
-    const el=q('.gf-prize'),[ti,de]=PRIZE_INFO[kind];el.innerHTML=PRIZE_SVG[kind]+'<div><div class="gf-prize-k">'+label+'</div><canvas></canvas><p>'+de+'</p></div>';
-    const cv=el.querySelector('canvas'),u=3,cw=(ti.length*6)*u+u,ch=8*u+2,c=cv.getContext('2d');cv.width=cw;cv.height=ch;cv.style.width=cw+'px';
-    for(let i=0;i<ti.length;i++){const gl=LT_FONT[ti[i]]||0;for(let r=0;r<7;r++)for(let k=0;k<5;k++)if(Math.floor(gl/2**(34-r*5-k))%2){const x=(i*6+k)*u,y=r*u;c.fillStyle='rgba(10,6,30,.85)';c.fillRect(x+1,y+1,u,u);c.fillStyle='#ffd640';c.fillRect(x,y,u,u);}}
+    const el=q('.gf-prize'),[ti,de]=PRIZE_INFO[kind];el.innerHTML=PRIZE_SVG[kind]+'<div><div class="gf-prize-k">'+label+'</div>'+(S.adv?'<b class="gf-pt">'+ti+'</b>':'<canvas></canvas>')+'<p>'+de+'</p></div>';
+    if(!S.adv){const cv=el.querySelector('canvas'),u=3,cw=(ti.length*6)*u+u,ch=8*u+2,c=cv.getContext('2d');cv.width=cw;cv.height=ch;cv.style.width=cw+'px';
+    for(let i=0;i<ti.length;i++){const gl=LT_FONT[ti[i]]||0;for(let r=0;r<7;r++)for(let k=0;k<5;k++)if(Math.floor(gl/2**(34-r*5-k))%2){const x=(i*6+k)*u,y=r*u;c.fillStyle='rgba(10,6,30,.85)';c.fillRect(x+1,y+1,u,u);c.fillStyle='#ffd640';c.fillRect(x,y,u,u);}}}
     el.classList.add('on');q('.gf-toast').classList.remove('on');}
   function zig(mesh,half,y,w,seed,amp){const r=rng('z'+seed);const pts=[];for(let i=0;i<=ARC_S;i++){const u=i/ARC_S;const e=i===0||i===ARC_S?0:1;pts.push([-half+2*half*u,y+(r()-0.5)*2*amp*e,(r()-0.5)*2*amp*e]);}
     const a=mesh.geometry.attributes.position,arr=a.array;let o=0;const quad=(p,q,dy,dz)=>{const v=[[p[0],p[1]-dy,p[2]-dz],[p[0],p[1]+dy,p[2]+dz],[q[0],q[1]+dy,q[2]+dz],[p[0],p[1]-dy,p[2]-dz],[q[0],q[1]+dy,q[2]+dz],[q[0],q[1]-dy,q[2]-dz]];for(const x of v){arr[o++]=x[0];arr[o++]=x[1];arr[o++]=x[2];}};
