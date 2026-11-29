@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-29f';
+window.GF_BUILD='2026-11-29g';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -1514,6 +1514,51 @@ function create(root,spec,hooks){
       if(fl!==null&&prev>=fl+f.r-0.001&&f.pos.y<=fl+f.r&&f.v.y<0){f.pos.y=fl+f.r;f.v.y*=-0.39;f.v.x*=0.68;f.v.z*=0.68;f.w.multiplyScalar(0.65);}
       f.o.position.copy(f.pos);f.o.rotation.x+=f.w.x*dt;f.o.rotation.y+=f.w.y*dt;f.o.rotation.z+=f.w.z*dt;if(k>0.8)f.o.scale.multiplyScalar(1-dt*4);}}
   function orbReset(e){const O=e.orb;if(!O)return;O.heat=0;if(O.tipGlow)O.tipGlow.visible=false;O.phase='idle';O.time=0;O.shots=0;O.lock=null;O.bolts=[];O.dmg=false;O.statT=0;orbTint(O,false);if(O.mixer)O.mixer.stopAllAction();}
+  // ================= Brain Slug (models/brain-slug.glb) =================
+  // Replaces the old green blob ("slime" enemy): same spawn spots, size, movement and touch damage.
+  // Contact-only. Crawl loops while it moves (speed-matched); the brain (HeadYaw) and eye (EyeAim) track Pip's
+  // chest on their own while the foot follows the route. It leaves a temporary slime slick on the platform it
+  // crawls over: no damage, only less grip. 3 zaps -> Melt once, the blob shrinks away.
+  const SLUG_URL='models/brain-slug.glb',SLUG_HP=3,SLICK={life:7,step:0.35,max:48};
+  const SLUG={slick:[],melt:[],geo:null,mat:null};
+  function skinSlug(e,G){try{const g=e.g,old=g.userData.body,k=1.09*e.size;// foot width 1.1 units -> old blob width 1.2*size
+      const body=new T.Group(),inner=T.SkeletonUtils.clone(G.scene);inner.scale.setScalar(k);body.add(inner);
+      const N=n=>inner.getObjectByName(n),head=N('HeadYaw'),eye=N('EyeAim');if(!head||!eye)throw Error('Brain-Slug nodes missing');
+      inner.traverse(o=>{if(o.isMesh){o.castShadow=!/Rivet|Tube|Feeler|Pupil|Eye|Puddle/.test(o.name);o.receiveShadow=false;o.frustumCulled=false;if(/^CollarRivet/.test(o.name))o.visible=false;}});// rivets: 17k triangles too small to see at game zoom (iPad)
+      g.remove(old);g.add(body);g.userData.body=body;e.mdl=true;
+      const P=rigPlayer(inner,G,g);P.driven=true;const m=P.acts.Melt;if(m){m.setLoop(T.LoopOnce,1);m.clampWhenFinished=true;}P.play('Crawl',0);
+      if(e.alive&&e.hp===e.max){e.hp=e.max=SLUG_HP;}
+      e.slug={P,head,eye,face:g.rotation.y,last:e.pos.clone(),sp:0,trail:0};
+    }catch(err){console.warn('Brain-Slug model off',err);}}
+  function slugChest(){return v3(pl.p.x,pl.p.y+1.0,pl.p.z);}
+  function stepSlug(e,dt,d){const S2=e.slug,P=S2.P;if(!PIP.mixers.includes(P))PIP.mixers.push(P);
+    e.g.visible=Math.hypot(camera.position.x-e.pos.x,camera.position.z-e.pos.z)<55;
+    const dx=e.pos.x-S2.last.x,dz=e.pos.z-S2.last.z,mv=Math.hypot(dx,dz);S2.last.copy(e.pos);const v=mv/Math.max(dt,1e-3);S2.sp+=(Math.min(v,10)-S2.sp)*Math.min(1,dt*8);
+    // foot follows the route
+    if(S2.sp>0.2&&mv>1e-4){let da=Math.atan2(dx,dz)-S2.face;da=Math.atan2(Math.sin(da),Math.cos(da));S2.face+=da*Math.min(1,dt*6);}e.g.rotation.y=S2.face;
+    P.play('Crawl',0.2);if(P.acts.Crawl)P.acts.Crawl.timeScale=Math.max(0.35,Math.min(2.2,S2.sp/1.2));
+    // brain + eye track Pip's chest independently (all the way round, and up/down when he jumps)
+    const c=slugChest();e.g.updateMatrixWorld(true);const ep=S2.eye.getWorldPosition(v3());
+    let yaw=Math.atan2(c.x-ep.x,c.z-ep.z)-S2.face;yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));let cur=S2.head.rotation.y,dy2=yaw-cur;dy2=Math.atan2(Math.sin(dy2),Math.cos(dy2));S2.head.rotation.y=cur+dy2*Math.min(1,dt*10);
+    const pitch=Math.max(-0.9,Math.min(0.9,Math.atan2(ep.y-c.y,Math.hypot(c.x-ep.x,c.z-ep.z))));S2.eye.rotation.x+=(pitch-S2.eye.rotation.x)*Math.min(1,dt*10);
+    // slime trail on the platform it's crawling on
+    S2.trail+=mv;if(S2.trail>=SLICK.step){S2.trail=0;dropSlick(e.pos.x,e.pos.z,e.pos.y+0.3,0.45*e.size);}}
+  function dropSlick(x,z,yMax,r){let s=null;for(const q of solids){if(q.gone||q.kind==='rock'||q.kind==='drift'||q.kind==='shrink'||!q.static)continue;if(x>q.minX&&x<q.maxX&&z>q.minZ&&z<q.maxZ&&q.maxY<=yMax+0.5&&q.maxY>=yMax-1.2&&(!s||q.maxY>s.maxY))s=q;}
+    if(!s)return;// over a gap or a moving platform: no slime
+    const rr=Math.min(r,(s.maxX-s.minX)/2-0.02,(s.maxZ-s.minZ)/2-0.02);if(rr<0.12)return;
+    const cx=Math.min(s.maxX-rr,Math.max(s.minX+rr,x)),cz=Math.min(s.maxZ-rr,Math.max(s.minZ+rr,z));// keep the whole patch on the platform
+    if(!SLUG.geo){SLUG.geo=new T.CircleGeometry(1,20);SLUG.geo.userData.keep=true;}
+    if(!SLUG.mat||SLUG.matWorld!==world){SLUG.mat=new T.MeshStandardMaterial({color:lin('#9ccf3a'),roughness:0.15,metalness:0,transparent:true,opacity:0.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});SLUG.matWorld=world;SLUG.slick=[];}
+    let it=SLUG.slick.length>=SLICK.max?SLUG.slick.shift():null;if(!it){const m=new T.Mesh(SLUG.geo,SLUG.mat);m.rotation.x=-Math.PI/2;m.receiveShadow=true;world.add(m);it={m};}
+    it.s=s;it.x=cx;it.z=cz;it.r=rr;it.age=0;it.m.position.set(cx,s.maxY+0.012,cz);it.m.scale.setScalar(rr*(0.85+Math.random()*0.3));it.m.rotation.z=Math.random()*6.28;it.m.visible=true;if(!it.m.parent)world.add(it.m);SLUG.slick.push(it);}
+  function stepSlick(dt){pl.slick=false;for(let i=SLUG.slick.length-1;i>=0;i--){const it=SLUG.slick[i];it.age+=dt;
+      if(it.age>=SLICK.life||it.s.gone){world.remove(it.m);SLUG.slick.splice(i,1);continue;}
+      const k=it.age>SLICK.life-1?SLICK.life-it.age:1;it.m.scale.setScalar(it.r*Math.max(0.05,k));
+      if(pl.ground===it.s&&Math.hypot(pl.p.x-it.x,pl.p.z-it.z)<it.r*k+0.2)pl.slick=true;}}
+  function slugMelt(e){const S2=e.slug;if(!S2)return;S2.P.play('Melt',0.05);if(S2.P.acts.Melt)S2.P.acts.Melt.timeScale=1;SLUG.melt.push({e,t:0});burst(e.pos.x,e.pos.y+0.4,e.pos.z,8,'#9ccf3a');}
+  function stepMelt(dt){for(let i=SLUG.melt.length-1;i>=0;i--){const M=SLUG.melt[i];M.t+=dt;if(!PIP.mixers.includes(M.e.slug.P))PIP.mixers.push(M.e.slug.P);
+      if(M.t>1.75){const k=Math.max(0,1-(M.t-1.75)/0.6);M.e.g.scale.setScalar(Math.max(0.001,k));if(k<=0){world.remove(M.e.g);M.e.g.scale.setScalar(1);SLUG.melt.splice(i,1);}}}}
+  function slugReset(e){const S2=e.slug;if(!S2)return;SLUG.melt=SLUG.melt.filter(M=>M.e!==e);e.g.scale.setScalar(1);if(S2.P.acts.Melt)S2.P.acts.Melt.stop();S2.P.cur=null;S2.P.play('Crawl',0);S2.last.copy(e.pos);S2.trail=0;e.hp=e.max;}
   function zig(mesh,half,y,w,seed,amp){const r=rng('z'+seed);const pts=[];for(let i=0;i<=ARC_S;i++){const u=i/ARC_S;const e=i===0||i===ARC_S?0:1;pts.push([-half+2*half*u,y+(r()-0.5)*2*amp*e,(r()-0.5)*2*amp*e]);}
     const a=mesh.geometry.attributes.position,arr=a.array;let o=0;const quad=(p,q,dy,dz)=>{const v=[[p[0],p[1]-dy,p[2]-dz],[p[0],p[1]+dy,p[2]+dz],[q[0],q[1]+dy,q[2]+dz],[p[0],p[1]-dy,p[2]-dz],[q[0],q[1]+dy,q[2]+dz],[q[0],q[1]-dy,q[2]-dz]];for(const x of v){arr[o++]=x[0];arr[o++]=x[1];arr[o++]=x[2];}};
     for(let i=0;i<ARC_S;i++){quad(pts[i],pts[i+1],w,0);quad(pts[i],pts[i+1],0,w);}
@@ -1633,6 +1678,8 @@ function create(root,spec,hooks){
     for(const e of enemies)if(e.attack==='laser'){e.las={st:'cool',tm:2.2,dir:v3(0,0,1),beam:beamObj('#ff2448',0.06)};e.las.beam.g.visible=false;ADV.sentries.push(e);
       const url='models/sentry-x9.glb';if(GLB.v[url])skinSentry(e,GLB.v[url]);else loadGLB(url).then(G=>{if(G&&e.alive&&e.g.parent&&!e.mdl)skinSentry(e,G);});}
     // minor orange robots -> Sprocket-S4 (all adventure levels, every difficulty)
+    for(const e of enemies)if(e.type==='slime'&&!e.isBoss){if(GLB.v[SLUG_URL])skinSlug(e,GLB.v[SLUG_URL]);else loadGLB(SLUG_URL).then(G=>{if(G&&enemies.includes(e)&&!e.mdl&&e.alive)skinSlug(e,G);});}
+    SLUG.slick=[];SLUG.melt=[];
     for(const e of enemies)if(e.type==='drone'&&!e.isBoss){if(GLB.v[ORB_URL])skinOrb(e,GLB.v[ORB_URL]);else loadGLB(ORB_URL).then(G=>{if(G&&enemies.includes(e)&&!e.mdl)skinOrb(e,G);});}
     for(const e of enemies)if(e.type==='robot'&&!e.isBoss&&e.attack!=='laser'){if(GLB.v[SPR_URL])skinSprocket(e,GLB.v[SPR_URL]);else loadGLB(SPR_URL).then(G=>{if(G&&e.g.parent&&!e.mdl&&enemies.includes(e))skinSprocket(e,G);});}
     // the Dread-Eye
@@ -1901,7 +1948,7 @@ function create(root,spec,hooks){
     const cp=fromCp&&pl.cp;
     if(cp){pl.p.copy(cp);pl.safe.copy(cp);if(!S.adv)runT=0;lastTick=-1;}else{pl.p.set(0,0.01,0);pl.safe.set(0,0.01,0);pl.coins=0;pl.cp=null;runT=0;
       for(const c of coins){c.got=false;c.o.visible=true;}for(const c of cps){c.got=false;c.fm.color.set('#47d16a');}evOnce.clear();lastTick=-1;
-      for(const e of enemies){if(!e.alive){e.alive=true;world.add(e.g);}e.hp=e.max;e.pos.copy(e.home);if(e.orb)orbReset(e);}}
+      for(const e of enemies){if(!e.alive){e.alive=true;world.add(e.g);}e.hp=e.max;e.pos.copy(e.home);if(e.orb)orbReset(e);if(e.slug)slugReset(e);}}
     pl.v.set(0,0,0);pl.hp=S.player.hp;pl.inv=0;pl.ry=Math.PI;yaw=0;mode='play';pl.dashT=0;pl.airDash=false;
     for(const s of solids){if(s.kind==='crumble'){s.gone=false;s.g.visible=true;s.crumbleT=-1;}}
     resetShop();advReset(fromCp);
@@ -1975,7 +2022,7 @@ function create(root,spec,hooks){
     const cu=hooks.endScreen&&hooks.endScreen({win,time:runT,coins:pl.coins});if(cu){if(cu.h)box.querySelector('h2').textContent=cu.h;if(cu.p)box.querySelector('p').textContent=cu.p;if(cu.btn)box.querySelector('button').textContent=cu.btn;}
     if(win&&S.adv)for(let i=0;i<5;i++)setTimeout(()=>burst(pl.p.x+(Math.random()-.5)*6,pl.p.y+3+Math.random()*3,pl.p.z+(Math.random()-.5)*6,30,null),i*180);
     box.classList.add('on');if(hooks.onEnd)hooks.onEnd({win,time:runT,coins:pl.coins});}
-  function pop(e){if(e.orb)orbDestroy(e);e.alive=false;world.remove(e.g);emit('pop');burst(e.pos.x,e.pos.y+e.r,e.pos.z,e.isBoss?60:22,null);
+  function pop(e){if(e.slug){e.alive=false;emit('pop');slugMelt(e);return;}if(e.orb)orbDestroy(e);e.alive=false;world.remove(e.g);emit('pop');burst(e.pos.x,e.pos.y+e.r,e.pos.z,e.isBoss?60:22,null);
     if(e.isBoss){toast((e.name||'Boss')+' popped!'+(S.adv&&S.adv.lock==='boss'?' The rocket is unlocked!':''),2600);if(S.win==='boss')setTimeout(()=>end(true),700);}}
   const bitGeo=new T.BoxGeometry(0.16,0.16,0.16);bitGeo.userData.keep=true;const confetti=['#ff4d6d','#ffd23f','#47d16a','#4dabff','#c58cff','#ffffff'];
   function burst(x,y,z,n,col){for(let i=0;i<n&&bits.length<260;i++){const o=add(bitGeo,mat(col||confetti[i%6]),x,y,z,world,false);bits.push({o,v:new T.Vector3((Math.random()-.5)*8,Math.random()*7+2,(Math.random()-.5)*8),life:0.9+Math.random()*0.5});}}
@@ -2048,7 +2095,7 @@ function create(root,spec,hooks){
         const dx=ml>0.1?mx/ml:Math.sin(pl.ry),dz=ml>0.1?mz/ml:Math.cos(pl.ry);pl.v.x=dx*Math.max(18,spd*2.4);pl.v.z=dz*Math.max(18,spd*2.4);pl.v.y=Math.max(pl.v.y,1.5);pl.ry=Math.atan2(dx,dz);emit('dash');
         burst(pl.p.x,pl.p.y+0.6,pl.p.z,6,'#ffffff');}
       if(pl.dashT>0)pl.dashT-=dt;
-      else{const ctl=Math.min(1,(pl.ground?14:6)*dt);pl.v.x+=(mx*spd-pl.v.x)*ctl;pl.v.z+=(mz*spd-pl.v.z)*ctl;}
+      else{const ctl=Math.min(1,(pl.ground?(pl.slick?1.1:14):6)*dt);/* slime slick: keeps momentum, very little braking */pl.v.x+=(mx*spd-pl.v.x)*ctl;pl.v.z+=(mz*spd-pl.v.z)*ctl;}
       if(fp())pl.ry=Math.atan2(fx,fz);
       else if(ml>0.1&&pl.dashT<=0)pl.ry=lerpA(pl.ry,Math.atan2(mx,mz),Math.min(1,12*dt));
       camHold-=dt;if(!fp()&&camHold<=0&&iz<-0.3&&!inp.cam&&!PAD.rx)yaw=lerpA(yaw,pl.ry+Math.PI,Math.min(1,1.3*dt));
@@ -2091,8 +2138,8 @@ function create(root,spec,hooks){
       if(e.area){const a=e.area,m=Math.min(e.r,(a.maxX-a.minX)/2-0.01);e.pos.x=Math.min(a.maxX-m,Math.max(a.minX+m,e.pos.x));const m2=Math.min(e.r,(a.maxZ-a.minZ)/2-0.01);e.pos.z=Math.min(a.maxZ-m2,Math.max(a.minZ+m2,e.pos.z));}
       else{const hx=e.pos.x-e.home.x,hz=e.pos.z-e.home.z,hl=Math.hypot(hx,hz),lim=e.isBoss?12:8;if(hl>lim){e.pos.x=e.home.x+hx/hl*lim;e.pos.z=e.home.z+hz/hl*lim;}}
       e.g.position.set(e.pos.x,e.pos.y+(e.fly?Math.sin(e.ph*2)*0.3:0),e.pos.z);
-      if(e.spr)stepSprocket(e,dt,to,d);else if(d<20)e.g.rotation.y=Math.atan2(to.x,to.z);
-      const b=e.g.userData.body;if(e.type==='slime')b.scale.set(1+Math.sin(e.ph*6)*0.08,1-Math.sin(e.ph*6)*0.08,1+Math.sin(e.ph*6)*0.08);else if(e.type==='drone'&&!e.mdl&&b.children[1])b.children[1].rotation.z+=dt*4;else if(!e.mdl)b.position.y=Math.abs(Math.sin(e.ph*5))*0.12*e.size;
+      if(e.spr)stepSprocket(e,dt,to,d);else if(e.slug)stepSlug(e,dt,d);else if(d<20)e.g.rotation.y=Math.atan2(to.x,to.z);
+      const b=e.g.userData.body;if(e.type==='slime'&&!e.mdl)b.scale.set(1+Math.sin(e.ph*6)*0.08,1-Math.sin(e.ph*6)*0.08,1+Math.sin(e.ph*6)*0.08);else if(e.type==='drone'&&!e.mdl&&b.children[1])b.children[1].rotation.z+=dt*4;else if(!e.mdl)b.position.y=Math.abs(Math.sin(e.ph*5))*0.12*e.size;
       if(e.orb)stepOrb(e,dt,d);
       if(e.hit>0){e.hit-=dt;b.visible=Math.floor(e.hit*20)%2===0;}else b.visible=true;
       if(mode==='play'){const cy=e.pos.y+e.r;if(d<e.r+0.5&&Math.abs(pl.p.y+0.8-cy)<e.r+0.9){if(e.orb&&pl.inv<=0){e.orb.shock=0.35;Audio.play('teslazap',0.7,1.2);burst(pl.p.x,pl.p.y+1,pl.p.z,8,'#bfe4ff');}hurt(1,false,{x:to.x/(d||1),z:to.z/(d||1)});}
@@ -2100,7 +2147,7 @@ function create(root,spec,hooks){
         if(e.shoots&&d<22){e.cd-=dt;if(e.cd<=0){e.cd=(e.isBoss?1.3:2.4)+Math.random();const o=new T.Vector3(e.pos.x,cy,e.pos.z);const aim=new T.Vector3(pl.p.x,pl.p.y+1,pl.p.z).sub(o).normalize();
           const n=e.isBoss?3:1;for(let i=0;i<n;i++){const a=(i-(n-1)/2)*0.25;const dv=aim.clone().applyAxisAngle(new T.Vector3(0,1,0),a);const sh=add(e.isBoss?shotGeo.big:shotGeo.ball,mat('#ff4d6d',true),o.x+dv.x*e.r,o.y,o.z+dv.z*e.r,world,false);eshots.push({o:sh,v:dv.multiplyScalar(e.isBoss?9:8),life:3});}}}}
     }
-    if(ORB.fx&&ORB.fx.m.parent===world)ORB.fx.end();stepOrbDead(dt);
+    if(ORB.fx&&ORB.fx.m.parent===world)ORB.fx.end();stepOrbDead(dt);stepSlick(dt);stepMelt(dt);
     for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.o.position.addScaledVector(s.v,dt);let dead=s.life<=0;
       if(!dead&&inSolid(s.o.position)){dead=true;burst(s.o.position.x,s.o.position.y,s.o.position.z,5,s.col);}
       if(!dead)for(const e of enemies){if(!e.alive)continue;const c=e.pos.clone();c.y+=e.r;if(c.distanceTo(s.o.position)<e.r+0.25){dead=true;e.hp--;e.hit=0.3;burst(s.o.position.x,s.o.position.y,s.o.position.z,6,s.col);if(e.hp<=0)pop(e);break;}}
@@ -2183,6 +2230,9 @@ function create(root,spec,hooks){
       if(cmd==='orb'){const f=v=>v?[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]:null;return{drones:enemies.map((e,i)=>({i,e})).filter(x=>x.e.type==='drone').map(({i,e})=>({i,alive:e.alive,mdl:!!e.orb,boss:!!e.isBoss,shoots:e.shoots,pos:f(e.pos),r:e.r,ringR:e.r+0.2,cd:e.cd,
           phase:e.orb?e.orb.phase:null,lamp:e.orb?e.orb.lamp.map(l=>l.material.color.v!==undefined?l.material.color.v:l.material.color.getHex()):null,lock:e.orb?f(e.orb.lock):null,bolts:e.orb?e.orb.bolts.length:0,dmg:e.orb?e.orb.dmg:null,eye:e.orb?f(e.orb.eye.getWorldPosition(v3())):null,pitch:e.orb?e.orb.pitch:0,heat:e.orb?+e.orb.heat.toFixed(2):0,scale:e.orb?e.orb.inner.scale.x:0})),
         dead:ORB.dead.map(d=>({puff:!!d.puff,p:f(d.pos),age:+d.age.toFixed(2)})),eshots:eshots.length,hp:pl.hp,inv:pl.inv};}
+      if(cmd==='slug'){const f=v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)];return{slugs:enemies.map((e,i)=>({i,e})).filter(x=>x.e.type==='slime').map(({i,e})=>({i,alive:e.alive,mdl:!!e.slug,hp:e.hp,max:e.max,pos:f(e.pos),r:e.r,anim:e.slug?e.slug.P.cur:null,face:e.slug?e.slug.face:0,headYaw:e.slug?e.slug.head.rotation.y:0,eyePitch:e.slug?e.slug.eye.rotation.x:0,inWorld:!!e.g.parent,scale:e.g.scale.x})),
+        slick:SLUG.slick.map(it=>({x:it.x,z:it.z,r:it.r,y:it.m.position.y,top:it.s.maxY,minX:it.s.minX,maxX:it.s.maxX,minZ:it.s.minZ,maxZ:it.s.maxZ})),melting:SLUG.melt.length,plSlick:!!pl.slick,v:f(pl.v),p:f(pl.p),hp:pl.hp};}
+      if(cmd==='slugcfg'){const e=enemies[a.i];if(a.pos){e.pos.set(...a.pos);e.home.set(...a.pos);}if(a.patrol)e.patrol=a.patrol;if(a.hit){e.hp--;e.hit=0.3;if(e.hp<=0)pop(e);}if(a.slick)dropSlick(a.slick[0],a.slick[1],a.slick[2],a.slick[3]||0.6);if(a.vel)pl.v.set(...a.vel);return true;}
       if(cmd==='orbcfg'){const e=enemies[a.i];if(a.hold)e.patrol={axis:'x',dist:0,speed:1};if(a.cd!=null)e.cd=a.cd;if(a.pos){e.pos.set(...a.pos);e.home.set(...a.pos);}if(a.kill){e.hp=0;pop(e);}if(a.wind)return orbWindUp(e);return true;}
       if(cmd==='orbtrace'){const h=orbTrace(v3(...a.a),v3(...a.b));return h?{p:[h.point.x,h.point.y,h.point.z],player:h.player}:null;}
       if(cmd==='fencecount'){let n=0;scene.traverse(o=>{if(o.name==='TeslaFenceVFX')n++;});return n;}
