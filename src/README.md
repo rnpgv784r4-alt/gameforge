@@ -30,6 +30,7 @@ Then copy those two files to the repo root.
   python3 src/test/t_slug.py     (Brain Slug: tracking, slime slick traction, 3 zaps -> melt, fallback)
   python3 src/test/t_jet.py      (double jump: jet-pack flames)
   python3 src/test/t_break.py    (mini rockets break asteroids, robots break apart, Sentry explodes, rocket launch)
+  python3 src/test/t_bonus.py    (all-coins bonus: Bubble Shield / Mega Laser)
 - Leaderboard: worker route /scores, stored in the LIMITS KV under board:adventure:v1. Redeploy the worker after changing it.
 - Adventure levels are defined in engine.js: function adventure(n). Mechanics: '// ===== Adventure mechanics' block.
 - Add ?debug=1 to the site URL for an on-screen error box.
