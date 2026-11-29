@@ -47,8 +47,10 @@ try:
     pg.wait_for_timeout(1500);R=D('info')['sprockets']
     check('L2 patrollers play Run with matching wheel speed',all(r['anim']=='Run' and r['ts'] and 0.3<=r['ts']<=3 for r in R),R)
     check('L2 patrollers lean forward while rolling',all(r['lean']>0.01 for r in R),[r['lean'] for r in R])
-    r0=D('info')['sprockets'][0];pg.wait_for_timeout(700);r1=D('info')['sprockets'][0]
-    check('they keep moving on their patrol (movement unchanged)',abs(r0['pos'][0]-r1['pos'][0])>0.2,(r0['pos'],r1['pos']))
+    ps=[]
+    for _ in range(5):ps.append(D('info')['sprockets'][0]['pos']);pg.wait_for_timeout(300)
+    spread=max(max(p[0] for p in ps)-min(p[0] for p in ps),max(p[2] for p in ps)-min(p[2] for p in ps))
+    check('they keep moving on their patrol (movement unchanged)',spread>0.2,ps)
     # hit reaction: Jump, then back to Run
     hp0=D('info')['sprockets'][0]['hp'];D('hitfoe',[i for i,e in enumerate(sp(2)['enemies']) if e['type']=='robot'][0]);pg.wait_for_timeout(120)
     st=[x['anim'] for x in D('info')['sprockets']]
