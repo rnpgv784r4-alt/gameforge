@@ -937,15 +937,16 @@ function create(root,spec,hooks){
   // Contact-only. Crawl loops while it moves (speed-matched); the brain (HeadYaw) and eye (EyeAim) track Pip's
   // chest on their own while the foot follows the route. It leaves a temporary slime slick on the platform it
   // crawls over: no damage, only less grip. 3 zaps -> Melt once, the blob shrinks away.
-  const SLUG_URL='models/brain-slug.glb',SLUG_HP=3,SLICK={life:7,step:0.35,max:48};
+  const SLUG_URL='models/brain-slug.glb',SLUG_HP=3,SLICK={life:7,step:0.6,max:48};
   const SLUG={slick:[],melt:[],geo:null,mat:null};
-  function skinSlug(e,G){try{const g=e.g,old=g.userData.body,k=1.09*e.size;// foot width 1.1 units -> old blob width 1.2*size
+  function skinSlug(e,G){try{const g=e.g,old=g.userData.body,k=2.18*e.size;// twice the old blob (foot width 1.1 units -> 2.4*size)
       const body=new T.Group(),inner=T.SkeletonUtils.clone(G.scene);inner.scale.setScalar(k);body.add(inner);
       const N=n=>inner.getObjectByName(n),head=N('HeadYaw'),eye=N('EyeAim');if(!head||!eye)throw Error('Brain-Slug nodes missing');
       inner.traverse(o=>{if(o.isMesh){o.castShadow=!/Rivet|Tube|Feeler|Pupil|Eye|Puddle/.test(o.name);o.receiveShadow=false;o.frustumCulled=false;if(/^CollarRivet/.test(o.name))o.visible=false;}});// rivets: 17k triangles too small to see at game zoom (iPad)
       g.remove(old);g.add(body);g.userData.body=body;e.mdl=true;
       const P=rigPlayer(inner,G,g);P.driven=true;const m=P.acts.Melt;if(m){m.setLoop(T.LoopOnce,1);m.clampWhenFinished=true;}P.play('Crawl',0);
       if(e.alive&&e.hp===e.max){e.hp=e.max=SLUG_HP;}
+      e.r=1.2*e.size+0.15;// collider grows with the bigger foot (dome + feelers still not counted)
       e.slug={P,head,eye,face:g.rotation.y,last:e.pos.clone(),sp:0,trail:0};
     }catch(err){console.warn('Brain-Slug model off',err);}}
   function slugChest(){return v3(pl.p.x,pl.p.y+1.0,pl.p.z);}
@@ -960,13 +961,13 @@ function create(root,spec,hooks){
     let yaw=Math.atan2(c.x-ep.x,c.z-ep.z)-S2.face;yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));let cur=S2.head.rotation.y,dy2=yaw-cur;dy2=Math.atan2(Math.sin(dy2),Math.cos(dy2));S2.head.rotation.y=cur+dy2*Math.min(1,dt*10);
     const pitch=Math.max(-0.9,Math.min(0.9,Math.atan2(ep.y-c.y,Math.hypot(c.x-ep.x,c.z-ep.z))));S2.eye.rotation.x+=(pitch-S2.eye.rotation.x)*Math.min(1,dt*10);
     // slime trail on the platform it's crawling on
-    S2.trail+=mv;if(S2.trail>=SLICK.step){S2.trail=0;dropSlick(e.pos.x,e.pos.z,e.pos.y+0.3,0.45*e.size);}}
+    S2.trail+=mv;if(S2.trail>=SLICK.step){S2.trail=0;dropSlick(e.pos.x,e.pos.z,e.pos.y+0.3,0.9*e.size);}}
   function dropSlick(x,z,yMax,r){let s=null;for(const q of solids){if(q.gone||q.kind==='rock'||q.kind==='drift'||q.kind==='shrink'||!q.static)continue;if(x>q.minX&&x<q.maxX&&z>q.minZ&&z<q.maxZ&&q.maxY<=yMax+0.5&&q.maxY>=yMax-1.2&&(!s||q.maxY>s.maxY))s=q;}
     if(!s)return;// over a gap or a moving platform: no slime
     const rr=Math.min(r,(s.maxX-s.minX)/2-0.02,(s.maxZ-s.minZ)/2-0.02);if(rr<0.12)return;
     const cx=Math.min(s.maxX-rr,Math.max(s.minX+rr,x)),cz=Math.min(s.maxZ-rr,Math.max(s.minZ+rr,z));// keep the whole patch on the platform
     if(!SLUG.geo){SLUG.geo=new T.CircleGeometry(1,20);SLUG.geo.userData.keep=true;}
-    if(!SLUG.mat||SLUG.matWorld!==world){SLUG.mat=new T.MeshStandardMaterial({color:lin('#9ccf3a'),roughness:0.15,metalness:0,transparent:true,opacity:0.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});SLUG.matWorld=world;SLUG.slick=[];}
+    if(!SLUG.mat||SLUG.matWorld!==world){SLUG.mat=new T.MeshStandardMaterial({color:lin('#9ccf3a'),roughness:0.15,metalness:0,transparent:true,opacity:0.78,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});SLUG.matWorld=world;SLUG.slick=[];}
     let it=SLUG.slick.length>=SLICK.max?SLUG.slick.shift():null;if(!it){const m=new T.Mesh(SLUG.geo,SLUG.mat);m.rotation.x=-Math.PI/2;m.receiveShadow=true;world.add(m);it={m};}
     it.s=s;it.x=cx;it.z=cz;it.r=rr;it.age=0;it.m.position.set(cx,s.maxY+0.012,cz);it.m.scale.setScalar(rr*(0.85+Math.random()*0.3));it.m.rotation.z=Math.random()*6.28;it.m.visible=true;if(!it.m.parent)world.add(it.m);SLUG.slick.push(it);}
   function stepSlick(dt){pl.slick=false;for(let i=SLUG.slick.length-1;i>=0;i--){const it=SLUG.slick[i];it.age+=dt;
@@ -977,6 +978,23 @@ function create(root,spec,hooks){
   function stepMelt(dt){for(let i=SLUG.melt.length-1;i>=0;i--){const M=SLUG.melt[i];M.t+=dt;if(!PIP.mixers.includes(M.e.slug.P))PIP.mixers.push(M.e.slug.P);
       if(M.t>1.75){const k=Math.max(0,1-(M.t-1.75)/0.6);M.e.g.scale.setScalar(Math.max(0.001,k));if(k<=0){world.remove(M.e.g);M.e.g.scale.setScalar(1);SLUG.melt.splice(i,1);}}}}
   function slugReset(e){const S2=e.slug;if(!S2)return;SLUG.melt=SLUG.melt.filter(M=>M.e!==e);e.g.scale.setScalar(1);if(S2.P.acts.Melt)S2.P.acts.Melt.stop();S2.P.cur=null;S2.P.play('Crawl',0);S2.last.copy(e.pos);S2.trail=0;e.hp=e.max;}
+  // ===== jet-pack flames on the double jump (replaces the little white blocks) =====
+  const JET={t:0,pool:[],cones:null,owner:null,geo:null,cgeo:null};
+  function jetCones(){if(JET.owner===pl.mesh&&JET.cones)return JET.cones;
+    if(!JET.cgeo){JET.cgeo=new T.ConeGeometry(0.09,0.55,10,1,true);JET.cgeo.translate(0,-0.275,0);JET.cgeo.rotateX(Math.PI);JET.cgeo.userData.keep=true;}
+    JET.cones=[-1,1].map(sx=>{const outer=add(JET.cgeo,glowM('#ff6a1f',0),sx*0.13,0.72,-0.3,pl.mesh,false);outer.rotation.x=Math.PI;const inner=add(JET.cgeo,glowM('#fff2b0',0),0,0,0,outer,false);inner.scale.set(0.5,0.75,0.5);outer.visible=false;return{outer,inner,sx};});
+    JET.owner=pl.mesh;return JET.cones;}
+  function jetFire(){JET.t=0.42;jetCones();Audio.play('whoosh',0.7,1.5);}
+  function jetPuff(x,y,z){if(!JET.geo){JET.geo=new T.SphereGeometry(1,8,6);JET.geo.userData.keep=true;}let q=JET.pool.find(o=>o.life<=0&&o.m.parent===world);
+    if(!q){if(JET.pool.length>=70)return;const m=new T.Mesh(JET.geo,new T.MeshBasicMaterial({color:'#ffcf6a',transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));world.add(m);q={m,life:0};JET.pool.push(q);}
+    q.m.visible=true;q.m.position.set(x,y,z);q.v=v3((Math.random()-0.5)*1.2,-5.5-Math.random()*3,(Math.random()-0.5)*1.2);q.max=q.life=0.22+Math.random()*0.15;q.s=0.07+Math.random()*0.05;}
+  function stepJet(dt){JET.pool=JET.pool.filter(q=>q.m.parent===world);
+    for(const q of JET.pool){if(q.life<=0){q.m.visible=false;continue;}q.life-=dt;const k=1-q.life/q.max;q.m.position.addScaledVector(q.v,dt);q.v.multiplyScalar(1-dt*3);
+      q.m.scale.setScalar(q.s*(1+k*2.2));q.m.material.color.setRGB(1,Math.max(0.15,0.85-k*0.8),Math.max(0,0.45-k*0.6));q.m.material.opacity=Math.max(0,1-k);}
+    const C=JET.owner===pl.mesh?JET.cones:null;if(JET.t>0){JET.t-=dt;const k=Math.max(0,JET.t/0.42),cs=jetCones(),c=Math.cos(pl.ry),sn=Math.sin(pl.ry);
+      for(const n of cs){n.outer.visible=true;const fl=0.75+0.35*Math.random();n.outer.scale.set(0.8+0.4*k,(0.4+1.1*k)*fl,0.8+0.4*k);n.outer.material.opacity=0.85*k;n.inner.material.opacity=0.95*k;
+        const lx=n.sx*0.13,lz=-0.3,wx=pl.p.x+lx*c+lz*sn,wz=pl.p.z-lx*sn+lz*c;for(let i=0;i<2;i++)if(Math.random()<k+0.2)jetPuff(wx+(Math.random()-0.5)*0.06,pl.p.y+0.62,wz+(Math.random()-0.5)*0.06);}}
+    else if(C)for(const n of C)n.outer.visible=false;}
   function zig(mesh,half,y,w,seed,amp){const r=rng('z'+seed);const pts=[];for(let i=0;i<=ARC_S;i++){const u=i/ARC_S;const e=i===0||i===ARC_S?0:1;pts.push([-half+2*half*u,y+(r()-0.5)*2*amp*e,(r()-0.5)*2*amp*e]);}
     const a=mesh.geometry.attributes.position,arr=a.array;let o=0;const quad=(p,q,dy,dz)=>{const v=[[p[0],p[1]-dy,p[2]-dz],[p[0],p[1]+dy,p[2]+dz],[q[0],q[1]+dy,q[2]+dz],[p[0],p[1]-dy,p[2]-dz],[q[0],q[1]+dy,q[2]+dz],[q[0],q[1]-dy,q[2]-dz]];for(const x of v){arr[o++]=x[0];arr[o++]=x[1];arr[o++]=x[2];}};
     for(let i=0;i<ARC_S;i++){quad(pts[i],pts[i+1],w,0);quad(pts[i],pts[i+1],0,w);}
@@ -1520,7 +1538,7 @@ function create(root,spec,hooks){
       if(pl.ground&&pl.ground.dx!==undefined){pl.p.x+=pl.ground.dx;pl.p.y+=pl.ground.dy;pl.p.z+=pl.ground.dz;}
       pl.jumpBuf-=dt;pl.coy-=dt;
       if(pl.jumpBuf>0&&pl.coy>0){pl.v.y=jv;pl.jumpBuf=0;pl.coy=0;pl.airJumps=0;emit('jump');}
-      else if(pl.jumpBuf>0&&!pl.ground&&pl.coy<=0&&pl.airJumps<1){pl.v.y=jv*0.9;pl.jumpBuf=0;pl.airJumps++;emit('jump');burst(pl.p.x,pl.p.y+0.2,pl.p.z,8,'#ffffff');}
+      else if(pl.jumpBuf>0&&!pl.ground&&pl.coy<=0&&pl.airJumps<1){pl.v.y=jv*0.9;pl.jumpBuf=0;pl.airJumps++;emit('jump');jetFire();}
       pl.v.y=Math.max(-40,pl.v.y-g*dt*(pl.dashT>0?0.3:1)*ADV.gMul);
       const wasG=!!pl.ground,vy0=pl.v.y;pl.ground=null;
       moveAxis('x',pl.v.x*dt);moveAxis('z',pl.v.z*dt);moveAxis('y',pl.v.y*dt);
@@ -1582,7 +1600,7 @@ function create(root,spec,hooks){
     if(goal)goal.f.rotation.y=Math.sin(t*3)*0.25;
     for(const z of zoneObjs){const d=Math.hypot(pl.p.x-z.z.x,pl.p.y-z.z.y,pl.p.z-z.z.z);const lvl=Math.max(0,Math.min(1,1-d/z.z.r));if(z.amb)z.amb.tick(mode==='play'?lvl:0,t);
       if(edit){const k=(t*0.6)%1;z.pulse.scale.setScalar(0.3+k*(z.z.r-0.3));z.pulseM.opacity=0.6*(1-k);}}
-    pl.mesh.position.copy(pl.p);pl.mesh.rotation.y=pl.ry;pl.mesh.visible=mode!=='launch'&&!(pl.inv>0&&Math.floor(pl.inv*12)%2===0);
+    stepJet(dt);pl.mesh.position.copy(pl.p);pl.mesh.rotation.y=pl.ry;pl.mesh.visible=mode!=='launch'&&!(pl.inv>0&&Math.floor(pl.inv*12)%2===0);
     const moving=Math.hypot(pl.v.x,pl.v.z)>0.5&&pl.ground;const rig=pl.mesh.userData.rig;
     const pip=pl.mesh.userData.pip;
     if(pip){pip.driven=true;const sp=Math.hypot(pl.v.x,pl.v.z);if(!pl.ground)pip.play('Jump',0.1);else if(moving){pip.play('Run');if(pip.acts.Run)pip.acts.Run.timeScale=Math.min(1.6,Math.max(0.8,sp/6));}else pip.play('Idle',0.2);}
@@ -1648,6 +1666,7 @@ function create(root,spec,hooks){
       if(cmd==='orb'){const f=v=>v?[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]:null;return{drones:enemies.map((e,i)=>({i,e})).filter(x=>x.e.type==='drone').map(({i,e})=>({i,alive:e.alive,mdl:!!e.orb,boss:!!e.isBoss,shoots:e.shoots,pos:f(e.pos),r:e.r,ringR:e.r+0.2,cd:e.cd,
           phase:e.orb?e.orb.phase:null,lamp:e.orb?e.orb.lamp.map(l=>l.material.color.v!==undefined?l.material.color.v:l.material.color.getHex()):null,lock:e.orb?f(e.orb.lock):null,bolts:e.orb?e.orb.bolts.length:0,dmg:e.orb?e.orb.dmg:null,eye:e.orb?f(e.orb.eye.getWorldPosition(v3())):null,pitch:e.orb?e.orb.pitch:0,heat:e.orb?+e.orb.heat.toFixed(2):0,scale:e.orb?e.orb.inner.scale.x:0})),
         dead:ORB.dead.map(d=>({puff:!!d.puff,p:f(d.pos),age:+d.age.toFixed(2)})),eshots:eshots.length,hp:pl.hp,inv:pl.inv};}
+      if(cmd==='jet')return{t:JET.t,cones:JET.cones?JET.cones.map(n=>n.outer.visible):null,puffs:JET.pool.filter(q=>q.life>0).length,bits:bits.length,air:pl.airJumps,vy:pl.v.y};
       if(cmd==='slug'){const f=v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)];return{slugs:enemies.map((e,i)=>({i,e})).filter(x=>x.e.type==='slime').map(({i,e})=>({i,alive:e.alive,mdl:!!e.slug,hp:e.hp,max:e.max,pos:f(e.pos),r:e.r,anim:e.slug?e.slug.P.cur:null,face:e.slug?e.slug.face:0,headYaw:e.slug?e.slug.head.rotation.y:0,eyePitch:e.slug?e.slug.eye.rotation.x:0,inWorld:!!e.g.parent,scale:e.g.scale.x})),
         slick:SLUG.slick.map(it=>({x:it.x,z:it.z,r:it.r,y:it.m.position.y,top:it.s.maxY,minX:it.s.minX,maxX:it.s.maxX,minZ:it.s.minZ,maxZ:it.s.maxZ})),melting:SLUG.melt.length,plSlick:!!pl.slick,v:f(pl.v),p:f(pl.p),hp:pl.hp};}
       if(cmd==='slugcfg'){const e=enemies[a.i];if(a.pos){e.pos.set(...a.pos);e.home.set(...a.pos);}if(a.patrol)e.patrol=a.patrol;if(a.hit){e.hp--;e.hit=0.3;if(e.hp<=0)pop(e);}if(a.slick)dropSlick(a.slick[0],a.slick[1],a.slick[2],a.slick[3]||0.6);if(a.vel)pl.v.set(...a.vel);return true;}

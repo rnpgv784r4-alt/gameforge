@@ -63,7 +63,7 @@ def run(noSlug):
     sk=D('slug')['slick']
     check('slug leaves a slime trail',len(sk)>=4,len(sk))
     check('every patch sits on its platform top, fully inside the edges',sk and all(abs(q['y']-q['top']-0.012)<1e-3 and q['x']-q['r']>=q['minX']-1e-6 and q['x']+q['r']<=q['maxX']+1e-6 and q['z']-q['r']>=q['minZ']-1e-6 and q['z']+q['r']<=q['maxZ']+1e-6 for q in sk),sk[:3])
-    n0=len(sk);D('slugcfg',{'i':i,'slick':[plat['x'],plat['z']+plat['d']/2+3,top+0.3]});check('no slime over a gap',len(D('slug')['slick'])<=n0+0 or len(D('slug')['slick'])==n0)
+    gz=plat['z']+plat['d']/2+3;D('slugcfg',{'i':i,'slick':[plat['x'],gz,top+0.3]});check('no slime over a gap',not any(abs(q['z']-gz)<0.01 for q in D('slug')['slick']),D('slug')['slick'][-2:])
     # --- traction ---
     D('slugcfg',{'i':i,'patrol':{'axis':'x','dist':0,'speed':1},'pos':[plat['x']-plat['w']/2+0.8,top,plat['z']-plat['d']/2+0.8]});pg.wait_for_timeout(100)
     cx,cz=plat['x'],plat['z'];D('slugcfg',{'i':i,'slick':[cx,cz,top+0.3,0.8]});D('inv',0);hp=D('slug')['hp']
