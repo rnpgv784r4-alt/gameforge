@@ -69,6 +69,22 @@ with sync_playwright() as p:
     pg.keyboard.up(' ');pg.wait_for_timeout(250);vy=D('info')['v'][1];check('let go: glides down slowly',-2.6<=vy<0,vy)
     s2=sp(2);D('tp',s2['goal']['x']*0.55,s2['goal']['y']+0.05,s2['goal']['z']*0.55);pg.wait_for_timeout(300)
     check('jet power ends halfway',D('bonus')['jet']=='off',D('bonus'))
+    # --- last-coin finder (Level 3) ---
+    pg.evaluate('()=>gfTest.openAdv(3,"normal")');pg.wait_for_timeout(900);s3=sp(3);D('inv',99)
+    for c in s3['coins'][:-1]:
+        for dy in(0.6,1.0,1.4):D('tp',c[0],c[1]-dy,c[2]);pg.wait_for_timeout(25)
+    D('tp',s3['coins'][0][0],s3['coins'][0][1]-1,s3['coins'][0][2]);pg.wait_for_timeout(300);L=D('live')
+    check('one coin left: gold light beam + arrow show the way',len(L['left'])==1 and L['beam'] and L['arrow'],L)
+    # --- Level 4: in-level bonus box pauses the game and loads Pip ---
+    pg.evaluate('()=>gfTest.openAdv(4,"normal")');pg.wait_for_timeout(900);s4=sp(4);D('inv',99)
+    for c in s4['coins']:
+        for dy in(0.6,1.0,1.4):
+            if D('live')['mode']=='prize':break
+            D('tp',c[0],c[1]-dy,c[2]);pg.wait_for_timeout(25)
+    L=D('live');check('Level 4 all coins: game pauses and a bonus box pops up',L['mode']=='prize' and L['live'],L)
+    pg.wait_for_timeout(1300);L=D('live');check('box explodes and the bonus card shows',L['boom'] and L['card'],L)
+    pg.wait_for_timeout(2800);L=D('live');check('then play resumes with the bonus loaded into Pip',L['mode']=='play' and L['bonus']==L['kind'] and not L['card'],L)
+    check('timed bonus in Level 4 (30 s) for shield/jet',L['kind']=='laser' or (L['endT'] and abs(L['endT']-L['runT']-30)<5),L)
     check('no errors',not errs,errs[:3])
     b.close()
 print('ALL PASS' if not fails else 'FAILED: '+', '.join(fails))
