@@ -55,7 +55,7 @@ def run(noOrb):
     others=pg.evaluate("()=>Engine.normalize(Engine.adventure(1,'normal')).enemies.map((e,i)=>[i,e.type])")
     for k,tp_ in others:
         if tp_!='drone':D('orbcfg',{'i':k,'kill':1})  # clear the slime/robots so only the drone can hurt Pip
-    check('shell = old orb size (scale = enemy size)',abs(d0['scale']-0.9)<0.21 and d0['r']>0,d0)
+    check('drone is 1.5x the old orb',abs(d0['scale']-0.9*1.5)<0.35 and d0['r']>0,d0)
     check('idle lamp is amber',d0['lamp'][0]==AMBER and d0['phase']=='idle',d0)
     # --- direct hit: stand still (drone held in place so its touch damage doesn't mix in) ---
     D('orbcfg',{'i':i,'cd':99,'hold':1});D('tp',x+5,y+0.05,z);pg.wait_for_timeout(250);D('inv',0);hp=D('orb')['hp']
