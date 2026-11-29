@@ -32,7 +32,7 @@ with sync_playwright() as p:
     # ---- L1: rocket launch and next level
     s=spec(1);g=s['goal'];tp(g['x'],g['y'],g['z']);W(400)
     check('L1 rocket: launch starts',D('info')['mode']=='launch',D('info'))
-    W(3000);i=D('info')
+    W(5300);i=D('info')
     check('L1 rocket: level complete screen',i['mode']=='win' and i['endH']=='Level 1 complete!',i)
     check('L1 progress saved, level 2 unlocked',pg.evaluate("()=>!!JSON.parse(localStorage.getItem('gf-adv')).l1"))
     pg.click('.gf-end button');W(700)
@@ -65,12 +65,12 @@ with sync_playwright() as p:
     check('L3 low gravity zone',D('info')['gMul']<0.5,D('info'))
     g=s['goal'];tp(g['x'],g['y'],g['z']);W(500);i=D('info')
     check('L3 rocket locked while Sentry is alive',i['mode']=='play' and i['locked'],i)
-    bs=s['boss'];tp(bs['x'],bs['y'],bs['z']+6);st=set()
+    bs=s['boss'];tp(bs['x'],bs['y'],bs['z']+6);D('inv',99);st=set()
     for k in range(25):W(200);st.update(D('info')['sentry'])
     check('L3 Sentry aims and fires its tracking laser',{'aim','fire'}<=st,st)
     D('boss');W(300);tp(g['x'],g['y'],g['z']);W(400)
     check('L3 rocket unlocks after Sentry is beaten',D('info')['mode']=='launch',D('info'))
-    W(3000);check('L3 complete',D('info')['endH']=='Level 3 complete!',D('info'))
+    W(5300);check('L3 complete',D('info')['endH']=='Level 3 complete!',D('info'))
     # ---- L4
     pg.evaluate('()=>gfTest.openAdv(4)');W(700);s=spec(4);A=s['adv'];D('inv',99)
     L=A['streams'][0];rock=None
@@ -102,7 +102,7 @@ with sync_playwright() as p:
     check('L4 platforms shrink in phase 2',k1!=k2 and min(k2)<1,(k1,k2))
     ph=D('core');W(1800);i=D('info')
     check('L4 Core destroyed -> rocket pad appears and rocket lands',ph==3 and i['core']['after']==1 and not i['locked'],i)
-    g=s['goal'];tp(g['x'],g['y'],g['z']);W(3200);i=D('info')
+    g=s['goal'];tp(g['x'],g['y'],g['z']);W(5500);i=D('info')
     check('L4 finale screen',i['endH']=='You saved the galaxy!',i)
     pg.click('.gf-end button');W(500)
     check('finale button returns to menu',pg.evaluate("()=>!document.getElementById('menu').classList.contains('off')"))

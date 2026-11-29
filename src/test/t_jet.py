@@ -20,7 +20,7 @@ with sync_playwright() as p:
     D('inv',99);pg.keyboard.down(' ');pg.wait_for_timeout(60);pg.keyboard.up(' ');pg.wait_for_timeout(200)
     j0=D('jet');check('single jump: no flames',j0['t']<=0 and j0['air']==0,j0)
     bits0=j0['bits'];pg.keyboard.down(' ');pg.wait_for_timeout(50);pg.keyboard.up(' ');pg.wait_for_timeout(60)
-    j=D('jet');check('double jump fires the jet pack',j['air']==1 and j['t']>0.2 and j['cones']==[True,True] and j['puffs']>0,j)
+    j=D('jet');check('double jump: blue thrust glows, no flame puffs',j['air']==1 and j['t']>0.2 and j['cones']==[True,True] and j['puffs']==0,j)
     check('no white blocks on the double jump',j['bits']<=bits0,(bits0,j['bits']))
     pg.wait_for_timeout(800);j=D('jet');check('flames die out',j['t']<=0 and j['cones']==[False,False] and j['puffs']==0,j)
     check('no errors',not errs,errs[:3])
