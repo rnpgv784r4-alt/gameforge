@@ -32,7 +32,7 @@ try:
  with sync_playwright() as p:
     b=p.chromium.launch();ctx=b.new_context(viewport={'width':1180,'height':820});ctx.route('**/*',route)
     ctx.add_init_script("localStorage.setItem('gf-nm','Tester');")
-    pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if m.type in('error','warning') and ('Sprocket' in m.text or 'model off' in m.text) else None)
+    pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if m.type in('error','warning') and 'OrbDrone' not in m.text and ('Sprocket' in m.text or 'model off' in m.text) else None)
     pg.goto(SITE);pg.wait_for_timeout(400)
     D=lambda *a:pg.evaluate('a=>gfTest.game().debug(...a)',list(a))
     sp=lambda n,d='normal':pg.evaluate(f"()=>Engine.normalize(Engine.adventure({n},'{d}'))")

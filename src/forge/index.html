@@ -1328,6 +1328,78 @@ function create(root,spec,hooks){
     // for tests: current main-arc points of span i (local space), its brightness, and terminal charges
     function info(){return{spans:SP.map(s=>({on:s.on,s:+s.main.s.toFixed(3),a:s.a,b:s.b,pts:s.pts&&s.on?[s.pts[0],s.pts[16],s.pts[32],s.pts[48],s.pts[64]]:null,maxOff:s.pts?Math.max(...s.pts.map(p=>Math.hypot(p[1]-s.a[1],p[2]-s.a[2]))):0,fork:+Math.max(0,...s.br.map(r=>r.s)).toFixed(3)})),charge:TM.map(t=>+t.charge.toFixed(3)),verts:V};}
     update(0);return{group,update,setSpanActive,setTerminalCharge,dispose,info};}
+  // ================= OrbDrone (models/orb-drone.glb) =================
+  // The 1950s tin drone replaces the old ball-and-ring "drone" enemy (same placement, hover, hit points,
+  // collider and damage). Ported from OrbDrone.mjs to the engine's conventions:
+  //  - amber lamp while idle; on attack the lamp turns red and the head plays ChargeWobble (0.5 s warning)
+  //  - aim locks at 0.32 s, then three 95 ms blue-white pulses 140 ms apart from the centre of the eye
+  //  - each pulse stops at the first platform or Pip; the whole burst can cost at most 1 heart (old shot = 1 heart)
+  //  - faint blue static crawls on the three antenna rings every 1.6-4 s
+  //  - on defeat: warm flash, smoke puff, caps / antenna / two panels fly off, bounce on platforms, fall through gaps
+  // All bolts / static of every drone go into one shared additive ribbon (1 draw call).
+  const ORB_URL='models/orb-drone.glb',ORB_T={warn:0.5,lock:0.32,gap:0.14,life:0.095,rec:1.15,range:15};
+  const ORB={fx:null,dead:[],puffGeo:null};
+  function orbFx(){if(!ORB.fx||ORB.fx.m.parent!==world){ORB.fx=mkRibbon(2400);ORB.dead=[];}return ORB.fx;}
+  function skinOrb(e,G){try{const g=e.g,old=g.userData.body,s=e.size;const body=new T.Group(),pivot=new T.Group();pivot.position.y=0.5*s;body.add(pivot);
+      const inner=T.SkeletonUtils.clone(G.scene);inner.scale.setScalar(s);pivot.add(inner);// shell diameter is ~1 unit = old orb body (antenna not counted)
+      const N=n=>inner.getObjectByName(n);const head=N('HeadPivot'),eye=N('EyeSocket'),lamp=[N('Lamp'),N('InnerLamp')].filter(Boolean),parts=['CapL','CapR','Antenna','Panel1','Panel3'].map(N);
+      if(!head||!eye||parts.some(p=>!p))throw Error('OrbDrone.glb nodes missing');
+      inner.traverse(o=>{if(o.isMesh){o.castShadow=/^Panel|InnerShell/.test(o.name);o.receiveShadow=false;o.frustumCulled=false;}});// only the shell casts a shadow (iPad)
+      for(const p of lamp)p.material=p.material.clone();const idle=lamp.map(p=>[p.material.color.clone(),p.material.emissive.clone()]);
+      const mixer=new T.AnimationMixer(inner),clip=(G.animations||[]).find(a=>a.name==='ChargeWobble');const wob=clip?mixer.clipAction(clip):null;if(wob){wob.setLoop(T.LoopOnce,1);wob.clampWhenFinished=false;}
+      g.remove(old);g.add(body);g.userData.body=body;e.mdl=true;
+      e.orb={inner,pivot,head,eye,lamp,idle,parts,mixer,wob,ant:N('Antenna'),tip:N('Tip'),phase:'idle',time:0,shots:0,lock:null,dmg:false,stat:1+Math.random()*2,bolts:[],clock:0,pitch:0};orbFx();
+    }catch(err){console.warn('OrbDrone model off',err);}}
+  function orbTint(O,warn){O.lamp.forEach((p,i)=>{if(warn){p.material.color.setHex(0xff1709);p.material.emissive.setHex(0xff1604);}else{p.material.color.copy(O.idle[i][0]);p.material.emissive.copy(O.idle[i][1]);}});}
+  const orbW=(o,v)=>o.getWorldPosition(v||v3());
+  const orbChest=()=>mode==='play'&&pl.hp>0?v3(pl.p.x,pl.p.y+1.0,pl.p.z):null;
+  // first thing on the segment a->b: a platform/wall, or Pip's body (capsule r 0.42 from feet+0.25 to feet+1.35)
+  function orbTrace(a,b){const d=v3(b.x-a.x,b.y-a.y,b.z-a.z),L=d.length(),n=Math.ceil(L/0.08),p=v3(),f0=v3(pl.p.x,pl.p.y+0.25,pl.p.z),f1=v3(pl.p.x,pl.p.y+1.35,pl.p.z);
+    for(let i=1;i<=n;i++){p.set(a.x+d.x*i/n,a.y+d.y*i/n,a.z+d.z*i/n);if(segDist(p,f0,f1)<0.42)return{point:p.clone(),player:true};if(inSolid(p))return{point:p.clone(),player:false};}return null;}
+  function orbWindUp(e){const O=e.orb;if(!O||!e.alive||O.phase!=='idle'||!orbChest())return false;O.lock=null;O.phase='charge';O.time=0;O.shots=0;O.dmg=false;orbTint(O,true);if(O.wob){O.wob.reset();O.wob.play();}Audio.play('charge',0.35,1.6);return true;}
+  function orbZap(e){const O=e.orb;if(!O.lock)return;e.g.updateMatrixWorld(true);const a=orbW(O.eye),dir=v3(O.lock.x-a.x,O.lock.y-a.y,O.lock.z-a.z).normalize();
+    const end=v3(O.lock.x+dir.x*4,O.lock.y+dir.y*4,O.lock.z+dir.z*4),hit=orbTrace(a,end),imp=hit?hit.point:end,pc=hit&&hit.player;
+    const to=()=>pc?(orbChest()||imp):imp;O.bolts.push({to,w:0.044*e.size,c:[0.4,0.73,1],k:1,life:ORB_T.life,age:0},{to,w:0.022*e.size,c:[1,1,1],k:1.2,life:ORB_T.life*0.9,age:0});
+    Audio.play('teslazap',0.45,1.5);burst(imp.x,imp.y,imp.z,pc?7:4,pc?'#bfe4ff':'#66baff');
+    if(pc&&!O.dmg){O.dmg=true;const dx=pl.p.x-e.pos.x,dz=pl.p.z-e.pos.z,l=Math.hypot(dx,dz)||1;hurt(1,false,{x:dx/l,z:dz/l});}}
+  function stepOrb(e,dt,d){const O=e.orb,R=orbFx();
+    // face Pip: yaw on the enemy group (as before), gentle pitch on the shell so the round eye looks at him
+    if(d<20){const c=orbChest();if(c){const want=Math.max(-0.45,Math.min(0.45,Math.atan2(e.g.position.y+0.5*e.size-c.y,Math.max(1,d))));O.pitch+=(want-O.pitch)*Math.min(1,dt*6);O.pivot.rotation.x=O.pitch;}}
+    e.g.visible=Math.hypot(camera.position.x-e.pos.x,camera.position.z-e.pos.z)<55;
+    let rem=Math.min(Math.max(dt,0),0.25);while(rem>0){const h=Math.min(rem,1/60);rem-=h;O.clock+=h;O.mixer.update(h);O.time+=h;O.stat-=h;
+      if(O.phase==='charge'&&O.time>=ORB_T.lock&&!O.lock){const c=orbChest();O.lock=c?c.clone():null;}
+      if(O.phase==='charge'&&O.time>=ORB_T.warn){O.phase='burst';O.time=0;}
+      if(O.phase==='burst'&&O.time>=O.shots*ORB_T.gap){orbZap(e);O.shots++;if(O.shots===3){O.phase='recover';O.time=0;orbTint(O,false);}}
+      if(O.phase==='recover'&&O.time>=ORB_T.rec)O.phase='idle';
+      if(O.stat<=0&&O.phase==='idle'){O.stat=1.6+Math.random()*2.4;O.statT=0.1;O.statSeed=Math.random()*1e9;}}
+    if(!e.g.visible)return;e.g.updateMatrixWorld(true);
+    // lightning ring around the drone (horizontal, at the shell's middle): it marks the shock zone
+    {const cx=e.g.position.x,cy=e.g.position.y+0.5*e.size,cz=e.g.position.z,rr=e.r+0.2,n=30,sp=O.clock*2.2,r=rng('ring'+e.home.x+e.home.z+Math.floor(t*24)),hot=O.shock>0?1.6:1;let p0=null,f=null;
+      for(let i=0;i<=n;i++){const an=sp+i/n*6.2832,j=i===n?0:(r()-0.5)*0.12*e.size,q=v3(cx+Math.cos(an)*(rr+j),cy+Math.sin(an*3+O.clock*5)*0.05*e.size+(i===n?0:(r()-0.5)*0.08*e.size),cz+Math.sin(an)*(rr+j));
+        if(i===n)q.copy(f);if(!f)f=q;if(p0){R.seg(p0,q,0.035*e.size,[1,1,1],[0.6,0.82,1],0.9*hot,0.9*hot);R.seg(p0,q,0.09*e.size,[0.35,0.55,1],[0.5,0.35,1],0.35*hot,0.35*hot);}p0=q;}
+      if(r()<0.35){const an=r()*6.28,q0=v3(cx+Math.cos(an)*rr,cy,cz+Math.sin(an)*rr),q1=v3(cx+Math.cos(an+0.25)*(rr+0.25*e.size),cy+(r()-0.5)*0.3*e.size,cz+Math.sin(an+0.25)*(rr+0.25*e.size));R.seg(q0,q1,0.025*e.size,[1,1,1],[0.5,0.7,1],0.8,0.4);}
+      if(O.shock>0)O.shock-=dt;}
+    // live bolts follow the moving eye; jitter re-rolled every frame
+    const a=orbW(O.eye);for(let i=O.bolts.length-1;i>=0;i--){const B=O.bolts[i];B.age+=dt;if(B.age>=B.life){O.bolts.splice(i,1);continue;}const b=B.to(),k=B.k*(1-B.age/B.life*0.5);
+      let p=a;for(let j=1;j<=8;j++){const u=j/8,q=j<8?v3(a.x+(b.x-a.x)*u+(Math.random()-0.5)*2*B.w,a.y+(b.y-a.y)*u+(Math.random()-0.5)*2*B.w,a.z+(b.z-a.z)*u+(Math.random()-0.5)*2*B.w):b;R.seg(p,q,B.w*0.5,B.c,B.c,k,k);p=q;}}
+    // antenna static: short arcs on each ring, then ring -> tip
+    if(O.statT>0&&O.ant){O.statT-=dt;const r=rng('st'+O.statSeed+Math.floor(t*30)),pt=(rad,y,an)=>O.ant.localToWorld(v3(rad*Math.cos(an),y,rad*Math.sin(an))),w=0.012*e.size,c=[0.46,0.78,1];
+      for(const[y,rad]of[[0.14,0.17],[0.265,0.121],[0.38,0.078]]){const a0=r()*6.28;let p=pt(rad,y,a0);for(let s=1;s<=4;s++){const q=pt(rad,y,a0+1.6*s/4);q.y+=(r()-0.5)*0.03*e.size;R.seg(p,q,w,c,c,0.55,0.55);p=q;}}
+      const tp=O.tip?orbW(O.tip):pt(0,0.56,0);R.seg(pt(0.078,0.38,O.clock*3),tp,w*1.4,c,[0.7,0.9,1],0.6,0.7);}}
+  // defeat: cancel the attack at once, flash + smoke, throw five parts (copies; the drone itself is just hidden)
+  function orbDestroy(e){const O=e.orb;if(!O)return;O.phase='dead';O.bolts=[];O.lock=null;O.statT=0;if(O.mixer)O.mixer.stopAllAction();orbTint(O,false);
+    e.g.updateMatrixWorld(true);const u=e.size,c=orbW(O.head);
+    for(const p of O.parts){const piece=p.clone(true),pos=orbW(p);piece.position.copy(pos);if(p.getWorldQuaternion)p.getWorldQuaternion(piece.quaternion);if(p.getWorldScale)p.getWorldScale(piece.scale);world.add(piece);
+      ORB.dead.push({o:piece,pos,v:v3((Math.random()-0.5)*3.4,1.4+Math.random()*1.4,(Math.random()-0.5)*3.4).multiplyScalar(u*1.6),w:v3((Math.random()-0.5)*10,(Math.random()-0.5)*10,(Math.random()-0.5)*10),r:0.07*u,life:2.1,age:0,g:7*u*1.6});}
+    if(!ORB.puffGeo){ORB.puffGeo=new T.IcosahedronGeometry(1,1);ORB.puffGeo.userData.keep=true;}
+    for(let i=0;i<12;i++){const smoke=i>=4,m=new T.MeshBasicMaterial({color:smoke?0x7c7881:0xffb53a,transparent:true,depthWrite:false}),o=new T.Mesh(ORB.puffGeo,m);o.position.copy(c);const rad=(0.08+Math.random()*0.13)*u*1.4;o.scale.setScalar(rad);world.add(o);
+      ORB.dead.push({o,puff:true,smoke,rad,pos:c.clone(),v:v3((Math.random()-0.5)*1.7,0.45+Math.random()*1.15,(Math.random()-0.5)*1.7).multiplyScalar(u),life:smoke?0.4+Math.random()*0.32:0.09+Math.random()*0.1,age:0});}}
+  function stepOrbDead(dt){for(let i=ORB.dead.length-1;i>=0;i--){const f=ORB.dead[i];f.age+=dt;if(f.age>=f.life){world.remove(f.o);if(f.puff&&f.o.material.dispose)f.o.material.dispose();ORB.dead.splice(i,1);continue;}const k=f.age/f.life;
+      if(f.puff){f.pos.addScaledVector(f.v,dt);f.o.position.copy(f.pos);f.o.scale.setScalar(f.rad*(1+k*1.8));f.o.material.opacity=(f.smoke?0.45:1)*(1-k);continue;}
+      const prev=f.pos.y;f.v.y-=f.g*dt;f.pos.addScaledVector(f.v,dt);const fl=topAt(f.pos.x,f.pos.z,prev);
+      if(fl!==null&&prev>=fl+f.r-0.001&&f.pos.y<=fl+f.r&&f.v.y<0){f.pos.y=fl+f.r;f.v.y*=-0.39;f.v.x*=0.68;f.v.z*=0.68;f.w.multiplyScalar(0.65);}
+      f.o.position.copy(f.pos);f.o.rotation.x+=f.w.x*dt;f.o.rotation.y+=f.w.y*dt;f.o.rotation.z+=f.w.z*dt;if(k>0.8)f.o.scale.multiplyScalar(1-dt*4);}}
+  function orbReset(e){const O=e.orb;if(!O)return;O.phase='idle';O.time=0;O.shots=0;O.lock=null;O.bolts=[];O.dmg=false;O.statT=0;orbTint(O,false);if(O.mixer)O.mixer.stopAllAction();}
   function zig(mesh,half,y,w,seed,amp){const r=rng('z'+seed);const pts=[];for(let i=0;i<=ARC_S;i++){const u=i/ARC_S;const e=i===0||i===ARC_S?0:1;pts.push([-half+2*half*u,y+(r()-0.5)*2*amp*e,(r()-0.5)*2*amp*e]);}
     const a=mesh.geometry.attributes.position,arr=a.array;let o=0;const quad=(p,q,dy,dz)=>{const v=[[p[0],p[1]-dy,p[2]-dz],[p[0],p[1]+dy,p[2]+dz],[q[0],q[1]+dy,q[2]+dz],[p[0],p[1]-dy,p[2]-dz],[q[0],q[1]+dy,q[2]+dz],[q[0],q[1]-dy,q[2]-dz]];for(const x of v){arr[o++]=x[0];arr[o++]=x[1];arr[o++]=x[2];}};
     for(let i=0;i<ARC_S;i++){quad(pts[i],pts[i+1],w,0);quad(pts[i],pts[i+1],0,w);}
@@ -1447,6 +1519,7 @@ function create(root,spec,hooks){
     for(const e of enemies)if(e.attack==='laser'){e.las={st:'cool',tm:2.2,dir:v3(0,0,1),beam:beamObj('#ff2448',0.06)};e.las.beam.g.visible=false;ADV.sentries.push(e);
       const url='models/sentry-x9.glb';if(GLB.v[url])skinSentry(e,GLB.v[url]);else loadGLB(url).then(G=>{if(G&&e.alive&&e.g.parent&&!e.mdl)skinSentry(e,G);});}
     // minor orange robots -> Sprocket-S4 (all adventure levels, every difficulty)
+    for(const e of enemies)if(e.type==='drone'&&!e.isBoss){if(GLB.v[ORB_URL])skinOrb(e,GLB.v[ORB_URL]);else loadGLB(ORB_URL).then(G=>{if(G&&enemies.includes(e)&&!e.mdl)skinOrb(e,G);});}
     for(const e of enemies)if(e.type==='robot'&&!e.isBoss&&e.attack!=='laser'){if(GLB.v[SPR_URL])skinSprocket(e,GLB.v[SPR_URL]);else loadGLB(SPR_URL).then(G=>{if(G&&e.g.parent&&!e.mdl&&enemies.includes(e))skinSprocket(e,G);});}
     // the Dread-Eye
     if(A.core){const C=A.core;const g=new T.Group();g.position.set(C.x,C.y,C.z);world.add(g);
@@ -1714,7 +1787,7 @@ function create(root,spec,hooks){
     const cp=fromCp&&pl.cp;
     if(cp){pl.p.copy(cp);pl.safe.copy(cp);if(!S.adv)runT=0;lastTick=-1;}else{pl.p.set(0,0.01,0);pl.safe.set(0,0.01,0);pl.coins=0;pl.cp=null;runT=0;
       for(const c of coins){c.got=false;c.o.visible=true;}for(const c of cps){c.got=false;c.fm.color.set('#47d16a');}evOnce.clear();lastTick=-1;
-      for(const e of enemies){if(!e.alive){e.alive=true;world.add(e.g);}e.hp=e.max;e.pos.copy(e.home);}}
+      for(const e of enemies){if(!e.alive){e.alive=true;world.add(e.g);}e.hp=e.max;e.pos.copy(e.home);if(e.orb)orbReset(e);}}
     pl.v.set(0,0,0);pl.hp=S.player.hp;pl.inv=0;pl.ry=Math.PI;yaw=0;mode='play';pl.dashT=0;pl.airDash=false;
     for(const s of solids){if(s.kind==='crumble'){s.gone=false;s.g.visible=true;s.crumbleT=-1;}}
     resetShop();advReset(fromCp);
@@ -1788,7 +1861,7 @@ function create(root,spec,hooks){
     const cu=hooks.endScreen&&hooks.endScreen({win,time:runT,coins:pl.coins});if(cu){if(cu.h)box.querySelector('h2').textContent=cu.h;if(cu.p)box.querySelector('p').textContent=cu.p;if(cu.btn)box.querySelector('button').textContent=cu.btn;}
     if(win&&S.adv)for(let i=0;i<5;i++)setTimeout(()=>burst(pl.p.x+(Math.random()-.5)*6,pl.p.y+3+Math.random()*3,pl.p.z+(Math.random()-.5)*6,30,null),i*180);
     box.classList.add('on');if(hooks.onEnd)hooks.onEnd({win,time:runT,coins:pl.coins});}
-  function pop(e){e.alive=false;world.remove(e.g);emit('pop');burst(e.pos.x,e.pos.y+e.r,e.pos.z,e.isBoss?60:22,null);
+  function pop(e){if(e.orb)orbDestroy(e);e.alive=false;world.remove(e.g);emit('pop');burst(e.pos.x,e.pos.y+e.r,e.pos.z,e.isBoss?60:22,null);
     if(e.isBoss){toast((e.name||'Boss')+' popped!'+(S.adv&&S.adv.lock==='boss'?' The rocket is unlocked!':''),2600);if(S.win==='boss')setTimeout(()=>end(true),700);}}
   const bitGeo=new T.BoxGeometry(0.16,0.16,0.16);bitGeo.userData.keep=true;const confetti=['#ff4d6d','#ffd23f','#47d16a','#4dabff','#c58cff','#ffffff'];
   function burst(x,y,z,n,col){for(let i=0;i<n&&bits.length<260;i++){const o=add(bitGeo,mat(col||confetti[i%6]),x,y,z,world,false);bits.push({o,v:new T.Vector3((Math.random()-.5)*8,Math.random()*7+2,(Math.random()-.5)*8),life:0.9+Math.random()*0.5});}}
@@ -1895,6 +1968,7 @@ function create(root,spec,hooks){
       if(S.timeLimit){const left=S.timeLimit-runT;if(left<=10&&left>0){const sec=Math.ceil(left);if(sec!==lastTick){lastTick=sec;emit('timerlow');}}if(left<=0)end(false,'Time\'s up!');}
     }
     const es=S.tune.enemySpeed;
+    if(ORB.fx&&ORB.fx.m.parent===world)ORB.fx.begin();
     for(const e of enemies){if(!e.alive)continue;e.ph+=dt;
       const to=new T.Vector3(pl.p.x-e.pos.x,0,pl.p.z-e.pos.z);const d=to.length();const sp=(0.6+e.speed*0.35)*es*(e.isBoss?0.8:1);
       if(e.patrol){const k=Math.sin(t*e.patrol.speed*es+(e.ph0||(e.ph0=e.ph)))*e.patrol.dist;e.pos.x=e.home.x+(e.patrol.axis==='x'?k:0);e.pos.z=e.home.z+(e.patrol.axis==='z'?k:0);}
@@ -1904,12 +1978,15 @@ function create(root,spec,hooks){
       else{const hx=e.pos.x-e.home.x,hz=e.pos.z-e.home.z,hl=Math.hypot(hx,hz),lim=e.isBoss?12:8;if(hl>lim){e.pos.x=e.home.x+hx/hl*lim;e.pos.z=e.home.z+hz/hl*lim;}}
       e.g.position.set(e.pos.x,e.pos.y+(e.fly?Math.sin(e.ph*2)*0.3:0),e.pos.z);
       if(e.spr)stepSprocket(e,dt,to,d);else if(d<20)e.g.rotation.y=Math.atan2(to.x,to.z);
-      const b=e.g.userData.body;if(e.type==='slime')b.scale.set(1+Math.sin(e.ph*6)*0.08,1-Math.sin(e.ph*6)*0.08,1+Math.sin(e.ph*6)*0.08);else if(e.type==='drone')b.children[1].rotation.z+=dt*4;else if(!e.mdl)b.position.y=Math.abs(Math.sin(e.ph*5))*0.12*e.size;
+      const b=e.g.userData.body;if(e.type==='slime')b.scale.set(1+Math.sin(e.ph*6)*0.08,1-Math.sin(e.ph*6)*0.08,1+Math.sin(e.ph*6)*0.08);else if(e.type==='drone'&&!e.mdl&&b.children[1])b.children[1].rotation.z+=dt*4;else if(!e.mdl)b.position.y=Math.abs(Math.sin(e.ph*5))*0.12*e.size;
+      if(e.orb)stepOrb(e,dt,d);
       if(e.hit>0){e.hit-=dt;b.visible=Math.floor(e.hit*20)%2===0;}else b.visible=true;
-      if(mode==='play'){const cy=e.pos.y+e.r;if(d<e.r+0.5&&Math.abs(pl.p.y+0.8-cy)<e.r+0.9){hurt(1,false,{x:to.x/(d||1),z:to.z/(d||1)});}
+      if(mode==='play'){const cy=e.pos.y+e.r;if(d<e.r+0.5&&Math.abs(pl.p.y+0.8-cy)<e.r+0.9){if(e.orb&&pl.inv<=0){e.orb.shock=0.35;Audio.play('teslazap',0.7,1.2);burst(pl.p.x,pl.p.y+1,pl.p.z,8,'#bfe4ff');}hurt(1,false,{x:to.x/(d||1),z:to.z/(d||1)});}
+        if(e.orb){e.cd-=dt;if(e.shoots&&d<ORB_T.range&&e.cd<=0&&orbWindUp(e))e.cd=2.4+Math.random();}else
         if(e.shoots&&d<22){e.cd-=dt;if(e.cd<=0){e.cd=(e.isBoss?1.3:2.4)+Math.random();const o=new T.Vector3(e.pos.x,cy,e.pos.z);const aim=new T.Vector3(pl.p.x,pl.p.y+1,pl.p.z).sub(o).normalize();
           const n=e.isBoss?3:1;for(let i=0;i<n;i++){const a=(i-(n-1)/2)*0.25;const dv=aim.clone().applyAxisAngle(new T.Vector3(0,1,0),a);const sh=add(e.isBoss?shotGeo.big:shotGeo.ball,mat('#ff4d6d',true),o.x+dv.x*e.r,o.y,o.z+dv.z*e.r,world,false);eshots.push({o:sh,v:dv.multiplyScalar(e.isBoss?9:8),life:3});}}}}
     }
+    if(ORB.fx&&ORB.fx.m.parent===world)ORB.fx.end();stepOrbDead(dt);
     for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.o.position.addScaledVector(s.v,dt);let dead=s.life<=0;
       if(!dead&&inSolid(s.o.position)){dead=true;burst(s.o.position.x,s.o.position.y,s.o.position.z,5,s.col);}
       if(!dead)for(const e of enemies){if(!e.alive)continue;const c=e.pos.clone();c.y+=e.r;if(c.distanceTo(s.o.position)<e.r+0.25){dead=true;e.hp--;e.hit=0.3;burst(s.o.position.x,s.o.position.y,s.o.position.z,6,s.col);if(e.hp<=0)pop(e);break;}}
@@ -1989,6 +2066,11 @@ function create(root,spec,hooks){
       if(cmd==='core'&&ADV.core){while(ADV.core.phase===2)coreHit();return ADV.core.phase;}
       if(cmd==='boss'&&boss&&boss.alive){pop(boss);return true;}
       if(cmd==='fence'){return(ADV.lasers||[]).map(L=>({state:L.state,vis:L.fx.group.visible,pos:[L.g.position.x,L.g.position.y,L.g.position.z],axis:L.axis,on:L.on,off:L.off,ph:L.ph,move:!!L.move,hgt:L.hgt,n:L.n,...L.fx.info()}));}
+      if(cmd==='orb'){const f=v=>v?[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]:null;return{drones:enemies.map((e,i)=>({i,e})).filter(x=>x.e.type==='drone').map(({i,e})=>({i,alive:e.alive,mdl:!!e.orb,boss:!!e.isBoss,shoots:e.shoots,pos:f(e.pos),r:e.r,ringR:e.r+0.2,cd:e.cd,
+          phase:e.orb?e.orb.phase:null,lamp:e.orb?e.orb.lamp.map(l=>l.material.color.v!==undefined?l.material.color.v:l.material.color.getHex()):null,lock:e.orb?f(e.orb.lock):null,bolts:e.orb?e.orb.bolts.length:0,dmg:e.orb?e.orb.dmg:null,eye:e.orb?f(e.orb.eye.getWorldPosition(v3())):null,pitch:e.orb?e.orb.pitch:0,scale:e.orb?e.orb.inner.scale.x:0})),
+        dead:ORB.dead.map(d=>({puff:!!d.puff,p:f(d.pos),age:+d.age.toFixed(2)})),eshots:eshots.length,hp:pl.hp,inv:pl.inv};}
+      if(cmd==='orbcfg'){const e=enemies[a.i];if(a.hold)e.patrol={axis:'x',dist:0,speed:1};if(a.cd!=null)e.cd=a.cd;if(a.pos){e.pos.set(...a.pos);e.home.set(...a.pos);}if(a.kill){e.hp=0;pop(e);}if(a.wind)return orbWindUp(e);return true;}
+      if(cmd==='orbtrace'){const h=orbTrace(v3(...a.a),v3(...a.b));return h?{p:[h.point.x,h.point.y,h.point.z],player:h.player}:null;}
       if(cmd==='fencecount'){let n=0;scene.traverse(o=>{if(o.name==='TeslaFenceVFX')n++;});return n;}
       if(cmd==='fenceglsl')return{vs:TF_VS,fs:TF_FS,cvs:TF_CVS,cfs:TF_CFS};
       if(cmd==='fencebench'){const t0=performance.now();for(let i=0;i<a;i++)for(const L of ADV.lasers)L.fx.update(1/60);return(performance.now()-t0)/a;}
@@ -2048,7 +2130,7 @@ function adventure(n,diff){
   const coinRow=(p,k)=>{for(let i=0;i<k;i++)C.push([p.x,r2(p.y+1.1),r2(p.z+p.d/2-(i+0.5)*p.d/k)]);};
   const adv={level:n,rocket:true,lock:'none',fallHurt:false,debris:[],lasers:[],fields:[],streams:[],core:null};
   let goal=null,boss=null;
-  if(n===1){adv.intro='Level 1 · Space Jump — hop to the rocket! Jump, double-jump (tap twice) and blast the bad guys.';
+  if(n===1){
     go(0,0,2,4,4);go(2,0.5,2.5,4,4);go(-2,0.5,2.5,4,4);go(0,0,3,4,4,{move:{axis:'x',dist:2.5,speed:1}});
     const a=go(0,0.5,2.5,9,9,{coin:false});coinRow(a,3);foe(a,'slime',{hp:1,speed:2});
     go(3,0,2.5,4,4);go(3,1,2.5,4,4);go(0,0,2.5,4,4,{kind:'bounce'});
@@ -2057,7 +2139,7 @@ function adventure(n,diff){
     const c=go(2,0.5,2.5,9,9,{coin:false});coinRow(c,3);foe(c,'drone',{hp:2,speed:2,shoots:true,dx:-2});foe(c,'slime',{hp:2,speed:2,dx:2});
     go(0,0,3,4,4,{move:{axis:'y',dist:1.5,speed:1}});go(0,1,2.5,4,4);
     const f=go(0,0,2.5,12,12,{coin:false});foe(f,'robot',{hp:2,speed:2,dz:3});goal={x:f.x,y:f.y,z:r2(f.z-3)};}
-  if(n===2){adv.intro='Level 2 · Asteroid Alley — red rings mean a meteor is coming! Jump over glowing drifting rocks.';
+  if(n===2){
     go(0,0,3.5,4,4);go(2,1,3.5,4,4);go(-1,1.5,3.5,4,4);
     const a=go(0,0,4,12,12,{coin:false});coinRow(a,4);adv.debris.push({kind:'fall',x:a.x,y:a.y,z:a.z,w:11,d:11,every:1.6});foe(a,'drone',{hp:2,speed:2,shoots:true,dx:3});
     go(0,0,4,4,4,{move:{axis:'x',dist:3,speed:1.2}});
@@ -2073,7 +2155,7 @@ function adventure(n,diff){
     go(-3,2,4,4,4);go(-3,2,4,4,4);
     const f=go(0,0,4,14,14,{coin:false});coinRow(f,3);adv.debris.push({kind:'fall',x:f.x,y:f.y,z:f.z,w:13,d:13,every:1.4});
     foe(f,'drone',{hp:2,speed:2,shoots:true,dx:-4});foe(f,'drone',{hp:2,speed:2,shoots:true,dx:4});goal={x:f.x,y:f.y,z:r2(f.z-4)};}
-  if(n===3){adv.intro='Level 3 · Tesla Gates — cross the lasers on green, ride the low gravity, then beat the Sentry!';adv.lock='boss';
+  if(n===3){adv.lock='boss';
     go(0,0,3,4,4);
     const k1=go(0,0,3,6,18,{coin:false});coinRow(k1,4);
     adv.lasers.push({x:k1.x,y:k1.y,z:r2(k1.z+4),len:6,axis:'x',on:1.6,off:1.8,ph:0,n:4,hgt:4.6});
@@ -2094,7 +2176,7 @@ function adventure(n,diff){
     const ar=go(0,0,3,18,18,{coin:false});coinRow(ar,4);cp(ar);
     boss={type:'robot',name:'Sentry X-9',x:ar.x,y:ar.y,z:r2(ar.z-3),hp:14,speed:2.5,shoots:false,attack:'laser',color:'#ff2448',size:2.4};
     const f=go(0,0,2.5,8,8);goal={x:f.x,y:f.y,z:f.z};}
-  if(n===4){adv.intro='Level 4 · Dread-Eye — three trials, then the Dread-Eye. Falling costs a heart now. Good luck, Pip!';adv.lock='core';adv.fallHurt=true;
+  if(n===4){adv.lock='core';adv.fallHurt=true;
     const A=go(0,0,2,8,6);
     // Trial 1: lanes of sliding, spinning asteroids
     const sp=[3,-3.6,4.2,-4.8,5.2];let z=A.z-3-1.2-1.5;
@@ -2124,8 +2206,6 @@ function adventure(n,diff){
   for(const f of adv.fields)if(f.type==='well')f.pull=r2(f.pull*D.pull);
   for(const e of E)e.hp+=D.hpE;
   if(boss)boss.hp=D.boss;if(adv.core){adv.core.hp=D.coreHp;adv.core.beamSpeed=D.beam;}
-  if(diff==='easy')adv.intro=adv.intro.replace(' Falling costs a heart now.','');
-  if(diff==='hard'&&n===3)adv.intro+=' (Hard: falling costs a heart.)';
   return{title:n+' · '+ADV_NAMES[n-1]+(diff==='normal'?'':' ('+(diff==='easy'?'Easy':'Hard')+')'),note:'',theme:{sky:'#02030a',ground:'#3a3f4f',floor:'void',light:'night',decor:'crystals',env:'space'},style:'cartoon',camera:'third',kind:'adventure',
     player:{speed:6,jump:6,gravity:5,hp:D.hp,color:'#ff5a36'},blaster:{kind:'laser',color:'#4dfff0',rate:6},tune:{enemySpeed:D.es},
     platforms:P,hazards:[],coins:C,checkpoints:CP,enemies:E,boss,goal,win:'goal',timeLimit:0,music:n===4?'orchestral':'synthwave',zones:[],sounds:{},adv};

@@ -26,6 +26,7 @@ Then copy those two files to the repo root.
   python3 src/test/t_fence.py    (Level 3 Tesla fence: timing, damage, real-shader WebGL preview)
   python3 src/test/t_link.py     (home page order + #play=space direct link)
   python3 src/test/t_title.py    (yellow arcade level title, placement above Pip)
+  python3 src/test/t_orb.py      (tin OrbDrone: charge, 3-pulse burst, cover, shock ring, debris, fallback)
 - Leaderboard: worker route /scores, stored in the LIMITS KV under board:adventure:v1. Redeploy the worker after changing it.
 - Adventure levels are defined in engine.js: function adventure(n). Mechanics: '// ===== Adventure mechanics' block.
 - Add ?debug=1 to the site URL for an on-screen error box.
