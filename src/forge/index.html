@@ -231,6 +231,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 @keyframes gflow{to{transform:scale(1.18)}}
 @media(max-width:600px){.gf-boss{top:calc(max(8px,env(safe-area-inset-top)) + 64px);left:auto;right:12px;transform:none;width:44%}}
 .gf-root canvas.gf-lt{position:absolute;inset:auto;left:50%;top:18%;transform:translate(-50%,-8px);pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;image-rendering:pixelated;z-index:3}.gf-root canvas.gf-lt.on{opacity:1;transform:translate(-50%,0)}
+.gf-root,.gf-root *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.gf-root input,.gf-root textarea{-webkit-user-select:text;user-select:text}
 .gf-toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);color:#fff;font-family:"Lilita One",Nunito,sans-serif;font-size:30px;text-shadow:0 3px 0 #0009;pointer-events:none;opacity:0;transition:opacity .3s;text-align:center;width:90%}
 .gf-toast.on{opacity:1}
 .gf-flash{position:absolute;inset:0;background:#ff2d55;opacity:0;pointer-events:none;transition:opacity .25s}
@@ -1348,7 +1349,8 @@ function create(root,spec,hooks){
       for(const p of lamp)p.material=p.material.clone();const idle=lamp.map(p=>[p.material.color.clone(),p.material.emissive.clone()]);
       const mixer=new T.AnimationMixer(inner),clip=(G.animations||[]).find(a=>a.name==='ChargeWobble');const wob=clip?mixer.clipAction(clip):null;if(wob){wob.setLoop(T.LoopOnce,1);wob.clampWhenFinished=false;}
       g.remove(old);g.add(body);g.userData.body=body;e.mdl=true;
-      e.orb={inner,pivot,head,eye,lamp,idle,parts,mixer,wob,ant:N('Antenna'),tip:N('Tip'),phase:'idle',time:0,shots:0,lock:null,dmg:false,stat:1+Math.random()*2,bolts:[],clock:0,pitch:0};orbFx();
+      const tip=N('Tip');let tipGlow=null,tipMat=null;if(tip){if(tip.material){tip.material=tip.material.clone();tipMat=tip.material;}tipGlow=add(GEO.sph(1,12,8),glowM('#ff2a1a',0),0,0,0,tip,false);tipGlow.scale.setScalar(1.9);tipGlow.visible=false;}
+      e.orb={heat:0,tipGlow,tipMat,inner,pivot,head,eye,lamp,idle,parts,mixer,wob,ant:N('Antenna'),tip,phase:'idle',time:0,shots:0,lock:null,dmg:false,stat:1+Math.random()*2,bolts:[],clock:0,pitch:0};orbFx();
     }catch(err){console.warn('OrbDrone model off',err);}}
   function orbTint(O,warn){O.lamp.forEach((p,i)=>{if(warn){p.material.color.setHex(0xff1709);p.material.emissive.setHex(0xff1604);}else{p.material.color.copy(O.idle[i][0]);p.material.emissive.copy(O.idle[i][1]);}});}
   const orbW=(o,v)=>o.getWorldPosition(v||v3());
@@ -1372,12 +1374,15 @@ function create(root,spec,hooks){
       if(O.phase==='burst'&&O.time>=O.shots*ORB_T.gap){orbZap(e);O.shots++;if(O.shots===3){O.phase='recover';O.time=0;orbTint(O,false);}}
       if(O.phase==='recover'&&O.time>=ORB_T.rec)O.phase='idle';
       if(O.stat<=0&&O.phase==='idle'){O.stat=1.6+Math.random()*2.4;O.statT=0.1;O.statSeed=Math.random()*1e9;}}
+    {const want=O.phase==='charge'?Math.min(1,O.time/ORB_T.warn):O.phase==='burst'?1:O.phase==='recover'?Math.max(0,1-O.time/ORB_T.rec):0;O.heat=O.phase==='recover'?want:O.heat+(want-O.heat)*Math.min(1,dt*12);
+      if(O.tipGlow){O.tipGlow.visible=O.heat>0.02;O.tipGlow.material.opacity=0.85*O.heat;O.tipGlow.scale.setScalar(1.5+0.9*O.heat+(O.phase==='burst'?0.3*Math.sin(O.clock*60):0));}
+      if(O.tipMat&&O.tipMat.emissive){O.tipMat.emissive.setRGB?O.tipMat.emissive.setRGB(O.heat,0.08*O.heat,0.03*O.heat):O.tipMat.emissive.setHex(O.heat>0.5?0xff1709:0);if('emissiveIntensity'in O.tipMat)O.tipMat.emissiveIntensity=1+2*O.heat;}}
     if(!e.g.visible)return;e.g.updateMatrixWorld(true);
     // lightning ring around the drone (horizontal, at the shell's middle): it marks the shock zone
-    {const cx=e.g.position.x,cy=e.g.position.y+0.5*e.size,cz=e.g.position.z,rr=e.r+0.2,n=30,sp=O.clock*2.2,r=rng('ring'+e.home.x+e.home.z+Math.floor(t*24)),hot=O.shock>0?1.6:1;let p0=null,f=null;
+    {const cx=e.g.position.x,cy=e.g.position.y+0.5*e.size,cz=e.g.position.z,rr=e.r+0.2,n=30,sp=O.clock*2.2,r=rng('ring'+e.home.x+e.home.z+Math.floor(t*24)),hot=O.shock>0?2.6:(0.75+0.25*Math.sin(O.clock*23));let p0=null,f=null;
       for(let i=0;i<=n;i++){const an=sp+i/n*6.2832,j=i===n?0:(r()-0.5)*0.12*e.size,q=v3(cx+Math.cos(an)*(rr+j),cy+Math.sin(an*3+O.clock*5)*0.05*e.size+(i===n?0:(r()-0.5)*0.08*e.size),cz+Math.sin(an)*(rr+j));
-        if(i===n)q.copy(f);if(!f)f=q;if(p0){R.seg(p0,q,0.035*e.size,[1,1,1],[0.6,0.82,1],0.9*hot,0.9*hot);R.seg(p0,q,0.09*e.size,[0.35,0.55,1],[0.5,0.35,1],0.35*hot,0.35*hot);}p0=q;}
-      if(r()<0.35){const an=r()*6.28,q0=v3(cx+Math.cos(an)*rr,cy,cz+Math.sin(an)*rr),q1=v3(cx+Math.cos(an+0.25)*(rr+0.25*e.size),cy+(r()-0.5)*0.3*e.size,cz+Math.sin(an+0.25)*(rr+0.25*e.size));R.seg(q0,q1,0.025*e.size,[1,1,1],[0.5,0.7,1],0.8,0.4);}
+        if(i===n)q.copy(f);if(!f)f=q;if(p0){R.seg(p0,q,0.02*e.size,[0.85,0.93,1],[0.6,0.8,1],0.3*hot,0.3*hot);R.seg(p0,q,0.06*e.size,[0.3,0.5,1],[0.45,0.3,1],0.1*hot,0.1*hot);}p0=q;}
+      if(r()<0.2){const an=r()*6.28,q0=v3(cx+Math.cos(an)*rr,cy,cz+Math.sin(an)*rr),q1=v3(cx+Math.cos(an+0.25)*(rr+0.25*e.size),cy+(r()-0.5)*0.3*e.size,cz+Math.sin(an+0.25)*(rr+0.25*e.size));R.seg(q0,q1,0.018*e.size,[0.85,0.93,1],[0.5,0.7,1],0.35,0.15);}
       if(O.shock>0)O.shock-=dt;}
     // live bolts follow the moving eye; jitter re-rolled every frame
     const a=orbW(O.eye);for(let i=O.bolts.length-1;i>=0;i--){const B=O.bolts[i];B.age+=dt;if(B.age>=B.life){O.bolts.splice(i,1);continue;}const b=B.to(),k=B.k*(1-B.age/B.life*0.5);
@@ -1399,7 +1404,7 @@ function create(root,spec,hooks){
       const prev=f.pos.y;f.v.y-=f.g*dt;f.pos.addScaledVector(f.v,dt);const fl=topAt(f.pos.x,f.pos.z,prev);
       if(fl!==null&&prev>=fl+f.r-0.001&&f.pos.y<=fl+f.r&&f.v.y<0){f.pos.y=fl+f.r;f.v.y*=-0.39;f.v.x*=0.68;f.v.z*=0.68;f.w.multiplyScalar(0.65);}
       f.o.position.copy(f.pos);f.o.rotation.x+=f.w.x*dt;f.o.rotation.y+=f.w.y*dt;f.o.rotation.z+=f.w.z*dt;if(k>0.8)f.o.scale.multiplyScalar(1-dt*4);}}
-  function orbReset(e){const O=e.orb;if(!O)return;O.phase='idle';O.time=0;O.shots=0;O.lock=null;O.bolts=[];O.dmg=false;O.statT=0;orbTint(O,false);if(O.mixer)O.mixer.stopAllAction();}
+  function orbReset(e){const O=e.orb;if(!O)return;O.heat=0;if(O.tipGlow)O.tipGlow.visible=false;O.phase='idle';O.time=0;O.shots=0;O.lock=null;O.bolts=[];O.dmg=false;O.statT=0;orbTint(O,false);if(O.mixer)O.mixer.stopAllAction();}
   function zig(mesh,half,y,w,seed,amp){const r=rng('z'+seed);const pts=[];for(let i=0;i<=ARC_S;i++){const u=i/ARC_S;const e=i===0||i===ARC_S?0:1;pts.push([-half+2*half*u,y+(r()-0.5)*2*amp*e,(r()-0.5)*2*amp*e]);}
     const a=mesh.geometry.attributes.position,arr=a.array;let o=0;const quad=(p,q,dy,dz)=>{const v=[[p[0],p[1]-dy,p[2]-dz],[p[0],p[1]+dy,p[2]+dz],[q[0],q[1]+dy,q[2]+dz],[p[0],p[1]-dy,p[2]-dz],[q[0],q[1]+dy,q[2]+dz],[q[0],q[1]-dy,q[2]-dz]];for(const x of v){arr[o++]=x[0];arr[o++]=x[1];arr[o++]=x[2];}};
     for(let i=0;i<ARC_S;i++){quad(pts[i],pts[i+1],w,0);quad(pts[i],pts[i+1],0,w);}
@@ -2067,7 +2072,7 @@ function create(root,spec,hooks){
       if(cmd==='boss'&&boss&&boss.alive){pop(boss);return true;}
       if(cmd==='fence'){return(ADV.lasers||[]).map(L=>({state:L.state,vis:L.fx.group.visible,pos:[L.g.position.x,L.g.position.y,L.g.position.z],axis:L.axis,on:L.on,off:L.off,ph:L.ph,move:!!L.move,hgt:L.hgt,n:L.n,...L.fx.info()}));}
       if(cmd==='orb'){const f=v=>v?[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]:null;return{drones:enemies.map((e,i)=>({i,e})).filter(x=>x.e.type==='drone').map(({i,e})=>({i,alive:e.alive,mdl:!!e.orb,boss:!!e.isBoss,shoots:e.shoots,pos:f(e.pos),r:e.r,ringR:e.r+0.2,cd:e.cd,
-          phase:e.orb?e.orb.phase:null,lamp:e.orb?e.orb.lamp.map(l=>l.material.color.v!==undefined?l.material.color.v:l.material.color.getHex()):null,lock:e.orb?f(e.orb.lock):null,bolts:e.orb?e.orb.bolts.length:0,dmg:e.orb?e.orb.dmg:null,eye:e.orb?f(e.orb.eye.getWorldPosition(v3())):null,pitch:e.orb?e.orb.pitch:0,scale:e.orb?e.orb.inner.scale.x:0})),
+          phase:e.orb?e.orb.phase:null,lamp:e.orb?e.orb.lamp.map(l=>l.material.color.v!==undefined?l.material.color.v:l.material.color.getHex()):null,lock:e.orb?f(e.orb.lock):null,bolts:e.orb?e.orb.bolts.length:0,dmg:e.orb?e.orb.dmg:null,eye:e.orb?f(e.orb.eye.getWorldPosition(v3())):null,pitch:e.orb?e.orb.pitch:0,heat:e.orb?+e.orb.heat.toFixed(2):0,scale:e.orb?e.orb.inner.scale.x:0})),
         dead:ORB.dead.map(d=>({puff:!!d.puff,p:f(d.pos),age:+d.age.toFixed(2)})),eshots:eshots.length,hp:pl.hp,inv:pl.inv};}
       if(cmd==='orbcfg'){const e=enemies[a.i];if(a.hold)e.patrol={axis:'x',dist:0,speed:1};if(a.cd!=null)e.cd=a.cd;if(a.pos){e.pos.set(...a.pos);e.home.set(...a.pos);}if(a.kill){e.hp=0;pop(e);}if(a.wind)return orbWindUp(e);return true;}
       if(cmd==='orbtrace'){const h=orbTrace(v3(...a.a),v3(...a.b));return h?{p:[h.point.x,h.point.y,h.point.z],player:h.player}:null;}

@@ -64,12 +64,13 @@ def run(noOrb):
     check('charging: lamp red + ChargeWobble on the head',o['phase']=='charge' and o['lamp'][0]==RED and 'ChargeWobble' in pg.evaluate('()=>__orb.plays'),o)
     check('wind-up refused while busy',D('orbcfg',{'i':i,'wind':1}) is False)
     pg.wait_for_timeout(330);o=[q for q in D('orb')['drones'] if q['i']==i][0]
+    check('antenna ball heats up red before firing',o['heat']>0.6,o)
     check('aim locks on Pip before the first bolt',o['lock'] is not None and abs(o['lock'][0]-(x+5))<0.6 and abs(o['lock'][1]-(y+1))<0.3,o)
     pg.wait_for_timeout(600);O=D('orb');o=[q for q in O['drones'] if q['i']==i][0]
     check('standing still: burst costs exactly 1 heart',O['hp']==hp-1,(hp,O['hp']))
     check('lamp back to amber after the burst',o['phase'] in('recover','idle') and o['lamp'][0]==AMBER,o)
     # --- sidestep after the lock ---
-    pg.wait_for_timeout(1300);D('tp',x+5,y+0.05,z);D('inv',0);hp=D('orb')['hp'];D('orbcfg',{'i':i,'wind':1});pg.wait_for_timeout(400)
+    pg.wait_for_timeout(1300);check('antenna ball cools down after the burst',[q for q in D('orb')['drones'] if q['i']==i][0]['heat']<0.05,D('orb')['drones']);D('tp',x+5,y+0.05,z);D('inv',0);hp=D('orb')['hp'];D('orbcfg',{'i':i,'wind':1});pg.wait_for_timeout(400)
     D('tp',x+5,y+0.05,z+2.2);pg.wait_for_timeout(700)
     check('sidestep after the aim locks = no damage',D('orb')['hp']==hp,D('orb'))
     # --- cover: trace stops at the first platform ---
