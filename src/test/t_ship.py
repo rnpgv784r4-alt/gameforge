@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.evaluate('()=>gfTest.openAdv(1)');pg.wait_for_timeout(800);B=D('brk')
     check('rocket model on the pad, waiting at its first frame',B['rocket']['glb'] and B['rocket']['gt']==0,B['rocket'])
     s=pg.evaluate("()=>Engine.normalize(Engine.adventure(1,'normal'))");g=s['goal'];p0=pg.evaluate('()=>__sh.plays')
-    D('tp',g['x'],g['y']+0.05,g['z']);pg.wait_for_timeout(300);D('tp',g['x'],g['y']+0.05,g['z']);pg.wait_for_timeout(300)
+    pg.evaluate("()=>gfTest.game().debug('clearguards')");D('tp',g['x'],g['y']+0.05,g['z']);pg.wait_for_timeout(300);D('tp',g['x'],g['y']+0.05,g['z']);pg.wait_for_timeout(300)
     B=D('brk');check('boarding starts Launch once (second touch ignored)',B['mode']=='launch' and pg.evaluate('()=>__sh.plays')-p0==1 and B['rocket']['gt']>0.3,(B['mode'],pg.evaluate('()=>__sh.plays')-p0,B['rocket']))
     pg.wait_for_timeout(5200);check('level completes when the 5 s clip ends',D('info')['mode']=='win',D('info')['mode'])
     pg.evaluate('()=>gfTest.game().restart()');pg.wait_for_timeout(300);check('restart puts the ship back at frame one',D('brk')['rocket']['gt']==0,D('brk')['rocket'])

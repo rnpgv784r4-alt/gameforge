@@ -37,7 +37,7 @@ with sync_playwright() as p:
     # end screen: A presses its button
     pg.evaluate('()=>gfTest.openAdv(1)');W(500)
     s=pg.evaluate('()=>Engine.normalize(Engine.adventure(1))');g=s['goal']
-    pg.evaluate(f"()=>gfTest.game().debug('tp',{g['x']},{g['y']+0.05},{g['z']})");W(5600)
+    pg.evaluate("()=>gfTest.game().debug('clearguards')");pg.evaluate(f"()=>gfTest.game().debug('tp',{g['x']},{g['y']+0.05},{g['z']})");W(5600)
     press(0);W(700)
     check('A on the end screen flies to level 2',pg.evaluate("()=>document.getElementById('ttl').textContent")=='2 · Asteroid Alley')
     # shop rush

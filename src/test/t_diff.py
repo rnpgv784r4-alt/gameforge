@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pg.click('#advLv .lv');pg.wait_for_timeout(600)
     check('level opens on Hard',pg.evaluate("()=>document.getElementById('ttl').textContent")=='1 · Space Jump (Hard)' and pg.evaluate("()=>gfTest.game().state().hp")==3,pg.evaluate("()=>[document.getElementById('ttl').textContent,gfTest.game().state()]"))
     # beat it on hard -> saved under hard, level 2 unlocks for every difficulty
-    s=sp(1,'hard');g=s['goal'];pg.evaluate(f"()=>gfTest.game().debug('tp',{g['x']},{g['y']+0.05},{g['z']})");pg.wait_for_timeout(5600)
+    s=sp(1,'hard');g=s['goal'];pg.evaluate("()=>gfTest.game().debug('clearguards')");pg.evaluate(f"()=>gfTest.game().debug('tp',{g['x']},{g['y']+0.05},{g['z']})");pg.wait_for_timeout(5600)
     pr=pg.evaluate("()=>JSON.parse(localStorage.getItem('gf-adv'))")
     check('Hard time saved separately',('hard_l1' in pr) and ('l1' not in pr),list(pr.keys()))
     pg.evaluate("()=>gfTest.game().debug('tp',0,0.05,0)");pg.click('#menuBtn');pg.wait_for_timeout(300)

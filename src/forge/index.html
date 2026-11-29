@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Game Forge</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a toy workshop for 8-11 year olds; loud, friendly, chunky, but calm type for reading.
    IDEA: building blocks dropping onto a blueprint grid; ideas snap into place.
@@ -232,10 +232,27 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 @media(max-width:600px){.gf-boss{top:calc(max(8px,env(safe-area-inset-top)) + 64px);left:auto;right:12px;transform:none;width:44%}}
 .gf-root canvas.gf-lt{position:absolute;inset:auto;left:50%;top:18%;transform:translate(-50%,-8px);pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;image-rendering:pixelated;z-index:3}.gf-root canvas.gf-lt.on{opacity:1;transform:translate(-50%,0)}
 .gf-root,.gf-root *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.gf-root input,.gf-root textarea{-webkit-user-select:text;user-select:text}
-.gf-prize{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.7);width:min(78%,340px);padding:16px 18px 18px;border-radius:22px;background:rgba(14,10,34,.95);border:2px solid #ffd640;box-shadow:0 0 30px rgba(255,214,64,.45);text-align:center;color:#fff;font-family:Nunito,sans-serif;pointer-events:none;opacity:0;transition:opacity .3s,transform .35s;z-index:4}
-.gf-prize.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.gf-prize svg{width:110px;height:110px;display:block;margin:4px auto 6px}.gf-root .gf-prize canvas{position:static;inset:auto;height:auto;display:block;margin:0 auto;max-width:100%;image-rendering:pixelated}.gf-prize p{margin:8px 0 0;font-size:17px;font-weight:800;line-height:1.25}.gf-prize-k{font-size:13px;font-weight:900;letter-spacing:.12em;color:#ffd640}
+.gf-prize{position:absolute;left:50%;top:58%;transform:translate(-50%,10px);width:min(86%,320px);box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:rgba(14,10,34,.45);border:2px solid rgba(255,214,64,.65);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 18px rgba(255,214,64,.22);color:#fff;font-family:Nunito,sans-serif;pointer-events:none;opacity:0;transition:opacity .3s,transform .35s;z-index:4;text-align:left}
+.gf-prize.on{opacity:1;transform:translate(-50%,0)}.gf-prize svg{width:58px;height:58px;flex:none;display:block}.gf-root .gf-prize canvas{position:static;inset:auto;height:auto;display:block;max-width:100%;image-rendering:pixelated}.gf-prize p{margin:4px 0 0;font-size:14px;font-weight:800;line-height:1.2;text-shadow:0 1px 0 #0008}.gf-prize-k{font-size:11px;font-weight:900;letter-spacing:.12em;color:#ffd640;margin-bottom:3px}
 .gf-coinarr{position:absolute;left:22px;top:calc(env(safe-area-inset-top,0px) + 172px);display:flex;flex-direction:column;align-items:center;gap:2px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:3}.gf-coinarr.on{opacity:1}.gf-coinarr i{width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:30px solid #ffd23f;filter:drop-shadow(0 0 6px rgba(255,210,63,.8));transform:rotate(var(--a,0rad))}.gf-coinarr b{font:800 15px Nunito,sans-serif;color:#ffd23f;text-shadow:0 2px 0 #0008}
 .gf-root .gf-toast.low{top:auto;bottom:24%;color:#ffd23f;font-size:24px}
+
+/* ---- Space adventure HUD: sleek glass, 1950s sci-fi poster lettering (Anton) with an uphill lean ---- */
+.gf-root.gf-adv .gf-hud{top:calc(max(8px,env(safe-area-inset-top)) + 4px)!important;left:14px;gap:0!important;font-family:Anton,Impact,'Arial Narrow',sans-serif;font-weight:400;letter-spacing:.04em;text-shadow:2px 2px 0 #1a0f2e,0 0 6px rgba(0,0,0,.55)!important}
+.gf-root.gf-adv .gf-hearts{font-family:Nunito,sans-serif;font-size:22px;letter-spacing:5px;margin-bottom:2px}
+.gf-root.gf-adv .gf-coins,.gf-root.gf-adv .gf-time{font-size:21px;display:flex;align-items:center;gap:7px;transform:rotate(-5deg) skewX(-10deg);transform-origin:left center;line-height:1.35}
+.gf-root.gf-adv .gf-coins small{font-size:15px;color:rgba(255,255,255,.65)}
+.gf-root.gf-adv .gf-ci{display:inline-block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6b0,#ffd23f 45%,#c88a10);box-shadow:0 0 6px rgba(255,210,63,.7)}
+.gf-root.gf-adv .gf-time::before{content:'';display:inline-block;width:11px;height:11px;border:2px solid #9fdcff;border-radius:50%;box-shadow:0 0 4px rgba(120,200,255,.6)}
+.gf-root.gf-adv .gf-boss{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.05em;text-shadow:2px 2px 0 #1a0f2e!important}
+.gf-root.gf-adv .gf-btn{font-family:Anton,Impact,sans-serif!important;font-weight:400!important;font-size:18px;letter-spacing:.04em;text-transform:uppercase;color:#fff!important;
+ background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.16),rgba(255,255,255,.03) 70%)!important;border:1.5px solid rgba(255,255,255,.38)!important;opacity:1;
+ -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25)!important;text-shadow:2px 2px 0 #1a0f2e!important}
+.gf-root.gf-adv .gf-btn span,.gf-root.gf-adv .gf-joyhint span{display:inline-block;transform:rotate(-6deg) skewX(-10deg)}
+.gf-root.gf-adv .gf-dash{font-size:15px}
+.gf-root.gf-adv .gf-jump{font-size:21px;color:#ffe27a!important;border:2px solid rgba(255,214,64,.85)!important;box-shadow:0 0 14px rgba(255,214,64,.35),0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.3)!important}
+.gf-root.gf-adv .gf-joyhint{border:1.5px solid rgba(255,255,255,.28);background:rgba(255,255,255,.04);font-family:Anton,Impact,sans-serif;font-weight:400;font-size:12px;letter-spacing:.14em;color:rgba(255,255,255,.75);text-transform:uppercase;align-items:end;padding-bottom:16px;box-sizing:border-box}
+.gf-root.gf-adv .gf-joyhint::after{content:'';position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3)}
 .gf-toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);color:#fff;font-family:"Lilita One",Nunito,sans-serif;font-size:30px;text-shadow:0 3px 0 #0009;pointer-events:none;opacity:0;transition:opacity .3s;text-align:center;width:90%}
 .gf-toast.on{opacity:1}
 .gf-flash{position:absolute;inset:0;background:#ff2d55;opacity:0;pointer-events:none;transition:opacity .25s}
@@ -629,7 +646,7 @@ function shopN(o){o=o&&typeof o==='object'?o:{};let ing=arr(o.ingredients,8).map
   if(ing.length<3)ing=SHOP_DEF.slice();
   return{place:txt(o.place,30,'Smoothie Stand'),item:txt(o.item,20,'Smoothie'),verb:txt(o.verb,10,'Blend'),ingredients:ing,time:Math.round(clamp(o.time,30,300,90)),goal:Math.round(clamp(o.goal,30,2000,150)),counter:hex(o.counter,'#ff6fae')};}
 function advN(a,P,Y,pt){if(!a||typeof a!=='object')return null;const c=a.core;
-  return{bonus:one(a.bonus,['none','shield','laser','jet'],'none'),level:Math.round(clamp(a.level,0,9,0)),diff:one(a.diff,['easy','normal','hard'],'normal'),collapseT:clamp(a.collapseT,0.4,3,1.1),stillT:clamp(a.stillT,0.8,6,2),coreRate:clamp(a.coreRate,0.6,4,1.7),ringP:clamp(a.ringP,3,12,5.5),ringV:clamp(a.ringV,3,12,6.5),aimT:clamp(a.aimT,0.6,3,1.35),rocket:!!a.rocket,lock:one(a.lock,['none','boss','core'],'none'),fallHurt:!!a.fallHurt,intro:txt(a.intro,140,''),
+  return{bonus:one(a.bonus,['none','shield','laser','jet'],'none'),level:Math.round(clamp(a.level,0,9,0)),diff:one(a.diff,['easy','normal','hard'],'normal'),collapseT:clamp(a.collapseT,0.4,3,1.1),stillT:clamp(a.stillT,0.8,6,2),coreRate:clamp(a.coreRate,0.6,4,1.7),ringP:clamp(a.ringP,3,12,5.5),ringV:clamp(a.ringV,3,12,6.5),aimT:clamp(a.aimT,0.6,3,1.35),rocket:!!a.rocket,lock:one(a.lock,['none','boss','core','guards'],'none'),fallHurt:!!a.fallHurt,intro:txt(a.intro,140,''),
     debris:arr(a.debris,12).map(d=>{d=d||{};return{kind:one(d.kind,['fall','drift'],'fall'),x:P(d.x),y:Y(d.y),z:P(d.z),w:clamp(d.w,2,40,8),d:clamp(d.d,2,40,8),every:clamp(d.every,0.4,10,2),axis:one(d.axis,['x','z'],'x'),speed:clamp(d.speed,2,20,7)};}),
     lasers:arr(a.lasers,24).map(l=>{l=l||{};const m=l.move&&typeof l.move==='object'?{axis:one(l.move.axis,['x','z'],'z'),dist:clamp(l.move.dist,0.5,20,3),speed:clamp(l.move.speed,0.1,4,1)}:null;
       return{x:P(l.x),y:Y(l.y),z:P(l.z),len:clamp(l.len,1,30,6),axis:one(l.axis,['x','z'],'x'),on:clamp(l.on,0.3,20,1.5),off:clamp(l.off,0,20,1.5),ph:clamp(l.ph,0,20,0),n:Math.round(clamp(l.n,1,6,4)),hgt:clamp(l.hgt,0.5,8,4),move:m};}),
@@ -668,7 +685,7 @@ function normalize(r){
 function rng(seed){let a=0;for(const ch of String(seed))a=(a*31+ch.charCodeAt(0))|0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const lerpA=(a,b,k)=>{let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;return a+d*k;};
 
-const HUD='<canvas></canvas><canvas class="gf-lt"></canvas><div class="gf-prize"></div><div class="gf-coinarr"><i></i><b></b></div><div class="gf-flash"></div><div class="gf-hud"><div class="gf-hearts"></div><div class="gf-coins"></div><div class="gf-time"></div></div><div class="gf-boss"><span></span><div><i></i></div></div><div class="gf-players"></div><div class="gf-joyhint">Move</div><div class="gf-joy"><i></i></div><div class="gf-btn gf-dash">Dash</div><div class="gf-btn gf-fire">Blast</div><div class="gf-btn gf-jump">Jump</div><div class="gf-cross"></div><div class="gf-shop"></div><div class="gf-toast"></div><div class="gf-end"><div><h2></h2><p></p><button type="button">Play again</button></div></div>';
+const HUD='<canvas></canvas><canvas class="gf-lt"></canvas><div class="gf-prize"></div><div class="gf-coinarr"><i></i><b></b></div><div class="gf-flash"></div><div class="gf-hud"><div class="gf-hearts"></div><div class="gf-coins"></div><div class="gf-time"></div></div><div class="gf-boss"><span></span><div><i></i></div></div><div class="gf-players"></div><div class="gf-joyhint"><span>Move</span></div><div class="gf-joy"><i></i></div><div class="gf-btn gf-dash"><span>Dash</span></div><div class="gf-btn gf-fire"><span>Blast</span></div><div class="gf-btn gf-jump"><span>Jump</span></div><div class="gf-cross"></div><div class="gf-shop"></div><div class="gf-toast"></div><div class="gf-end"><div><h2></h2><p></p><button type="button">Play again</button></div></div>';
 
 function create(root,spec,hooks){
   hooks=hooks||{};
@@ -1078,6 +1095,7 @@ function create(root,spec,hooks){
       zoneObjs.push({z,g,pulse,pulseM,amb:Audio.ready()?Audio.ambient(z.sound):null,lvl:0});}
   }
   function build(){
+    root.classList.toggle('gf-adv',!!S.adv);
     clearZones();
     scene.remove(world);world.traverse(o=>{if(o.isMesh&&!o.geometry.userData.keep)o.geometry.dispose();});
     world=new T.Group();scene.add(world);
@@ -1620,7 +1638,7 @@ function create(root,spec,hooks){
       const rim=add(GEO.sph(1.17,28,20),glowM('#7fdcff',0.12),0,0,0,g,false);g.add(b);world.add(g);BON.sh={g,b,rim,hitT:0};BON.st='on';
       setTimeout(()=>{if(BON.st==='on')toast('All coins! Bubble Shield is on',2200,1);},2700);}
     if(k==='jet'){BON.jet='on';setTimeout(()=>{if(BON.jet==='on')toast('All coins! Jet Flight: double jump, then hold Jump',2600,1);},2700);}
-    if(k==='laser'){BON.mega=true;setTimeout(()=>{if(BON.mega)toast('All coins! Mega Laser — press Blast',2400,1);},2700);}}
+    if(k==='laser'){BON.mega=6;setTimeout(()=>{if(BON.mega)toast('All coins! Mega Laser: 6 shots — press Blast',2400,1);},2700);}}
   function bonusClear(){if(BON.sh)world.remove(BON.sh.g);BON.sh=null;BON.st='off';BON.mega=false;BON.jet='off';if(BON.gun&&BON.gun.parent)BON.gun.parent.remove(BON.gun);for(const b of BON.beams)world.remove(b.g);BON.beams=[];}
   const shieldUp=()=>BON.st==='on'||BON.st==='fade';
   function shieldHit(){if(BON.sh){BON.sh.hitT=0.3;Audio.play('boing',0.6,1.6);}}
@@ -1639,7 +1657,7 @@ function create(root,spec,hooks){
         if(BON.fade<=0){burst(S2.g.position.x,S2.g.position.y,S2.g.position.z,16,'#bfe9ff');Audio.play('pop',1,1.3);world.remove(S2.g);BON.sh=null;BON.st='off';}}
       if(BON.sh){S2.hitT=Math.max(0,S2.hitT-dt);const w=1+0.03*Math.sin(t*5)+0.12*S2.hitT;S2.g.scale.set(w,w*(1-0.05*S2.hitT),w);S2.b.material.opacity=op+0.35*S2.hitT;S2.rim.material.opacity=(0.12+0.4*S2.hitT)*k;S2.g.rotation.y+=dt*0.6;}}
     for(let i=BON.beams.length-1;i>=0;i--){const B=BON.beams[i];B.t-=dt;const k=Math.max(0,B.t/0.45);B.outer.material.opacity=0.85*k;B.inner.material.opacity=k;B.g.scale.set(1+(1-k)*1.6,1,1+(1-k)*1.6);if(B.t<=0){world.remove(B.g);BON.beams.splice(i,1);}}}
-  function megaFire(){if(!BON.mega)return;BON.mega=false;pl.fireCd=0.8;
+  function megaFire(){if(!BON.mega)return;BON.mega--;pl.fireCd=0.8;if(BON.mega>0)toast(BON.mega+' Mega Laser shot'+(BON.mega===1?'':'s')+' left',1200,1);
     const f=v3(Math.sin(pl.ry),0,Math.cos(pl.ry)),o=pl.p.clone().add(v3(0,1.22,0)).addScaledVector(f,0.7);
     // aim: the nearest thing in front (like the normal blaster), else straight ahead
     let dir=f.clone(),bd=1e9;const cand=[];for(const e of enemies)if(e.alive)cand.push(e.pos.clone().add(v3(0,e.r,0)));if(ADV.on)for(const tg of advTargets())if(!tg.shielded)cand.push(tg.c.clone());
@@ -1656,16 +1674,14 @@ function create(root,spec,hooks){
     const L=o.distanceTo(end),g=new T.Group();g.position.copy(o).add(end).multiplyScalar(0.5);g.lookAt(end);world.add(g);
     const outer=add(GEO.cyl(0.32,0.32,L,16),glowM('#ff2a5a',0.85),0,0,0,g,false);outer.rotation.x=Math.PI/2;const inner=add(GEO.cyl(0.11,0.11,L,12),glowM('#ffffff',1),0,0,0,g,false);inner.rotation.x=Math.PI/2;
     BON.beams.push({g,outer,inner,t:0.45});boom(end,1.6,12,8,6);Audio.play('laser',1,0.5);Audio.play('crash',0.9,0.7);pl.v.addScaledVector(dir,-6);
-    // throw the empty launcher away
-    if(BON.gun){const gun=BON.gun;pl.mesh.updateMatrixWorld(true);const wp=gun.getWorldPosition(v3());gun.parent.remove(gun);gun.position.copy(wp);gun.rotation.y=pl.ry;world.add(gun);BON.gun=null;
+    // throw the empty launcher away after the last shot
+    if(BON.gun&&!BON.mega){const gun=BON.gun;pl.mesh.updateMatrixWorld(true);const wp=gun.getWorldPosition(v3());gun.parent.remove(gun);gun.position.copy(wp);gun.rotation.y=pl.ry;world.add(gun);BON.gun=null;
       ORB.dead.push({o:gun,pos:wp.clone(),v:v3(-dir.x*3+Math.cos(pl.ry)*2,4.5,-dir.z*3-Math.sin(pl.ry)*2),w:v3(5,3,7),r:0.15,life:2.2,age:0,g:16});}}
   // ================= prize gift box over the rocket (all coins) =================
   // Collect every coin and a wrapped gift box floats above the rocket. On take-off the rocket smashes it open and a
   // card shows the bonus for the next level (Bubble Shield, Mega Laser or Jet Flight).
   const PRIZE={g:null,on:false,kind:null,cardT:0};
-  const PRIZE_INFO={shield:['BUBBLE SHIELD','A bubble blocks every hit until you are halfway to the rocket.'],
-    laser:['MEGA LASER','One giant blast destroys everything in its path.'],
-    jet:['JET FLIGHT','Double jump, then hold Jump to fly, until halfway through the level.']};
+  const PRIZE_INFO={shield:['BUBBLE SHIELD','Blocks every hit for a while'],laser:['MEGA LASER','6 giant blasts clear the way'],jet:['JET FLIGHT','Double jump, then hold Jump']};
   const PRIZE_SVG={shield:'<svg viewBox="0 0 120 120"><defs><radialGradient id="pb" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#e9fbff" stop-opacity=".9"/><stop offset=".55" stop-color="#7fd6ff" stop-opacity=".35"/><stop offset="1" stop-color="#2a7fd0" stop-opacity=".75"/></radialGradient></defs><circle cx="60" cy="60" r="50" fill="url(#pb)" stroke="#bff0ff" stroke-width="3"/><circle cx="60" cy="56" r="17" fill="#f6dfe6"/><rect x="47" y="70" width="26" height="22" rx="8" fill="#2f6bff"/><circle cx="60" cy="56" r="11" fill="#1d2440"/><circle cx="55" cy="52" r="3" fill="#9fe6ff"/><ellipse cx="42" cy="34" rx="12" ry="6" fill="#fff" opacity=".7" transform="rotate(-30 42 34)"/></svg>',
     laser:'<svg viewBox="0 0 120 120"><rect x="4" y="52" width="70" height="16" rx="4" fill="#ff2a5a" opacity=".85"/><rect x="4" y="57" width="70" height="6" rx="3" fill="#fff"/><rect x="58" y="44" width="56" height="32" rx="10" fill="#4f5d3a"/><rect x="104" y="40" width="12" height="40" rx="4" fill="#23262e"/><rect x="72" y="44" width="7" height="32" fill="#d8321f"/><rect x="84" y="76" width="9" height="20" rx="3" fill="#23262e"/><circle cx="58" cy="60" r="10" fill="#ff3a5a"/><circle cx="58" cy="60" r="5" fill="#fff"/></svg>',
     jet:'<svg viewBox="0 0 120 120"><path d="M40 78 L50 112 L60 78 Z" fill="#2f8dff" opacity=".85"/><path d="M60 78 L70 112 L80 78 Z" fill="#2f8dff" opacity=".85"/><path d="M45 78 L50 100 L55 78 Z" fill="#dff3ff"/><path d="M65 78 L70 100 L75 78 Z" fill="#dff3ff"/><rect x="36" y="28" width="48" height="52" rx="12" fill="#2f6bff"/><rect x="42" y="66" width="16" height="14" rx="4" fill="#8e98ad"/><rect x="62" y="66" width="16" height="14" rx="4" fill="#8e98ad"/><path d="M60 38 l4 9 10 1-8 6 3 10-9-6-9 6 3-10-8-6 10-1z" fill="#ffd23f"/></svg>'};
@@ -1689,7 +1705,7 @@ function create(root,spec,hooks){
         for(let i=0;i<26;i++){const to=v3(pl.p.x-w.x,pl.p.y+1-w.y,pl.p.z-w.z);puff(w.x+(Math.random()-0.5)*0.6,w.y+(Math.random()-0.5)*0.6,w.z+(Math.random()-0.5)*0.6,{add:true,v:[to.x*(1.6+Math.random()),to.y*(1.6+Math.random()),to.z*(1.6+Math.random())],drag:0.5,life:0.55+Math.random()*0.3,s:0.09,grow:0.3,c0:[1,0.95,0.6],c1:[0.5,0.8,1]});}}}
     if(LIVE.boom&&k>=3.6){LIVE.g=null;q('.gf-prize').classList.remove('on');PRIZE.cardT=0;mode='play';grantBonus(LIVE.kind,30);}}
   function grantBonus(kind,secs){S.adv.bonus=kind;bonusStart();BON.endT=runT+secs;burst(pl.p.x,pl.p.y+1,pl.p.z,14,'#ffe27a');
-    toast(kind==='shield'?'Bubble Shield on!':kind==='laser'?'Mega Laser loaded — press Blast!':'Jet Flight: double jump, then hold Jump!',2200,1);}
+    toast(kind==='shield'?'Bubble Shield on!':kind==='laser'?'Mega Laser loaded: 6 shots — press Blast!':'Jet Flight: double jump, then hold Jump!',2200,1);}
   // last coin finder: a gold light beam over the missing coin and an arrow at the top of the screen
   const BEAM={m:null,arrow:null};
   function stepCoinFinder(){const left=ADV.on?coins.filter(c=>!c.got):[];const el=q('.gf-coinarr');
@@ -1706,10 +1722,10 @@ function create(root,spec,hooks){
   function prizeBurst(w,kind,label){for(let i=0;i<8;i++){const c=new T.Mesh(GEO.box(0.35+Math.random()*0.2,0.08,0.35+Math.random()*0.2),i%2?mat('#e2363f'):mat('#ffd23f',true));c.position.copy(w);world.add(c);
       ORB.dead.push({o:c,pos:w.clone(),v:v3((Math.random()-0.5)*9,2+Math.random()*5,(Math.random()-0.5)*9),w:v3(Math.random()*9,Math.random()*9,Math.random()*9),r:0.05,life:1.6,age:0,g:12});}
     burst(w.x,w.y,w.z,40,null);boom(w,1.2,14,0,6);Audio.play('fanfare',0.9,1);
-    const el=q('.gf-prize'),[ti,de]=PRIZE_INFO[kind];el.innerHTML='<div class="gf-prize-k">'+label+'</div>'+PRIZE_SVG[kind]+'<canvas></canvas><p>'+de+'</p>';
-    const cv=el.querySelector('canvas'),u=5,cw=(ti.length*6)*u+u*2,ch=9*u,c=cv.getContext('2d');cv.width=cw;cv.height=ch;cv.style.width=Math.min(cw,300)+'px';
-    for(let i=0;i<ti.length;i++){const gl=LT_FONT[ti[i]]||0;for(let r=0;r<7;r++)for(let k=0;k<5;k++)if(Math.floor(gl/2**(34-r*5-k))%2){const x=u+(i*6+k)*u,y=u+r*u;c.fillStyle='rgba(10,6,30,.85)';c.fillRect(x+2,y+2,u,u);c.fillStyle='#ffd640';c.fillRect(x,y,u,u);c.fillStyle='#b8901f';c.fillRect(x,y+Math.round(u*0.62),u,1);}}
-    el.classList.add('on');}
+    const el=q('.gf-prize'),[ti,de]=PRIZE_INFO[kind];el.innerHTML=PRIZE_SVG[kind]+'<div><div class="gf-prize-k">'+label+'</div><canvas></canvas><p>'+de+'</p></div>';
+    const cv=el.querySelector('canvas'),u=3,cw=(ti.length*6)*u+u,ch=8*u+2,c=cv.getContext('2d');cv.width=cw;cv.height=ch;cv.style.width=cw+'px';
+    for(let i=0;i<ti.length;i++){const gl=LT_FONT[ti[i]]||0;for(let r=0;r<7;r++)for(let k=0;k<5;k++)if(Math.floor(gl/2**(34-r*5-k))%2){const x=(i*6+k)*u,y=r*u;c.fillStyle='rgba(10,6,30,.85)';c.fillRect(x+1,y+1,u,u);c.fillStyle='#ffd640';c.fillRect(x,y,u,u);}}
+    el.classList.add('on');q('.gf-toast').classList.remove('on');}
   function zig(mesh,half,y,w,seed,amp){const r=rng('z'+seed);const pts=[];for(let i=0;i<=ARC_S;i++){const u=i/ARC_S;const e=i===0||i===ARC_S?0:1;pts.push([-half+2*half*u,y+(r()-0.5)*2*amp*e,(r()-0.5)*2*amp*e]);}
     const a=mesh.geometry.attributes.position,arr=a.array;let o=0;const quad=(p,q,dy,dz)=>{const v=[[p[0],p[1]-dy,p[2]-dz],[p[0],p[1]+dy,p[2]+dz],[q[0],q[1]+dy,q[2]+dz],[p[0],p[1]-dy,p[2]-dz],[q[0],q[1]+dy,q[2]+dz],[q[0],q[1]-dy,q[2]-dz]];for(const x of v){arr[o++]=x[0];arr[o++]=x[1];arr[o++]=x[2];}};
     for(let i=0;i<ARC_S;i++){quad(pts[i],pts[i+1],w,0);quad(pts[i],pts[i+1],0,w);}
@@ -1850,15 +1866,16 @@ function create(root,spec,hooks){
       const R=new T.Group();g.add(R);const{flame}=buildShip(R);
       const dome=add(GEO.sph(3.2,28,20),glowM('#4dc3ff',0.18),0,2.6,0,g,false);dome.visible=A.lock!=='none';
       ADV.rocket={g,R,flame,dome,pad,base:R.position.y,landT:A.lock==='core'?-1:9};if(A.lock==='core'){R.visible=false;}}
+    ADV.guards=S.goal?enemies.filter(e=>Math.hypot(e.home.x-S.goal.x,e.home.z-S.goal.z)<10&&Math.abs(e.y-S.goal.y)<4):[];
     buildPrize(ADV.rocket);
     if(ADV.rocket){const RK=ADV.rocket;if(GLB.v[SHIP_URL])skinShip(RK,GLB.v[SHIP_URL]);else loadGLB(SHIP_URL).then(G=>{if(G&&ADV.rocket===RK&&!RK.glb)skinShip(RK,G);});}
     if(A.level)setTimeout(()=>{if(S.adv===A)levelTitle(A.level,ADV_NAMES[A.level-1]);},350);
   }
   // shield/lock state of the rocket
-  const rocketLocked=()=>{const A=S.adv;if(!A)return false;if(A.lock==='boss')return!!(boss&&boss.alive);if(A.lock==='core')return!!(ADV.core&&ADV.core.phase<3);return false;};
+  const rocketLocked=()=>{const A=S.adv;if(!A)return false;if(A.lock==='guards')return(ADV.guards||[]).some(e=>e.alive);if(A.lock==='boss')return!!(boss&&boss.alive);if(A.lock==='core')return!!(ADV.core&&ADV.core.phase<3);return false;};
   function tip(k,m,ms){const n=performance.now();if(ADV.tip[k]&&n-ADV.tip[k]<(ms||4000))return;ADV.tip[k]=n;toast(m,2200);}
   function reachGoal(){if(!S.adv||!S.adv.rocket){end(true);return;}
-    if(rocketLocked()){tip('lock',S.adv.lock==='boss'?'The rocket is locked! Beat '+((boss&&boss.name)||'the guard')+' first.':'Destroy the Core first!');return;}
+    if(rocketLocked()){tip('lock',S.adv.lock==='guards'?'Beat the guards first!':S.adv.lock==='boss'?'The rocket is locked! Beat '+((boss&&boss.name)||'the guard')+' first.':'Destroy the Core first!');return;}
     if(ADV.rocket&&ADV.rocket.landT>=0&&ADV.rocket.landT<1.5)return;
     mode='launch';ADV.launch=0;pl.v.set(0,0,0);emit('checkpoint');toast('3… 2… 1… Blast off!',2000);}
   function advPre(dt){if(!ADV.on)return;
@@ -2169,7 +2186,7 @@ function create(root,spec,hooks){
     const allC=coins.length>0&&pl.coins>=coins.length,prz=PRIZE.kind;const cu=hooks.endScreen&&hooks.endScreen({win,time:runT,coins:pl.coins,allCoins:allC,bonus:prz});if(cu){if(cu.h)box.querySelector('h2').textContent=cu.h;if(cu.p)box.querySelector('p').textContent=cu.p;if(cu.btn)box.querySelector('button').textContent=cu.btn;}
     if(win&&S.adv)for(let i=0;i<5;i++)setTimeout(()=>burst(pl.p.x+(Math.random()-.5)*6,pl.p.y+3+Math.random()*3,pl.p.z+(Math.random()-.5)*6,30,null),i*180);
     box.classList.add('on');if(hooks.onEnd)hooks.onEnd({win,time:runT,coins:pl.coins,allCoins:allC,bonus:prz});}
-  function pop(e){if((e.spr||e.sentryMdl)&&e.inner){e.alive=false;world.remove(e.g);emit('pop');breakRobot(e);
+  function pop(e){if(S.adv&&S.adv.lock==='guards'&&(ADV.guards||[]).includes(e)&&ADV.guards.filter(x=>x.alive&&x!==e).length===0)setTimeout(()=>toast('Guards beaten! The rocket is open!',2200,1),300);if((e.spr||e.sentryMdl)&&e.inner){e.alive=false;world.remove(e.g);emit('pop');breakRobot(e);
       if(e.isBoss){toast((e.name||'Boss')+' popped!'+(S.adv&&S.adv.lock==='boss'?' The rocket is unlocked!':''),2600);if(S.win==='boss')setTimeout(()=>end(true),700);}return;}
     if(e.slug){e.alive=false;emit('pop');slugMelt(e);return;}if(e.orb)orbDestroy(e);e.alive=false;world.remove(e.g);emit('pop');burst(e.pos.x,e.pos.y+e.r,e.pos.z,e.isBoss?60:22,null);
     if(e.isBoss){toast((e.name||'Boss')+' popped!'+(S.adv&&S.adv.lock==='boss'?' The rocket is unlocked!':''),2600);if(S.win==='boss')setTimeout(()=>end(true),700);}}
@@ -2356,7 +2373,7 @@ function create(root,spec,hooks){
     const ah=ADV.on?advHud():null;const h=pl.hp+'|'+pl.coins+'|'+left+'|'+(boss?boss.hp+(boss.alive?'a':'d'):'')+'|'+(ah?ah.name+ah.f:'');
     if(h===lastHud)return;lastHud=h;
     q('.gf-hearts').textContent='♥'.repeat(Math.max(0,pl.hp));
-    q('.gf-coins').textContent='Coins '+pl.coins+(S.win==='coins'||ADV.on?' / '+coins.length:'');
+    {const cs=ADV.on?'<i class="gf-ci"></i>'+pl.coins+'<small> / '+coins.length+'</small>':'Coins '+pl.coins+(S.win==='coins'?' / '+coins.length:'');const ce=q('.gf-coins');if(ce.dataset.v!==cs){ce.dataset.v=cs;if(ADV.on)ce.innerHTML=cs;else ce.textContent=cs;}}
     const tm=q('.gf-time');tm.textContent=S.timeLimit?'Time '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):left+'s';tm.classList.toggle('low',!!S.timeLimit&&left<=10);
     const bb=q('.gf-boss');if(ah){bb.style.display='block';bb.querySelector('span').textContent=ah.name;bb.querySelector('i').style.width=(100*ah.f)+'%';}else if(boss&&boss.alive){bb.style.display='block';bb.querySelector('span').textContent=boss.name||'Boss';bb.querySelector('i').style.width=(100*boss.hp/boss.max)+'%';}else bb.style.display='none';
   }
@@ -2386,6 +2403,7 @@ function create(root,spec,hooks){
           phase:e.orb?e.orb.phase:null,lamp:e.orb?e.orb.lamp.map(l=>l.material.color.v!==undefined?l.material.color.v:l.material.color.getHex()):null,lock:e.orb?f(e.orb.lock):null,bolts:e.orb?e.orb.bolts.length:0,dmg:e.orb?e.orb.dmg:null,eye:e.orb?f(e.orb.eye.getWorldPosition(v3())):null,pitch:e.orb?e.orb.pitch:0,heat:e.orb?+e.orb.heat.toFixed(2):0,scale:e.orb?e.orb.inner.scale.x:0})),
         dead:ORB.dead.map(d=>({puff:!!d.puff,p:f(d.pos),age:+d.age.toFixed(2)})),eshots:eshots.length,hp:pl.hp,inv:pl.inv};}
       if(cmd==='bgrocks'){const out=[];bgRockTargets(out);if(a&&a.hit!=null&&out[a.hit])out[a.hit].hit();return out.slice(0,6).map(o=>({c:[o.c.x,o.c.y,o.c.z],r:o.r}));}
+      if(cmd==='clearguards'){for(const e of ADV.guards||[])if(e.alive){e.hp=0;pop(e);}return true;}
       if(cmd==='live')return{mode,live:!!LIVE.g,boom:LIVE.boom,kind:LIVE.kind,card:q('.gf-prize').classList.contains('on'),bonus:BON.kind,endT:BON.endT,runT,arrow:q('.gf-coinarr').classList.contains('on'),beam:!!(BEAM.m&&BEAM.m.visible),left:coins.filter(c=>!c.got).map(c=>[c.o.position.x,c.o.position.y,c.o.position.z])};
       if(cmd==='prizecard'){prizeShow();if(PRIZE.g)PRIZE.g.visible=true;prizeBreak(ADV.rocket,a);return PRIZE.kind;}
       if(cmd==='bonus'){if(a&&a.set){S.adv.bonus=a.set;bonusStart();}return{kind:BON.kind,st:BON.st,jet:BON.jet,prize:{on:PRIZE.on,vis:!!(PRIZE.g&&PRIZE.g.visible),kind:PRIZE.kind,card:document.querySelector('.gf-prize')&&document.querySelector('.gf-prize').classList.contains('on')},y:pl.p.y,fy:BON.fy,frac:+levelFrac().toFixed(2),mega:BON.mega,gun:!!(BON.gun&&BON.gun.parent===pl.mesh),coins:[pl.coins,coins.length],missing:coins.filter(c=>!c.got).map(c=>[+c.o.position.x.toFixed(1),+c.o.position.y.toFixed(1),+c.o.position.z.toFixed(1)]),beams:BON.beams.length,hp:pl.hp,alive:enemies.filter(e=>e.alive).length};}
@@ -2458,7 +2476,7 @@ function adventure(n,diff){
   const coinRow=(p,k)=>{for(let i=0;i<k;i++)C.push([p.x,r2(p.y+1.1),r2(p.z+p.d/2-(i+0.5)*p.d/k)]);};
   const adv={level:n,rocket:true,lock:'none',fallHurt:false,debris:[],lasers:[],fields:[],streams:[],core:null};
   let goal=null,boss=null;
-  if(n===1){
+  if(n===1){adv.lock='guards';
     go(0,0,2,4,4);go(2,0.5,2.5,4,4);go(-2,0.5,2.5,4,4);go(0,0,3,4,4,{move:{axis:'x',dist:2.5,speed:1}});
     const a=go(0,0.5,2.5,9,9,{coin:false});coinRow(a,3);foe(a,'slime',{hp:1,speed:2});
     go(3,0,2.5,4,4);go(3,1,2.5,4,4);go(0,0,2.5,4,4,{kind:'bounce'});
@@ -2467,7 +2485,7 @@ function adventure(n,diff){
     const c=go(2,0.5,2.5,9,9,{coin:false});coinRow(c,3);foe(c,'drone',{hp:2,speed:2,shoots:true,dx:-2});foe(c,'slime',{hp:2,speed:2,dx:2});
     go(0,0,3,4,4,{move:{axis:'y',dist:1.5,speed:1}});go(0,1,2.5,4,4);
     const f=go(0,0,2.5,12,12,{coin:false});foe(f,'robot',{hp:2,speed:2,dz:3});goal={x:f.x,y:f.y,z:r2(f.z-3)};}
-  if(n===2){
+  if(n===2){adv.lock='guards';
     go(0,0,3.5,4,4);go(2,1,3.5,4,4);go(-1,1.5,3.5,4,4);
     const a=go(0,0,4,12,12,{coin:false});coinRow(a,4);adv.debris.push({kind:'fall',x:a.x,y:a.y,z:a.z,w:11,d:11,every:1.6});foe(a,'drone',{hp:2,speed:2,shoots:true,dx:3});
     go(0,0,4,4,4,{move:{axis:'x',dist:3,speed:1.2}});

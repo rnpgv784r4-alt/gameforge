@@ -47,6 +47,22 @@ with sync_playwright() as p:
         check('the blaster fires a mini rocket in the space adventure',D('brk')['shots'][-1:]==[True],D('brk')['shots'])
         pg.wait_for_timeout(400);B2=D('brk');check('mini rocket breaks the asteroid',B2['pieces']>=6,B2)
     else:check('the blaster fires a mini rocket in the space adventure',False,B)
+    # ---- big floating asteroids: 10 hits, visibly breaking every 2 ----
+    pg.wait_for_timeout(2600);D('tp',dz['x'],dz['y']+0.05,dz['z']);pg.wait_for_timeout(200);R0=D('bgrocks')
+    check('floating asteroids near the path are targets',len(R0)>0,R0)
+    if R0:
+        c0=R0[0]['c'];r0=R0[0]['r'];D('bgrocks',{'hit':0});pg.wait_for_timeout(50);R1=D('bgrocks')
+        same=lambda R:[x for x in R if x['c']==c0]
+        check('1 hit: no change yet',same(R1) and abs(same(R1)[0]['r']-r0)<1e-6,(r0,same(R1)))
+        idx=[i for i,x in enumerate(R1) if x['c']==c0][0];D('bgrocks',{'hit':idx});R2=D('bgrocks')
+        check('2 hits: it cracks (shrinks, chips fly)',same(R2) and same(R2)[0]['r']<r0*0.95 and D('brk')['pieces']>0,(r0,same(R2)))
+        for k in range(8):
+            R=D('bgrocks');ii=[i for i,x in enumerate(R) if x['c']==c0]
+            if ii:D('bgrocks',{'hit':ii[0]})
+        check('10 hits: it breaks apart and is gone',not same(D('bgrocks')),D('bgrocks'))
+    for n in(1,2,3,4):
+        sn=sp(n);g=sn['goal'];near=[c for c in sn['coins'] if math.hypot(c[0]-g['x'],c[2]-g['z'])<3.4 and abs(c[1]-g['y'])<7]
+        check(f'L{n}: no coins under or around the rocket',not near,near)
     # ---- Sprocket robots break apart ----
     pg.wait_for_timeout(2600);pg.evaluate('()=>gfTest.openAdv(1)');pg.wait_for_timeout(900);B=D('brk')
     rb=[i for i,e in enumerate(B['enemies']) if e['spr'] and e['alive']]
@@ -61,7 +77,7 @@ with sync_playwright() as p:
         D('brkcfg',{'pop':sb[0]});B=D('brk');check('Sentry explodes: flash, fire and smoke, then parts fly',B['flash']==1 and B['fx']>=30 and B['pieces']>=6,B)
         pg.wait_for_timeout(3800);check('Sentry parts disappear',D('brk')['pieces']==0,D('brk')['pieces'])
     # ---- rocket launch ----
-    pg.evaluate('()=>gfTest.openAdv(1)');pg.wait_for_timeout(900);s=sp(1);g=s['goal'];D('tp',g['x'],g['y']+0.05,g['z'])
+    pg.evaluate('()=>gfTest.openAdv(1)');pg.wait_for_timeout(900);s=sp(1);g=s['goal'];pg.evaluate("()=>gfTest.game().debug('clearguards')");D('tp',g['x'],g['y']+0.05,g['z'])
     ys=[];lit=[]
     for k in range(26):pg.wait_for_timeout(180);B=D('brk');ys.append(B['rocket']['y']-B['rocket']['base']);lit.append(B['rocket']['lit']);fx=B['fx']
     first=lit.index(True) if True in lit else -1

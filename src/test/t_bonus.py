@@ -23,7 +23,7 @@ with sync_playwright() as p:
     for c in s['coins']:
         for dy in(0.6,1.0,1.4):D('tp',c[0],c[1]-dy,c[2]);pg.wait_for_timeout(40)
     B=D('bonus');check('all coins: gift box appears over the rocket',B['prize']['on'] and B['prize']['vis'],B['prize'])
-    g=s['goal'];D('tp',g['x'],g['y']+0.05,g['z'])
+    g=s['goal'];pg.evaluate("()=>gfTest.game().debug('clearguards')");D('tp',g['x'],g['y']+0.05,g['z'])
     seen=None
     for k in range(40):
         pg.wait_for_timeout(150);B=D('bonus')
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     check('Level 2 starts with that bonus',B['kind']==k and {'shield':B['st']=='on','laser':B['mega'],'jet':B['jet']=='on'}.get(k),B)
     check('bonus used up (not given again)','bonus' not in json.loads(pg.evaluate("()=>localStorage.getItem('gf-adv')")))
     # --- missing a coin: no bonus ---
-    pg.evaluate('()=>gfTest.openAdv(1,"normal")');pg.wait_for_timeout(800);D('inv',99);D('tp',g['x'],g['y']+0.05,g['z']);pg.wait_for_timeout(5600)
+    pg.evaluate('()=>gfTest.openAdv(1,"normal")');pg.wait_for_timeout(800);D('inv',99);pg.evaluate("()=>gfTest.game().debug('clearguards')");D('tp',g['x'],g['y']+0.05,g['z']);pg.wait_for_timeout(5600)
     check('missing coins = no bonus','bonus' not in json.loads(pg.evaluate("()=>localStorage.getItem('gf-adv')")))
     # --- shield ---
     pg.evaluate('()=>gfTest.openAdv(2,"normal")');pg.wait_for_timeout(700);s=sp(2);B=D('bonus',{'set':'shield'});D('inv',0);hp=B['hp']
@@ -58,7 +58,9 @@ with sync_playwright() as p:
     bs=s['boss'];D('tp',bs['x'],bs['y']+0.05,bs['z']+9);pg.wait_for_timeout(300);n0=D('bonus')['alive']
     pg.evaluate("()=>gfTest.game().debug('brkcfg',{fire:1,ry:Math.PI})");B=D('bonus')
     check('one shot destroys the Sentry boss outright',B['alive']<n0 and not D('info')['locked'],(n0,B,D('info')['locked']))
-    check('launcher thrown away after the shot (one use)',not B['mega'] and not B['gun'] and B['beams']==1,B)
+    check('Mega Laser has 5 shots left after the first',B['mega']==5 and B['gun'],B)
+    for k in range(5):pg.evaluate("()=>{const g=gfTest.game();g.debug('brkcfg',{fire:1,ry:Math.PI});}");pg.wait_for_timeout(850)
+    B=D('bonus');check('after 6 shots the launcher is thrown away',not B['mega'] and not B['gun'],B)
     pg.evaluate("()=>gfTest.game().debug('brkcfg',{fire:1,ry:Math.PI})");check('next Blast is a normal shot again',D('brk')['shots'][-1:]==[True],D('brk')['shots'])
     # --- jet flight ---
     pg.evaluate('()=>gfTest.openAdv(2,"normal")');pg.wait_for_timeout(800);D('bonus',{'set':'jet'});D('inv',99);pg.wait_for_timeout(300);y0=D('bonus')['y']
