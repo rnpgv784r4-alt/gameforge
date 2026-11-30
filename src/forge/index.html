@@ -565,15 +565,18 @@ const Audio=(function(){
   let ac=null,master=null,musicBus=null,sfxBus=null,noiseBuf=null,muted=false;const subs=[];
   try{muted=localStorage.getItem('gf-muted')==='1';}catch(e){}
   function unlock(){
-    if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return true;}
+    if(ac){if(ac.state!=='running'){ac.resume().catch(()=>{});kickIOS();}return true;}
     try{ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){ac=null;return false;}
     master=ac.createGain();master.gain.value=muted?0:1;master.connect(ac.destination);
     musicBus=ac.createGain();musicBus.gain.value=0.32;musicBus.connect(master);
     sfxBus=ac.createGain();sfxBus.gain.value=0.9;sfxBus.connect(master);
     noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     if(pendingMusic)startMusic(pendingMusic);
-    return true;
+    kickIOS();return true;
   }
+  // iPhone / iPad: sound only unlocks if something plays during the tap itself, so play one silent sample
+  function kickIOS(){try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0);}catch(e){}}
+  const running=()=>!!ac&&ac.state==='running';
   function setMuted(b){muted=!!b;try{localStorage.setItem('gf-muted',muted?'1':'0');}catch(e){}if(master)master.gain.setTargetAtTime(muted?0:1,ac.currentTime,0.03);subs.forEach(f=>{try{f(muted);}catch(e){}});}
   const mtof=m=>440*Math.pow(2,(m-69)/12);
   function tone(type,f0,f1,dur,vol,t,bus,opt){opt=opt||{};const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);if(opt.detune)o.detune.value=opt.detune;
@@ -585,6 +588,7 @@ const Audio=(function(){
     boing:(t,p,v)=>{tone('sine',180*p,620*p,0.12,0.5*v,t);tone('sine',620*p,260*p,0.18,0.35*v,t+0.12);},
     hop:(t,p,v)=>tone('square',320*p,640*p,0.12,0.12*v,t),
     blip:(t,p,v)=>tone('square',660*p,660*p,0.07,0.12*v,t),
+    uiclick:(t,p,v)=>{noise(0.012,0.3*v,'highpass',3200*p,null,t);tone('sine',1900*p,950*p,0.035,0.09*v,t);},   // menu button tick
     coin:(t,p,v)=>{tone('square',988*p,988*p,0.07,0.1*v,t);tone('square',1319*p,1319*p,0.16,0.1*v,t+0.07);},
     chime:(t,p,v)=>{[1046,1318,1568].forEach((f,i)=>tone('triangle',f*p,f*p,0.35,0.22*v,t+i*0.09));},
     zap:(t,p,v)=>tone('sawtooth',900*p,140*p,0.14,0.1*v,t),
@@ -696,7 +700,7 @@ const Audio=(function(){
       stop(){try{g.gain.setTargetAtTime(0,ac.currentTime,0.05);}catch(e){}setTimeout(()=>{nodes.forEach(n=>{try{n.stop();}catch(e){}});try{g.disconnect();}catch(e){}},300);}
     };
   }
-  return{unlock,play,startMusic,stopMusic,stopAll,ambient,setMuted,isMuted:()=>muted,onMute(f){subs.push(f);},ready:()=>!!ac,playing:()=>mus?mus.g:null};
+  return{unlock,play,startMusic,stopMusic,stopAll,ambient,setMuted,isMuted:()=>muted,onMute(f){subs.push(f);},ready:()=>!!ac,running,playing:()=>mus?mus.g:null};
 })();
 
 // ================= spec =================

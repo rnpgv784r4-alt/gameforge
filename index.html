@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-30y';
+window.GF_BUILD='2026-12-01a';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -1095,15 +1095,18 @@ const Audio=(function(){
   let ac=null,master=null,musicBus=null,sfxBus=null,noiseBuf=null,muted=false;const subs=[];
   try{muted=localStorage.getItem('gf-muted')==='1';}catch(e){}
   function unlock(){
-    if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return true;}
+    if(ac){if(ac.state!=='running'){ac.resume().catch(()=>{});kickIOS();}return true;}
     try{ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){ac=null;return false;}
     master=ac.createGain();master.gain.value=muted?0:1;master.connect(ac.destination);
     musicBus=ac.createGain();musicBus.gain.value=0.32;musicBus.connect(master);
     sfxBus=ac.createGain();sfxBus.gain.value=0.9;sfxBus.connect(master);
     noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     if(pendingMusic)startMusic(pendingMusic);
-    return true;
+    kickIOS();return true;
   }
+  // iPhone / iPad: sound only unlocks if something plays during the tap itself, so play one silent sample
+  function kickIOS(){try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0);}catch(e){}}
+  const running=()=>!!ac&&ac.state==='running';
   function setMuted(b){muted=!!b;try{localStorage.setItem('gf-muted',muted?'1':'0');}catch(e){}if(master)master.gain.setTargetAtTime(muted?0:1,ac.currentTime,0.03);subs.forEach(f=>{try{f(muted);}catch(e){}});}
   const mtof=m=>440*Math.pow(2,(m-69)/12);
   function tone(type,f0,f1,dur,vol,t,bus,opt){opt=opt||{};const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);if(opt.detune)o.detune.value=opt.detune;
@@ -1115,6 +1118,7 @@ const Audio=(function(){
     boing:(t,p,v)=>{tone('sine',180*p,620*p,0.12,0.5*v,t);tone('sine',620*p,260*p,0.18,0.35*v,t+0.12);},
     hop:(t,p,v)=>tone('square',320*p,640*p,0.12,0.12*v,t),
     blip:(t,p,v)=>tone('square',660*p,660*p,0.07,0.12*v,t),
+    uiclick:(t,p,v)=>{noise(0.012,0.3*v,'highpass',3200*p,null,t);tone('sine',1900*p,950*p,0.035,0.09*v,t);},   // menu button tick
     coin:(t,p,v)=>{tone('square',988*p,988*p,0.07,0.1*v,t);tone('square',1319*p,1319*p,0.16,0.1*v,t+0.07);},
     chime:(t,p,v)=>{[1046,1318,1568].forEach((f,i)=>tone('triangle',f*p,f*p,0.35,0.22*v,t+i*0.09));},
     zap:(t,p,v)=>tone('sawtooth',900*p,140*p,0.14,0.1*v,t),
@@ -1226,7 +1230,7 @@ const Audio=(function(){
       stop(){try{g.gain.setTargetAtTime(0,ac.currentTime,0.05);}catch(e){}setTimeout(()=>{nodes.forEach(n=>{try{n.stop();}catch(e){}});try{g.disconnect();}catch(e){}},300);}
     };
   }
-  return{unlock,play,startMusic,stopMusic,stopAll,ambient,setMuted,isMuted:()=>muted,onMute(f){subs.push(f);},ready:()=>!!ac,playing:()=>mus?mus.g:null};
+  return{unlock,play,startMusic,stopMusic,stopAll,ambient,setMuted,isMuted:()=>muted,onMute(f){subs.push(f);},ready:()=>!!ac,running,playing:()=>mus?mus.g:null};
 })();
 
 // ================= spec =================
@@ -3758,13 +3762,24 @@ function showGame(){
 function aiProgress(){let d={};try{d=JSON.parse(store.get('gf-ai-steps')||'{}')||{};}catch(e){}const n=Object.values(d).filter(Boolean).length;return n;}
 function paintResume(){const n=aiProgress();const show=!AI_ENDPOINT&&n>0;const b=$('resumeAi');b.hidden=!show;if(show)b.textContent='Continue AI setup ('+n+' of 6 done)';
   const offer=document.querySelector('#aiOffer a');if(offer)offer.textContent=show?'Continue AI setup ('+n+' of 6 done)':'Let kids type their own ideas';}
-// ---- menu music: the "Forge Fanfare" loop plays on the menu pages (after the first tap, as iPhones
-// require) and stops when a game opens. The sound button mutes it like everything else.
+// ---- menu music: the "Forge Fanfare" loop plays on the menu pages and stops when a game opens.
+// It is queued as soon as the page loads: computers that allow sound play it straight away; iPhones and
+// iPads only allow sound after a touch, so the first touch anywhere starts it. The unlock has to run
+// right inside the touch (not later), or iOS keeps the sound locked. The sound button mutes it.
 const menuOn=()=>!$('menu').classList.contains('off');
 function menuMusic(){if(!menuOn()||document.visibilityState==='hidden')return;if(!Engine.Audio.unlock())return;if(Engine.Audio.playing()!=='arcade')Engine.Audio.startMusic('arcade');}
-document.addEventListener('pointerdown',()=>{if(menuOn())setTimeout(menuMusic,0);},true);
-document.addEventListener('keydown',()=>{if(menuOn())setTimeout(menuMusic,0);},true);
+['pointerdown','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(menuOn())menuMusic();else if(!Engine.Audio.running())Engine.Audio.unlock();},true));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(Engine.Audio.playing()==='arcade')Engine.Audio.stopMusic();}else if(menuOn()&&Engine.Audio.ready())menuMusic();});
+window.addEventListener('pageshow',()=>{if(menuOn())menuMusic();});
+// ---- menu buttons: a small click sound + a light haptic tap. Android uses vibrate(); iPhones (iOS 18+)
+// give a haptic tick when a hidden "switch" checkbox is toggled during a tap; older iPhones and iPads just get the sound.
+const hapt=(()=>{let lab=null;return()=>{try{if(navigator.vibrate&&navigator.vibrate(8))return;
+  if(!lab){lab=document.createElement('label');lab.setAttribute('aria-hidden','true');lab.style.cssText='position:fixed;left:-99px;top:-99px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+    const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;lab.appendChild(i);document.body.appendChild(lab);}
+  lab.click();}catch(e){}};})();
+const TAP_SEL='button,[role=button],summary,.wcard,.lv,a.pill,a.btn,input[type=checkbox],select';
+document.addEventListener('click',e=>{const el=e.target&&e.target.closest&&e.target.closest(TAP_SEL);if(!el||el.disabled||!e.isTrusted)return;
+  if(!el.closest('#menu,dialog,.sheet,.editor'))return;Engine.Audio.unlock();Engine.Audio.play('uiclick',0.7,0.95+Math.random()*0.1);hapt();},true);
 function openMenu(){closeEditor();$('menu').classList.remove('off');$('bar').hidden=true;if(game)game.pause(true);renderShelf();renderAdv();paintResume();if(window.gfSpin)gfSpin();menuMusic();}
 function openGame(s,cur){
   spec=s;current=cur||{id:null,mine:false};
