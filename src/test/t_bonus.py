@@ -87,6 +87,9 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1300);L=D('live');check('box explodes and the bonus card shows',L['boom'] and L['card'],L)
     pg.wait_for_timeout(2800);L=D('live');check('then play resumes with the bonus loaded into Pip',L['mode']=='play' and L['bonus']==L['kind'] and not L['card'],L)
     check('timed bonus in Level 4 (30 s) for shield/jet',L['kind']=='laser' or (L['endT'] and abs(L['endT']-L['runT']-30)<5),L)
+    pg.evaluate("()=>localStorage.removeItem('gf-bonbag')");seq=[D('pickbonus') for _ in range(30)]
+    check('bonuses cycle: every 3 picks has all three',all(sorted(seq[i:i+3])==['jet','laser','shield'] for i in range(0,30,3)),seq)
+    check('never the same bonus twice in a row',all(seq[i]!=seq[i+1] for i in range(29)),seq)
     check('no errors',not errs,errs[:3])
     b.close()
 print('ALL PASS' if not fails else 'FAILED: '+', '.join(fails))

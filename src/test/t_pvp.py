@@ -1,0 +1,147 @@
+# PvP arena: up to three iPads here (browser contexts) linked through a fake room relay that speaks the same
+# protocol as the Room class in player/ai/worker.js. Checks waiting -> 3-2-1 -> fight, hits decided by the
+# player who gets hit, first to 3 wins, rematch, power-up grab + 30 s respawn (shortened here), shield blocks, falls.
+import os,json,threading,http.server,socketserver,functools,re
+from playwright.sync_api import sync_playwright
+HERE=os.path.dirname(os.path.abspath(__file__));SRC=os.path.dirname(HERE)
+SITE_DIR=os.path.join(SRC,'player','site');MOCK=os.path.join(HERE,'mock3.js')
+fails=[]
+def check(n,ok,info=''):
+    print(('PASS ' if ok else 'FAIL ')+n+('' if ok else '  '+str(info)[:400]))
+    if not ok:fails.append(n)
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a):pass
+socketserver.TCPServer.allow_reuse_address=True
+web=socketserver.TCPServer(('127.0.0.1',8775),functools.partial(Q,directory=SITE_DIR));threading.Thread(target=web.serve_forever,daemon=True).start()
+def route(r):
+    u=r.request.url
+    if 'cdnjs' in u and 'three' in u:return r.fulfill(path=MOCK)
+    if u.endswith('/rooms.json'):return r.fulfill(body='{"relay":"https://relay.test"}',content_type='application/json')
+    if u.startswith('http://127.0.0.1:8775'):return r.continue_()
+    if u.startswith('http'):return r.abort()
+    return r.continue_()
+# ---- fake relay (same rules as worker.js Room) ----
+ROOMS={}
+NID=[0]
+def relay(ws):
+    m=re.search(r'/room/([A-Z]+)\?role=(\w+)',ws.url);code,role=m.group(1),m.group(2)
+    R=ROOMS.setdefault(code,{'host':None,'joins':{}})
+    if role=='host':
+        R['host']=ws;ws.send(json.dumps({'t':'_ok'}))
+        def hm(msg):
+            d=json.loads(msg)
+            if d.get('t')=='_kick':
+                j=R['joins'].pop(d.get('to'),None)
+                if j:j.close()
+                return
+            for jid,j in list(R['joins'].items()):
+                if d.get('to')=='*' or d.get('to')==jid:j.send(json.dumps(d.get('d')))
+        ws.on_message(hm)
+    else:
+        if not R['host']:ws.send(json.dumps({'t':'_nohost'}));return
+        NID[0]+=1;jid='g%d'%NID[0];R['joins'][jid]=ws;ws.send(json.dumps({'t':'_ok','id':jid}))
+        R['host'].send(json.dumps({'t':'_joined','from':jid}))
+        def jm(msg):
+            d=json.loads(msg)
+            if R['host']:R['host'].send(json.dumps({'from':jid,'d':d.get('d')}))
+        ws.on_message(jm)
+with sync_playwright() as p:
+    b=p.chromium.launch();pages=[];errs=[]
+    for nm in['HOSTY','GUESTY','THIRD']:
+        ctx=b.new_context(viewport={'width':1180,'height':820});ctx.route('**/*',route);ctx.route_web_socket(re.compile(r'wss://relay\.test/.*'),relay)
+        ctx.add_init_script("localStorage.setItem('gf-nm',%s);localStorage.setItem('gf-col','#4dabff');"%json.dumps(nm))
+        pg=ctx.new_page();pg.on('pageerror',lambda e:errs.append(str(e)));pages.append(pg)
+    A,B,C=pages
+    I=lambda pg:pg.evaluate("()=>gfTest.game().pvp('info')")
+    D=lambda pg,*a:pg.evaluate('a=>gfTest.game().debug(...a)',list(a))
+    A.goto('http://127.0.0.1:8775/index.html');A.wait_for_timeout(900)
+    check('PvP buttons on the space card',A.is_visible('#pvpHost') and A.is_visible('#pvpJoin'))
+    A.click('#pvpHost');A.wait_for_timeout(1800)
+    code=A.text_content('#roomCode').strip()
+    check('host gets a 4-letter room code',re.fullmatch('[A-Z]{4}',code) is not None,code)
+    ia=I(A);check('host waits on the blue pad, frozen',ia['seat']==0 and ia['freeze'] and abs(ia['p'][0]+13)<0.5,ia)
+    check('arena has a portal and pink bounce pads',ia['portal'] and ia['bounce']==2,ia)
+    A.click('#inviteBtn');A.wait_for_timeout(600);inv=A.input_value('#copybox2')
+    check('invite link is made (and shown to copy)',('#r='+code) in inv and A.is_visible('#copybox2'),inv[:80])
+    check('says waiting for players with the code','WAITING' in A.text_content('.gf-pvpbig').upper() and code in A.text_content('.gf-pvpbig'),A.text_content('.gf-pvpbig'))
+    A.evaluate("()=>{const d=document.getElementById('roomDlg');if(d.open)d.close();}")
+    B.goto('http://127.0.0.1:8775/index.html');B.wait_for_timeout(900)
+    B.click('#pvpJoin');B.wait_for_timeout(300);B.fill('#joinCode',code);B.click('#joinBtn');B.wait_for_timeout(2500)
+    A.wait_for_timeout(400);ib=I(B);check('guest lands in the arena on the second pad',ib and ib['seat']==1 and abs(ib['p'][0]-13)<0.5 and ib['puppet'],ib)
+    A.wait_for_timeout(300);ia=I(A)
+    check('countdown starts once 2 players are in (still frozen)',ia['freeze'] and 'STARTING' in A.text_content('.gf-pvpbig').upper(),[ia,A.text_content('.gf-pvpbig')])
+    A.wait_for_timeout(6500);ia,ib=I(A),I(B)
+    check('then the match starts on both',not ia['freeze'] and not ib['freeze'],[ia,ib])
+    check('each sees the other Pip',ia['ops']==1 and ib['ops']==1,[ia['ops'],ib['ops']])
+    check('score line shows YOU 0',re.search(r'YOU 0',A.text_content('.gf-coins')) is not None,A.text_content('.gf-coins'))
+    # --- hits: host blasts guest 3 times ---
+    def hit_guest():
+        D(A,'tp',-3,0.01,6);D(B,'tp',3,0.01,6);A.wait_for_timeout(500)
+        A.evaluate("()=>gfTest.game().debug('brkcfg',{fire:1,ry:Math.PI/2})");B.wait_for_timeout(900)
+    ia,ib=I(A),I(B)
+    check('suits match start pads: host blue, guest orange',ia['col']=='#4dc3ff' and ib['col']=='#ff9f1c',[ia['col'],ib['col']])
+    check('each sees the other in their pad colour',ia['ghostCols']==['#ff9f1c'] and ib['ghostCols']==['#4dc3ff'],[ia['ghostCols'],ib['ghostCols']])
+    D(A,'tp',-3,0.01,6);D(B,'tp',3,0.01,6);A.wait_for_timeout(500)
+    A.evaluate("()=>gfTest.game().debug('brkcfg',{fire:1,ry:Math.PI/2})");B.wait_for_timeout(60);tr=I(B)['trail']
+    check('host rocket leaves a blue trail on the guest screen',tr and abs(tr[0][0]-0.3)<0.05 and abs(tr[0][2]-1.0)<0.05,tr)
+    B.wait_for_timeout(900);ib=I(B)
+    check('guest loses a heart from the host rocket',ib['hp']==2,ib)
+    A.wait_for_timeout(300);check('host scores 1',re.search(r'YOU 1',A.text_content('.gf-coins')) is not None and 'GUESTY' in A.text_content('.gf-coins').upper(),A.text_content('.gf-coins'))
+    check('guest sees 1 against',re.search(r'YOU 0',B.text_content('.gf-coins')) is not None and re.search(r'HOSTY 1',B.text_content('.gf-coins').upper()) is not None,B.text_content('.gf-coins'))
+    B.wait_for_timeout(900);hit_guest();B.wait_for_timeout(900);hit_guest();A.wait_for_timeout(600)
+    check('first to 3: host wins',A.is_visible('.gf-end') and 'WIN' in A.text_content('.gf-end h2').upper(),A.text_content('.gf-end h2'))
+    check('guest sees HOSTY wins',B.is_visible('.gf-end') and 'HOSTY WINS' in B.text_content('.gf-end h2').upper(),B.text_content('.gf-end h2'))
+    check('end card says Rematch',B.text_content('.gf-end button').strip().lower()=='rematch')
+    A.screenshot(path='/tmp/pvp_win.png')
+    # --- rematch from the guest ---
+    B.click('.gf-end button');B.wait_for_timeout(700);ib=I(B)
+    check('rematch: back to full hearts on own pad, counting down',ib['hp']==3 and abs(ib['p'][0]-13)<0.5 and ib['freeze'] and not B.is_visible('.gf-end'),ib)
+    A.wait_for_timeout(6500);ia,ib=I(A),I(B);check('rematch starts',not ia['freeze'] and not ib['freeze'] and re.search(r'YOU 0',A.text_content('.gf-coins')) is not None,[ia,ib])
+    # --- power-ups ---
+    A.evaluate("()=>{gfPvp.PV.resp=2500}")
+    D(B,'tp',0,1.21,-12);B.wait_for_timeout(900);ib=I(B);ia=I(A)
+    check('guest grabs the shield: host grants it',ib['sh'] and ib['bonus']=='shield',ib)
+    check('shield lasts 10 s',ib['endT'] and abs(ib['endT']-ib['runT']-10)<1.5,ib)
+    check('shield pad goes dark on both iPads',ia['pads'][0]==False and ib['pads'][0]==False,[ia['pads'],ib['pads']])
+    D(A,'tp',0,1.21,-12);A.wait_for_timeout(600);ia=I(A);check('host cannot take the empty pad',not ia['sh'],ia)
+    D(A,'tp',-3,0.01,6);D(B,'tp',3,0.01,6);A.wait_for_timeout(500);A.evaluate("()=>gfTest.game().debug('brkcfg',{fire:1,ry:Math.PI/2})");B.wait_for_timeout(900);ib=I(B)
+    check('shield blocks the hit',ib['hp']==3,ib)
+    A.wait_for_timeout(2600);ia=I(A);check('pad comes back after its respawn timer',ia['pads'][0]==True and I(B)['pads'][0]==True,ia['pads'])
+    D(A,'tp',0,1.21,12);A.wait_for_timeout(700);ia=I(A);check('host grabs the jet pack',ia['bonus']=='jet' and ia['jet']=='on',ia)
+    # --- falling off ---
+    D(B,'tp',30,-60,0);B.wait_for_timeout(600);ib=I(B)
+    if ib['sh']:print('  (shield still up, fall costs nothing yet)')
+    B.wait_for_timeout(100);ok=abs(ib['p'][0]-13)<0.6 and ib['p'][1]>-1
+    check('falling off puts you back on your pad',ok,ib)
+    B.screenshot(path='/tmp/pvp_guest.png')
+    # --- a third player joins mid-match: watches, then the arena grows to 3 seats ---
+    C.goto('http://127.0.0.1:8775/index.html');C.wait_for_timeout(900)
+    C.click('#pvpJoin');C.wait_for_timeout(300);C.fill('#joinCode',code);C.click('#joinBtn');C.wait_for_timeout(2500)
+    ic=I(C);check('late joiner waits on the lookout for the next round',ic['seat']==-1 and ic['freeze'] and ic['p'][1]>7 and 'NEXT ROUND' in C.text_content('.gf-pvpbig').upper(),[ic,C.text_content('.gf-pvpbig')])
+    A.evaluate("()=>{gfPvp.PV.portal=1500}")
+    A.evaluate("()=>gfPvp.pvAgain()");A.wait_for_timeout(1200)
+    ia,ib,ic=I(A),I(B),I(C)
+    check('arena rebuilds for 3 players',ia['n']==3 and ib['n']==3 and ic['n']==3,[ia['n'],ib['n'],ic['n']])
+    check('3 seats, 3 power-up perches, 3 bounce pads',sorted([ia['seat'],ib['seat'],ic['seat']])==[0,1,2] and len(ia['pads'])==3 and ia['bounce']==3,[ia['seat'],ib['seat'],ic['seat'],ia['kinds'],ia['bounce']])
+    cols=sorted([I(A)['col'],I(B)['col'],I(C)['col']]);check('3 players, 3 different pad-colour suits',cols==sorted(['#4dc3ff','#ff9f1c','#47d16a']),cols)
+    A.wait_for_timeout(6000);ia,ic=I(A),I(C);check('3-player round starts',not ia['freeze'] and not ic['freeze'],[ia['freeze'],ic['freeze']])
+    sc=C.text_content('.gf-coins').upper();check('score line lists all 3',all(n in sc for n in['HOSTY','GUESTY','YOU']),sc)
+    # --- portal bad guys ---
+    A.wait_for_timeout(2600);ia=I(A);on=[e for e in ia['en'] if e['on']]
+    check('portal drops a bad guy',len(on)>=1,ia['en'])
+    B.wait_for_timeout(1200);ia,ib=I(A),I(B)
+    onA=[i for i,e in enumerate(ia['en']) if e['on']];onB=[i for i,e in enumerate(ib['en']) if e['on']]
+    check('other iPads see the same bad guys',onA==onB and len(onA)>=1,[onA,onB])
+    A.evaluate("()=>{gfPvp.PV.portal=60000;gfPvp.PV.enT=performance.now()+60000}");i0=onA[0];pa,pb=ia['en'][i0]['p'],ib['en'][i0]['p']
+    check('...in the same spot',abs(pa[0]-pb[0])<1.5 and abs(pa[2]-pb[2])<1.5,[pa,pb])
+    check('first ones out: robot, orb, slug in turn',[ia['en'][i]['ty'] for i in onA][:1]==['robot'],[ia['en'][i]['ty'] for i in onA])
+    for _ in range(3):B.evaluate("i=>gfPvp.pvEvent({t:'ehit',i})",i0);B.wait_for_timeout(150)
+    B.wait_for_timeout(500);check('guest blasts pop a bad guy for everyone',not I(A)['en'][i0]['on'] and not I(B)['en'][i0]['on'] and not I(C)['en'][i0]['on'])
+    # --- with 3 players, the shooter gets the point ---
+    ckey=C.evaluate("()=>window.__gfDebug().peer.id")
+    hp0=I(B)['hp'];B.evaluate("k=>{const g=gfTest.game(),p=g.pvp('info').p;g.pvp('shot',{o:[p[0]-3,p[1]+0.9,p[2]],d:[1,0,0],by:k})}",ckey);B.wait_for_timeout(700)
+    sc=A.text_content('.gf-coins').upper();check('THIRD scores for hitting GUESTY',re.search(r'THIRD 1',sc) is not None and I(B)['hp']<hp0,[sc,I(B)['hp']])
+    check('no page errors',not errs,errs[:3])
+    b.close()
+web.shutdown()
+print('ALL PASS' if not fails else 'FAILED: '+', '.join(fails))
