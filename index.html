@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-30g';
+window.GF_BUILD='2026-11-30i';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -18,11 +18,11 @@ if(on)document.addEventListener('DOMContentLoaded',function(){var c=document.cre
 })();
 </script>
 <meta name="description" content="Make little 3D games with your kid, right in the browser. Pick a world, pick the bad guys, and play. Free, no sign-up.">
-<meta name="theme-color" content="#1d3fe0">
+<meta name="theme-color" content="#131b36">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Game Forge">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -724,6 +724,11 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 #menu .advcard{background:var(--navy2)}
 @media (min-width:701px){#menu .advart{transform:none;border-radius:14px}}
 #menu .advart{object-position:50% 30%}
+
+/* logo: one picture (art/logo.svg): chiselled silver GAME FORGE, the gear is the O */
+#menu .logo{width:min(94vw,640px);aspect-ratio:1066/150;height:auto;font-size:0;background:url(art/logo.svg) center/contain no-repeat;margin:4px auto 8px}
+#menu .logo>*{display:none!important}
+#menu .logo::before,#menu .logo::after{content:none!important;display:none!important}
 @media (prefers-reduced-motion:reduce){#menu .logo .gear,#menu::before,#menu #createBtn,#menu .lv,#menu .opt{animation:none!important}}
 </style>
 </head>
