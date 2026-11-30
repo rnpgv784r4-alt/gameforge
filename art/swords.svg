@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<defs>
+<linearGradient id="sv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#d4dae6"/><stop offset=".51" stop-color="#9aa4b8"/><stop offset="1" stop-color="#c3cad8"/></linearGradient>
+<linearGradient id="gd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff3a0"/><stop offset=".5" stop-color="#ffc83a"/><stop offset=".51" stop-color="#e09a10"/><stop offset="1" stop-color="#f7b52a"/></linearGradient>
+<linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset="1" stop-color="#000000" stop-opacity=".35"/></linearGradient>
+</defs>
+<path d="M60 8 L100 22 L96 70 Q90 96 60 112 Q30 96 24 70 L20 22 Z" fill="#11131F"/>
+<path d="M60 14 L94 26 L90 69 Q85 91 60 105 Q35 91 30 69 L26 26 Z" fill="url(#sh)" stroke="rgba(255,255,255,.55)" stroke-width="3"/>
+<g stroke="#11131F" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+ <g transform="translate(60,62) rotate(-45)">
+  <polygon points="-7,-50 0,-62 7,-50 7,14 -7,14" fill="url(#sv)"/>
+  <rect x="-19" y="12" width="38" height="9" rx="3" fill="#8a93a6"/>
+  <rect x="-5" y="21" width="10" height="20" rx="2" fill="#3a4258"/>
+  <circle cx="0" cy="45" r="6" fill="#8a93a6"/>
+ </g>
+ <g transform="translate(60,62) rotate(45)">
+  <polygon points="-7,-50 0,-62 7,-50 7,14 -7,14" fill="url(#gd)"/>
+  <rect x="-19" y="12" width="38" height="9" rx="3" fill="#ffc83a"/>
+  <rect x="-5" y="21" width="10" height="20" rx="2" fill="#7a2a1a"/>
+  <circle cx="0" cy="45" r="6" fill="#ffc83a"/>
+ </g>
+</g>
+</svg>

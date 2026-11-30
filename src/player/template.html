@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-30i';
+window.GF_BUILD='2026-11-30k';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -438,9 +438,53 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 #menu .advart{object-position:50% 30%}
 
 /* logo: one picture (art/logo.svg): chiselled silver GAME FORGE, the gear is the O */
-#menu .logo{width:min(94vw,640px);aspect-ratio:1066/150;height:auto;font-size:0;background:url(art/logo.svg) center/contain no-repeat;margin:4px auto 8px}
+#menu .logo{width:min(94vw,640px);aspect-ratio:990/158;height:auto;font-size:0;background:url(art/logo.svg) center/contain no-repeat;margin:4px auto 8px}
 #menu .logo>*{display:none!important}
 #menu .logo::before,#menu .logo::after{content:none!important;display:none!important}
+
+/* no more NEW: PvP! burst on the Play button */
+#menu .pill.go::after{content:none!important;display:none!important}
+/* PvP ARENA button: glowing panel, crossed-swords shield, silver metal lettering.
+   Colour options: data-c = a (crimson) b (electric blue) c (emerald) d (molten orange) */
+#menu .pvpbtn{--p1:#ff4d6a;--p2:#a3102f;--p3:#5e0a1d;--gl:#ff8aa0;position:relative;display:flex;align-items:center;gap:14px;width:100%;margin:26px 0 0;padding:14px 22px 14px 112px;min-height:104px;cursor:pointer;text-align:left;
+  border:3.5px solid var(--ol);border-radius:22px;background:linear-gradient(180deg,var(--p1) 0%,var(--p2) 55%,var(--p3) 100%);
+  box-shadow:inset 0 0 0 3px var(--gl),inset 0 10px 18px rgba(255,255,255,.25),0 0 22px color-mix(in srgb,var(--gl) 70%,transparent),6px 6px 0 var(--ol);transition:transform .12s,box-shadow .12s}
+#menu .pvpbtn::after{content:'';position:absolute;inset:9px 14px auto 100px;height:40%;border-radius:14px 14px 40px 40px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));pointer-events:none}
+#menu .pvpbtn:hover{transform:translateY(-2px)}
+#menu .pvpbtn:active{transform:translateY(4px);box-shadow:inset 0 0 0 3px var(--gl),0 0 14px var(--gl),2px 2px 0 var(--ol)}
+#menu .pvpem{position:absolute;left:-6px;top:50%;width:122px;height:122px;margin-top:-64px;background:url(art/swords.svg) center/contain no-repeat;filter:drop-shadow(3px 4px 0 var(--ol));animation:gfSw 2.4s ease-in-out infinite}
+@keyframes gfSw{50%{transform:rotate(-4deg) scale(1.04)}}
+#menu .pvpw{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+#menu .pvpw b{font:400 clamp(30px,6.5vw,46px)/1 var(--disp);text-transform:uppercase;letter-spacing:.01em;
+  background:linear-gradient(180deg,#ffffff 0%,#eef1f6 45%,#a7b0c2 55%,#dfe4ec 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px var(--ol);paint-order:stroke fill;filter:drop-shadow(0 4px 0 var(--ol))}
+#menu .pvpw small{font:400 12px/1.2 var(--disp);text-transform:uppercase;color:#fff;opacity:.92;text-shadow:1.5px 1.5px 0 var(--ol)}
+#menu .pvparr{font-size:26px;color:#fff;text-shadow:2px 2px 0 var(--ol)}
+#menu .pvpbtn[data-c=b]{--p1:#45c8ff;--p2:#1560e0;--p3:#0b2d8a;--gl:#9fe3ff}
+#menu .pvpbtn[data-c=c]{--p1:#4fe07a;--p2:#12934a;--p3:#09502a;--gl:#a8f7c0}
+#menu .pvpbtn[data-c=d]{--p1:#ffb340;--p2:#e0560f;--p3:#8a2606;--gl:#ffd59a}
+@media (max-width:700px){#menu .pvpbtn{padding-left:96px;min-height:92px}#menu .pvpem{width:104px;height:104px;margin-top:-55px;left:-8px}#menu .pvpbtn::after{left:86px}#menu .pvparr{display:none}}
+@media (prefers-reduced-motion:reduce){#menu .pvpem{animation:none}}
+
+/* ===== colour palette (no green / no blue). Palettes: data-pal on #menu = gold | fire | royal ===== */
+#menu{--go1:#ffe46a;--go2:#ffb000;--goT:var(--ol);--al1:#ff5a78;--al2:#c8173a;--tb1:#5b6787;--tb2:#38415f;--dn1:#ffd36a;--dn2:#ff9f1c}
+#menu[data-pal=fire]{--go1:#ffc24a;--go2:#ff6a00;--goT:#fff;--al1:#ff5a5a;--al2:#b8141e;--tb1:#5a3d8f;--tb2:#33215e;--dn1:#ffc47a;--dn2:#ff7a1c}
+#menu[data-pal=royal]{--go1:#ff7ad1;--go2:#c4148f;--goT:#fff;--al1:#a97bff;--al2:#5b2bd6;--tb1:#4a3a8a;--tb2:#2c2260;--dn1:#f2b8ff;--dn2:#c46cf0}
+#menu .pill.go{background:linear-gradient(180deg,var(--go1) 0%,var(--go2) 100%);color:var(--goT);text-shadow:none}
+#menu[data-pal=fire] .pill.go,#menu[data-pal=royal] .pill.go{text-shadow:3px 3px 0 var(--ol)}
+#menu .pill.blue,#menu #pvpHost{background:linear-gradient(180deg,var(--al1),var(--al2))!important;color:#fff;text-shadow:2px 2px 0 var(--ol)}
+#menu #hostBtn{background:linear-gradient(180deg,var(--al1),var(--al2))!important;color:#fff}
+#menu .tabs button{background:linear-gradient(180deg,var(--tb1),var(--tb2))}
+#menu .tabs button.on{background:linear-gradient(180deg,#ffe46a,#ffc21a)}
+#menu .lv.done{background:linear-gradient(160deg,var(--dn1),var(--dn2))}
+#menu .lv b:last-child{white-space:normal;font-size:11px;line-height:1.15}
+/* PvP button colours: a crimson · b molten orange · c royal purple · d gold */
+#menu .pvpbtn[data-c=b]{--p1:#ffb340;--p2:#e0560f;--p3:#8a2606;--gl:#ffd59a}
+#menu .pvpbtn[data-c=c]{--p1:#c77dff;--p2:#7a2fd6;--p3:#3e1287;--gl:#e2b8ff}
+#menu .pvpbtn[data-c=d]{--p1:#ffe066;--p2:#e8a10f;--p3:#8a5a00;--gl:#fff0a8}
+
+/* Pip's Space Adventure title: the game's leaning sci-fi poster lettering (Anton) */
+#menu .advcard h2{font-family:Anton,Impact,sans-serif!important;font-style:normal!important;font-size:clamp(50px,12vw,86px);line-height:.95;letter-spacing:.02em;transform:rotate(-3deg) skewX(-8deg)!important;transform-origin:left center;-webkit-text-stroke:3px var(--ol);text-shadow:0 6px 0 var(--ol);margin:6px 0 10px}
+@media (min-width:701px){#menu .advcard h2{font-size:clamp(46px,6.4vw,72px)}}
 @media (prefers-reduced-motion:reduce){#menu .logo .gear,#menu::before,#menu #createBtn,#menu .lv,#menu .opt{animation:none!important}}
 </style>
 </head>
@@ -473,6 +517,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
     <div class="seg" id="advDiff" role="group" aria-label="Difficulty"><button type="button" data-d="easy">🟢 Easy</button><button type="button" data-d="normal">🟡 Normal</button><button type="button" data-d="hard">🔴 Hard</button></div>
     <div class="advlv" id="advLv"></div>
   </section>
+  <button class="pvpbtn" id="pvpGo" type="button" data-tab="play" data-c="a"><span class="pvpem" aria-hidden="true"></span><span class="pvpw"><b>PvP Arena</b><small>2 to 4 players · last one standing wins</small></span><span class="pvparr" aria-hidden="true">▶</span></button>
   <section class="card pvpcard" data-tab="rooms" aria-label="PvP arena">
     <h2>PvP Arena</h2><p class="pvpsub">Battle Pip vs Pip in space. 2 to 4 players, last one standing wins!</p>
     <div class="pvprow"><button class="pill blue" id="pvpHost" type="button">⚔️ Start a PvP match</button><button class="ghost" id="pvpJoin" type="button">Join a PvP match</button><span class="pvpnote">Voice chat inside · tap 🎤 to talk</span></div>
@@ -847,6 +892,7 @@ function startWorld(k){pickState.world=k;if(!pickState.foeTouched)pickState.foe=
   c.innerHTML='<div class="wpic"></div><div class="wtxt"><h3></h3><p></p><button class="pill wgo" type="button">Create game</button></div>';
   c.querySelector('h3').textContent=WORLDS[k].label;c.querySelector('p').textContent=WBLURB[k]||'';c.querySelector('.wgo').addEventListener('click',()=>{const go=()=>startWorld(k);if(!needName(go))go();});box.appendChild(c);}})();
 // big green Play: the furthest level you can play on this difficulty
+$('pvpGo').addEventListener('click',()=>{setTab('rooms');setTimeout(()=>{const c=document.querySelector('.pvpcard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});},40);});
 $('advPlay').addEventListener('click',()=>{const pr=advLoad();let n=1;for(let i=2;i<=4;i++)if(beaten(pr,i-1))n=i;const go=()=>openAdv(n);if(!needName(go))go();});
 
 $('makeIt').addEventListener('click',()=>{
