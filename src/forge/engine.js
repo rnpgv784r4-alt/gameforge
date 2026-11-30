@@ -175,7 +175,7 @@ function shopN(o){o=o&&typeof o==='object'?o:{};let ing=arr(o.ingredients,8).map
   if(ing.length<3)ing=SHOP_DEF.slice();
   return{place:txt(o.place,30,'Smoothie Stand'),item:txt(o.item,20,'Smoothie'),verb:txt(o.verb,10,'Blend'),ingredients:ing,time:Math.round(clamp(o.time,30,300,90)),goal:Math.round(clamp(o.goal,30,2000,150)),counter:hex(o.counter,'#ff6fae')};}
 function advN(a,P,Y,pt){if(!a||typeof a!=='object')return null;const c=a.core;
-  return{bonus:one(a.bonus,['none','shield','laser','jet'],'none'),level:Math.round(clamp(a.level,0,9,0)),diff:one(a.diff,['easy','normal','hard'],'normal'),collapseT:clamp(a.collapseT,0.4,3,1.1),stillT:clamp(a.stillT,0.8,6,2),coreRate:clamp(a.coreRate,0.6,4,1.7),ringP:clamp(a.ringP,3,12,5.5),ringV:clamp(a.ringV,3,12,6.5),aimT:clamp(a.aimT,0.6,3,1.35),rocket:!!a.rocket,lock:one(a.lock,['none','boss','core','guards'],'none'),fallHurt:!!a.fallHurt,intro:txt(a.intro,140,''),pvp:!!a.pvp,pvpT:clamp(a.pvpT,3,30,10),
+  return{bonus:one(a.bonus,['none','shield','laser','jet'],'none'),level:Math.round(clamp(a.level,0,9,0)),diff:one(a.diff,['easy','normal','hard'],'normal'),collapseT:clamp(a.collapseT,0.4,3,1.1),stillT:clamp(a.stillT,0.3,6,0.5),coreRate:clamp(a.coreRate,0.6,4,1.7),ringP:clamp(a.ringP,3,12,5.5),ringV:clamp(a.ringV,3,12,6.5),aimT:clamp(a.aimT,0.6,3,1.35),rocket:!!a.rocket,lock:one(a.lock,['none','boss','core','guards'],'none'),fallHurt:!!a.fallHurt,intro:txt(a.intro,140,''),pvp:!!a.pvp,pvpT:clamp(a.pvpT,3,30,10),
     pads:arr(a.pads,8).map(d=>{d=d||{};return{k:one(d.k,['shield','jet'],'shield'),x:P(d.x),y:Y(d.y),z:P(d.z)};}),seats:arr(a.seats,6).map(pt).filter(Boolean),look:pt(a.look),portal:pt(a.portal),pvpN:Math.round(clamp(a.pvpN,2,6,2)),pvpMap:one(a.pvpMap,['deck','forge','drift'],'deck'),ringR:clamp(a.ringR,0,60,0),doomR:clamp(a.doomR,0,60,0),smash:a.smash===true,volcanoes:Math.round(clamp(a.volcanoes,0,14,0)),deck:clamp(a.deck,8,40,14),
     debris:arr(a.debris,12).map(d=>{d=d||{};return{kind:one(d.kind,['fall','drift'],'fall'),x:P(d.x),y:Y(d.y),z:P(d.z),w:clamp(d.w,2,40,8),d:clamp(d.d,2,40,8),every:clamp(d.every,0.4,10,2),axis:one(d.axis,['x','z'],'x'),speed:clamp(d.speed,2,20,7)};}),
     lasers:arr(a.lasers,24).map(l=>{l=l||{};const m=l.move&&typeof l.move==='object'?{axis:one(l.move.axis,['x','z'],'z'),dist:clamp(l.move.dist,0.5,20,3),speed:clamp(l.move.speed,0.1,4,1)}:null;
@@ -2324,9 +2324,9 @@ function adventure(n,diff){
     adv.core={x:ax,y:r2(fl.y+6.5),z:az,hp:18,nodes,beams:2,beamY:fl.y,beamR:12.5,beamSpeed:0.75,safe:[ax,py,r2(az+10)],name:'Dread-Eye'};
     const R=put(ax,py,az-17,8,8,{after:true,c:'#ffd23f'});goal={x:R.x,y:R.y,z:R.z};}
   // ---- difficulty: Normal is the level as designed ----
-  const D={easy:{hp:7,es:0.75,hpE:0,every:1.5,on:0.8,off:1.35,per:1.25,lane:0.75,coll:1.6,still:3,coreHp:12,beam:0.55,ringP:7,ringV:5.2,rate:2.2,aim:1.7,boss:10,pull:0.7,fall:false},
-    normal:{hp:5,es:1,hpE:0,every:1,on:1,off:1,per:1,lane:1,coll:1.1,still:2,coreHp:18,beam:0.75,ringP:5.5,ringV:6.5,rate:1.7,aim:1.35,boss:14,pull:1,fall:n===4},
-    hard:{hp:3,es:1.25,hpE:1,every:0.7,on:1.15,off:0.8,per:0.85,lane:1.2,coll:0.8,still:1.4,coreHp:24,beam:0.95,ringP:4.6,ringV:7.6,rate:1.3,aim:1.05,boss:18,pull:1.25,fall:n>=3}}[diff];
+  const D={easy:{hp:7,es:0.75,hpE:0,every:1.5,on:0.8,off:1.35,per:1.25,lane:0.75,coll:1.6,still:0.8,coreHp:12,beam:0.55,ringP:7,ringV:5.2,rate:2.2,aim:1.7,boss:10,pull:0.7,fall:false},
+    normal:{hp:5,es:1,hpE:0,every:1,on:1,off:1,per:1,lane:1,coll:1.1,still:0.5,coreHp:18,beam:0.75,ringP:5.5,ringV:6.5,rate:1.7,aim:1.35,boss:14,pull:1,fall:n===4},
+    hard:{hp:3,es:1.25,hpE:1,every:0.7,on:1.15,off:0.8,per:0.85,lane:1.2,coll:0.8,still:0.35,coreHp:24,beam:0.95,ringP:4.6,ringV:7.6,rate:1.3,aim:1.05,boss:18,pull:1.25,fall:n>=3}}[diff];
   adv.diff=diff;adv.fallHurt=D.fall;adv.collapseT=D.coll;adv.stillT=D.still;adv.coreRate=D.rate;adv.ringP=D.ringP;adv.ringV=D.ringV;adv.aimT=D.aim;
   for(const d of adv.debris)d.every=r2(d.every*D.every);
   for(const l of adv.lasers)if(l.off>0){l.on=r2(l.on*D.on);l.off=r2(l.off*D.off);}else if(l.move)l.move.speed=r2(l.move.speed*(diff==='easy'?0.8:diff==='hard'?1.2:1));

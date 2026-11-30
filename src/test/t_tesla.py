@@ -76,8 +76,9 @@ with sync_playwright() as p:
     check('standing still: current reaches toward Pip',max(reach)>0.3,reach)
     check('standing still too long: Pip gets shocked',D('info')['hp']<hp0,(hp0,D('info')))
     # moving resets it
-    D('inv',99);pg.wait_for_timeout(1300);D('tp',st['x'],st['y']+0.05,st['z']);pg.wait_for_timeout(1500);r1=max(t['reach'] for t in D('info')['tesla'])
-    D('tp',st['x'],st['y']+0.05,st['z']+1.2);pg.wait_for_timeout(500);D('tp',st['x'],st['y']+0.05,st['z']);pg.wait_for_timeout(500);r2=max(t['reach'] for t in D('info')['tesla'])
+    D('inv',99);pg.wait_for_timeout(1300);D('tp',st['x'],st['y']+0.05,st['z']);pg.wait_for_timeout(300);r1=max(t['reach'] for t in D('info')['tesla'])
+    D('tp',st['x'],st['y']+0.05,st['z']+1.2);pg.wait_for_timeout(300);D('tp',st['x'],st['y']+0.05,st['z']);pg.wait_for_timeout(300);r2=max(t['reach'] for t in D('info')['tesla'])
+    # (stillT is 0.5 s on normal, so these checks look within 0.3 s of the last move)
     check('no reaching while Pip keeps moving',r1==0 and r2==0,(r1,r2))
     frames+=shock_frames;labels+=['standing still ~2.5 s: current bulges and reaches','about to shock: move!'][:len(shock_frames)]
     pg.evaluate(DRAW,{'frames':frames,'plats':s['platforms'],'W':640,'H':400,'labels':labels,'title':'Level 4 Tesla field orbs: player-camera preview (real effect geometry, additive, no bloom)'})
