@@ -763,7 +763,13 @@ function create(root,spec,hooks){
   // Cool mode for phones (small screens): 30 frames a second, softer pixels, no SSAO shading.
   // Phones heat up fast with full 3D + 5G + voice; iPads keep the full look.
   const COOL=(()=>{try{const sw=Math.min(screen.width||9999,screen.height||9999);return sw<=500||/[?&]cool=1/.test(location.search);}catch(e){return false;}})();
-  const renderer=new T.WebGLRenderer({canvas,antialias:true});if(T.PCFSoftShadowMap)renderer.shadowMap.type=T.PCFSoftShadowMap;
+  const renderer=new T.WebGLRenderer({canvas,antialias:true});
+  // colour along the very top of the picture (read right after drawing, about twice a second), so the page
+  // can paint the iPhone's clock strip to match the game instead of showing a bar
+  let topCol=null,topN=0;const topPx=new Uint8Array(4*8);
+  function sampleTop(){if(++topN%30)return;try{const gl=renderer.getContext&&renderer.getContext();if(!gl||!gl.readPixels)return;const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;if(!w||!h)return;
+    let r=0,g=0,b=0;for(let i=0;i<8;i++){gl.readPixels(Math.floor((i+0.5)*w/8),h-2,1,1,gl.RGBA,gl.UNSIGNED_BYTE,topPx.subarray(i*4,i*4+4));r+=topPx[i*4];g+=topPx[i*4+1];b+=topPx[i*4+2];}
+    const hx=v=>Math.round(v/8).toString(16).padStart(2,'0');topCol='#'+hx(r)+hx(g)+hx(b);}catch(e){}}if(T.PCFSoftShadowMap)renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,COOL?1.25:2));
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   const scene=new T.Scene();
@@ -2661,7 +2667,7 @@ function create(root,spec,hooks){
   }
   let raf=0,last=performance.now();
   function frame(now){raf=requestAnimationFrame(frame);if(COOL&&now-last<30)return;  /* phones: about 30 frames a second */
-    const dt=Math.min(0.033,(now-last)/1000);last=now;frame.steps=(frame.steps||0)+1;if(paused)return;try{step(dt);}catch(e){if(!frame.err){frame.err=1;console.error('game step failed',e);}}if(RS.fx&&RS.fx.mode===fxMode()){try{if(RS.fx.heat)RS.fx.heat.uniforms.time.value=LV.t;RS.fx.composer.render(dt);}catch(e){console.warn(e);RS.fx=null;if(T.sRGBEncoding)renderer.outputEncoding=T.sRGBEncoding;renderer.render(scene,camera);}}else renderer.render(scene,camera);if(hooks.onFrame)hooks.onFrame(dt);}
+    const dt=Math.min(0.033,(now-last)/1000);last=now;frame.steps=(frame.steps||0)+1;if(paused)return;try{step(dt);}catch(e){if(!frame.err){frame.err=1;console.error('game step failed',e);}}if(RS.fx&&RS.fx.mode===fxMode()){try{if(RS.fx.heat)RS.fx.heat.uniforms.time.value=LV.t;RS.fx.composer.render(dt);}catch(e){console.warn(e);RS.fx=null;if(T.sRGBEncoding)renderer.outputEncoding=T.sRGBEncoding;renderer.render(scene,camera);}}else renderer.render(scene,camera);sampleTop();if(hooks.onFrame)hooks.onFrame(dt);}
   const ro=new ResizeObserver(()=>{const w=root.clientWidth,h=root.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);if(RS.fx){RS.fx.composer.setSize(w,h);if(RS.fx.ssao&&RS.fx.ssao.setSize)RS.fx.ssao.setSize(w,h);}camera.aspect=w/h;camera.fov=w<h?75:62;camera.updateProjectionMatrix();});ro.observe(root);
   build();raf=requestAnimationFrame(frame);
   return{
@@ -2670,6 +2676,7 @@ function create(root,spec,hooks){
     refresh(){look();},
     restart(){restartPlayer(false);},
     pause(b){const was=paused;paused=!!b;if(b){inp.fire=false;inp.keys={};Audio.stopMusic();for(const z of zoneObjs)if(z.amb)z.amb.tick(0,t);if(ADV.tAmb)ADV.tAmb.tick(0,t,0);}else if(was&&started&&mode==='play')Audio.startMusic(S.music);},
+    topColor(){return topCol;},
     setMusic(g){S.music=one(g,Object.keys(MUSIC),'none');if(Audio.unlock()){if(!started){started=true;buildZones();}if(!paused&&mode==='play')Audio.startMusic(S.music);}},
     setEdit(b){edit=!!b;for(const z of zoneObjs)z.g.visible=edit;},
     addZone(sound,r){const z={x:+pl.p.x.toFixed(1),y:+pl.p.y.toFixed(1),z:+pl.p.z.toFixed(1),r:clamp(r,2,25,8),sound:one(sound,Object.keys(AMB),'wind')};if(S.zones.length>=10)return false;S.zones.push(z);Audio.unlock();buildZones();return true;},

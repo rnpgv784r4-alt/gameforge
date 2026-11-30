@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-12-01f';
+window.GF_BUILD='2026-12-01h';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -27,7 +27,7 @@ if(on)document.addEventListener('DOMContentLoaded',function(){var c=document.cre
 <link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 /*HOME_CSS*/
-html{background:#0d1530}
+html{background:#1b2648;transition:background-color .5s}
 [hidden]{display:none!important}
 html,body{overflow:hidden}
 #menu{position:fixed;inset:0;z-index:40;overflow:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(rgba(255,255,255,.13) 1.4px,transparent 1.6px) 0 0/26px 26px,linear-gradient(180deg,#2349ee,#1a35c6)}
@@ -544,6 +544,9 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 /* invisible iOS switches over the menu buttons (see hswSync) */
 .hsw{position:absolute;margin:0;padding:0;opacity:.02;z-index:6;-webkit-appearance:none;appearance:auto;border-radius:12px;-webkit-tap-highlight-color:transparent;touch-action:pan-y;cursor:pointer}
 .tapping{transform:scale(.95)!important;transition-duration:.08s!important}
+
+/* iOS 26 home-screen app: fill the whole height (see topTint) */
+@media (display-mode: standalone){html,body{height:100lvh}#play,#menu{bottom:auto!important;height:100lvh!important}}
 </style>
 </head>
 <body>
@@ -1046,12 +1049,14 @@ if(IOS){let q=0;const later=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;hs
  document.addEventListener('focusout',e=>{if(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))setTimeout(fix,140);},true);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(fix,200);});
  addEventListener('orientationchange',()=>{peak=0;setTimeout(()=>{peak=innerHeight;},600);});}
-// ---- full-screen fix variants for iOS home-screen apps (picked from the screen-size check box; saved)
-const VPFIX={a:'html,body{height:100lvh}#play,#menu{bottom:auto!important;height:100lvh!important}',
-  b:'#play,#menu{top:calc(-1 * env(safe-area-inset-top))!important;bottom:auto!important;height:100lvh!important}',
-  c:'#play,#menu{bottom:calc(-1 * env(safe-area-inset-top))!important}',none:''};
-function vpFix(k){if(!(k in VPFIX))k='none';let s=document.getElementById('vpfix');if(!s){s=document.createElement('style');s.id='vpfix';document.head.appendChild(s);}s.textContent=VPFIX[k];store.set('gf-vpfix',k);return k;}
-vpFix(store.get('gf-vpfix')||'none');
+// ---- iOS home-screen app: iOS 26 gives the page 59px less than the screen and draws it short at the
+// bottom too ("Fix A" from the on-phone test): size the page and both full screens to 100lvh instead. The
+// clock strip at the top belongs to iOS now; it takes the page's background colour, so that follows the
+// screen: on the menu it is the menu navy; in a game it follows the colour along the top of the picture
+// (checked every half second), like Pop the Feed's purple strip.
+setInterval(()=>{if(!menuOn()&&game&&game.topColor)topTint(game.topColor());},500);
+try{localStorage.removeItem('gf-vpfix');}catch(e){}
+function topTint(c){if(!/^#[0-9a-f]{6}$/i.test(c||''))return;document.documentElement.style.background=c;const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',c);}
 // ---- screen-size check: tap the Game Forge logo 5 times quickly to show/hide the numbers iOS reports
 // (helps track down the top/bottom bar bugs on iPhone home-screen apps).
 {let n=0,tm=0,box=null;const show=()=>{if(box){box.remove();box=null;return;}box=document.createElement('div');
@@ -1061,21 +1066,17 @@ vpFix(store.get('gf-vpfix')||'none');
   box.textContent=['build '+(window.GF_BUILD||''),'standalone '+(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)+' / fullscreen '+matchMedia('(display-mode: fullscreen)').matches,
    'screen '+screen.width+' x '+screen.height,'inner '+innerWidth+' x '+innerHeight,'visual '+(vv?Math.round(vv.width)+' x '+Math.round(vv.height)+' @'+Math.round(vv.offsetTop):'-'),
    'html client '+document.documentElement.clientHeight,'100lvh '+probe.offsetHeight,'safe top '+cs.paddingTop+' bottom '+cs.paddingBottom,
-   'status meta '+((document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]')||{}).content||'none'),'fix '+(store.get('gf-vpfix')||'none'),'(tap 5x on the logo again to close)'].join('\n');
-  probe.remove();const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px;flex-wrap:wrap';
-  for(const k of['a','b','c','none']){const b=document.createElement('button');b.type='button';b.textContent=k==='none'?'Off':'Fix '+k.toUpperCase();
-    b.style.cssText='flex:1;min-width:60px;padding:10px 0;border-radius:10px;border:2px solid #b48cff;background:'+((store.get('gf-vpfix')||'none')===k?'#b48cff':'transparent')+';color:#fff;font:700 15px system-ui';
-    b.addEventListener('click',e=>{e.stopPropagation();vpFix(k);box.remove();box=null;show();});row.appendChild(b);}
-  box.appendChild(row);document.body.appendChild(box);};
+   'status meta '+((document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]')||{}).content||'none'),'(tap 5x on the logo again to close)'].join('\n');
+  probe.remove();document.body.appendChild(box);};
  document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('.logo')))return;const now=Date.now();n=now-tm<600?n+1:1;tm=now;if(n>=5){n=0;show();}},true);}
-function openMenu(){closeEditor();$('menu').classList.remove('off');$('bar').hidden=true;if(game)game.pause(true);renderShelf();renderAdv();paintResume();if(window.gfSpin)gfSpin();menuMusic();}
+function openMenu(){closeEditor();$('menu').classList.remove('off');$('bar').hidden=true;if(game)game.pause(true);renderShelf();renderAdv();paintResume();if(window.gfSpin)gfSpin();topTint('#1b2648');menuMusic();}
 function openGame(s,cur){
   spec=s;current=cur||{id:null,mine:false};
   if(game){try{game.setSpec(s);}catch(e){console.error('switch game failed, starting fresh',e);try{game.destroy();}catch(_){}game=null;$('stage').innerHTML='';}}
   startGame();
 }
 function startGame(){
-  if(!spec)return;if(Engine.Audio.playing()==='arcade')Engine.Audio.stopMusic();$('menu').classList.add('off');$('bar').hidden=false;$('ttl').textContent=spec.title;$('ttl').hidden=spec.kind==='adventure';myFinish=null;dlgClose('roomDlg');
+  if(!spec)return;if(Engine.Audio.playing()==='arcade')Engine.Audio.stopMusic();topTint('#05060d');$('menu').classList.add('off');$('bar').hidden=false;$('ttl').textContent=spec.title;$('ttl').hidden=spec.kind==='adventure';myFinish=null;dlgClose('roomDlg');
   if(!game){try{game=Engine.create($('stage'),spec,{onFrame:tick,onEnd:r=>{myFinish=r.win?r.time:null;},onRestart:()=>{myFinish=null;},endScreen:advEnd,endAction:m=>isPv()?(pvAgain(),true):advAction(m),onPvp:pvEvent,onPadMenu:()=>{if($('menu').classList.contains('off'))openMenu();}});}catch(e){console.error('game failed to start',e);game=null;$('stage').innerHTML='';$('menu').classList.remove('off');$('bar').hidden=true;note('Oops, that game could not start. Try another style.');return;}}
   else game.pause(false);
   if(!current)current={id:null,mine:false};
