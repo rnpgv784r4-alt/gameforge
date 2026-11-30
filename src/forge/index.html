@@ -1008,6 +1008,15 @@ function create(root,spec,hooks){
   // pixel styles (blocky / retro keep their toy hero).
   const CIN={gltf:null,load:null};
   function loadCinder(){if(CIN.load)return CIN.load;CIN.load=loadGLB('models/cinder-scout.glb').then(G=>{if(!G)return false;CIN.gltf=G;PIP.ver++;return true;});return CIN.load;}
+  // His browns sit on dark lava rock, so make him pop: a gentle self-glow on every colour (still reads as
+  // his own colours, just lit) and a thin warm-gold outline (a slightly inflated back-face copy of the
+  // skinned mesh that moves with his skeleton).
+  function cinderPop(h){const add2=[];
+    h.traverse(o=>{if(!o.isMesh||o.userData.outline)return;const m=o.material;if(m&&m.emissive&&m.color){m.emissive.copy(m.color).multiplyScalar(0.55);m.emissiveIntensity=1;if(m.roughness!==undefined)m.roughness=Math.min(m.roughness,0.75);}
+      if(o.isSkinnedMesh&&T.SkinnedMesh)add2.push(o);});
+    for(const o of add2){try{const om=new (T.MeshLambertMaterial||T.MeshBasicMaterial)({color:new T.Color(0),emissive:lin('#ffcf6a'),side:T.BackSide,skinning:true});  // Lambert: its vertex shader always has the skinned normal
+      om.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\n#ifdef USE_SKINNING\ntransformed += normalize(objectNormal) * 0.028;\n#endif');};
+      const ol=new T.SkinnedMesh(o.geometry,om);ol.userData.outline=true;ol.frustumCulled=false;ol.castShadow=false;ol.bind(o.skeleton,o.bindMatrix);o.parent.add(ol);ol.position.copy(o.position);ol.quaternion.copy(o.quaternion);ol.scale.copy(o.scale);}catch(e){console.warn('outline off',e);}}}
   const useCinder=()=>S.theme.floor==='lava'&&!(S.adv&&S.adv.pvp)&&sty()!=='blocky'&&sty()!=='retro';
   const heroKind=()=>sty()==='real'?'pip':useCinder()?'cinder':'toy';
   function rigPlayer(inner,G,g){const mixer=new T.AnimationMixer(inner);const acts={};for(const c of G.animations){const a=mixer.clipAction(c);if(c.name==='Jump'){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;}acts[c.name]=a;}
@@ -1048,7 +1057,7 @@ function create(root,spec,hooks){
       if(!P.driven){const d=P.g.position.distanceTo(P.last)/Math.max(dt,1e-3);P.last.copy(P.g.position);P.sp+=(d-P.sp)*Math.min(1,dt*8);P.play(P.sp>0.8?'Run':'Idle');if(P.acts.Run)P.acts.Run.timeScale=Math.min(1.6,Math.max(0.7,P.sp/5));}
       P.driven=false;P.mixer.update(dt);return true;});}
   function makeHero(color){
-    if(heroKind()==='cinder'){if(CIN.gltf){try{const h=makePip(color,CIN.gltf);h.userData.kind='cinder';return h;}catch(e){console.warn('Cinder build failed',e);}}else loadCinder().then(ok=>{if(ok)pipReady();});}
+    if(heroKind()==='cinder'){if(CIN.gltf){try{const h=makePip(color,CIN.gltf);h.userData.kind='cinder';cinderPop(h);return h;}catch(e){console.warn('Cinder build failed',e);}}else loadCinder().then(ok=>{if(ok)pipReady();});}
     const g=new T.Group();const m=newMat(color);m.userData.base=color;
     if(sty()==='real'){
       if(PIP.gltf){try{return makePip(color);}catch(e){console.warn('Pip build failed',e);}}else loadPip().then(ok=>{if(ok)pipReady();});
