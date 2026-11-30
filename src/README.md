@@ -21,6 +21,7 @@ Then copy those two files to the repo root.
   python3 src/test/t_board.py   (Galaxy Top 10: real worker code run locally in Node)
   python3 src/test/t_tesla.py [out.png]  (Level 4 Tesla orbs + stand-still shock; writes a player-camera preview)
   python3 src/test/t_pvp.py  (PvP arena: 3 iPads through a fake room relay; countdown, hits, first to 3, rematch, power-ups, falls, late joiner, 3-seat rebuild, portal bad guys, invite link)
+  python3 src/test/t_arenas.py  (Lava Forge + Asteroid Drift: picker, same arena on both iPads, eruptions, Tesla gates, low gravity, sudden-death crumbling)
   python3 src/test/t_voice.py  (voice chat: 2 iPads with fake mics; mic starts off, link connects, sound flows, mute, hang up)
   python3 src/test/t_cool.py  (phones run cool mode: ~30 fps, no SSAO; iPads keep full speed)
   python3 src/test/t_tabs.py  (launcher tabs, world cards open the builder, big Play button)
