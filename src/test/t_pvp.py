@@ -58,6 +58,7 @@ with sync_playwright() as p:
     A.click('#tabs button[data-t=rooms]');A.wait_for_timeout(200)
     check('PvP buttons on the Rooms tab',A.is_visible('#pvpHost') and A.is_visible('#pvpJoin'))
     A.click('#tabs button[data-t=rooms]');A.click('#pvpHost');A.wait_for_timeout(1800)
+    A.evaluate("()=>{gfPvp.PV.order=['deck','deck','deck'];gfPvp.PV.tr=0;}")  # keep every round on the Space Deck for these checks
     code=A.text_content('#roomCode').strip()
     check('host gets a 4-letter room code',re.fullmatch('[A-Z]{4}',code) is not None,code)
     ia=I(A);check('host waits on the blue pad, frozen',ia['seat']==0 and ia['freeze'] and abs(ia['p'][0]+13)<0.5,ia)
@@ -92,9 +93,9 @@ with sync_playwright() as p:
     B.wait_for_timeout(900);hit_guest();B.wait_for_timeout(900);hit_guest();A.wait_for_timeout(600)
     check('guest out of hearts: host is last one standing and wins',A.is_visible('.gf-end') and 'WIN' in A.text_content('.gf-end h2').upper(),A.text_content('.gf-end h2'))
     check('guest sees HOSTY wins',B.is_visible('.gf-end') and 'HOSTY WINS' in B.text_content('.gf-end h2').upper(),B.text_content('.gf-end h2'))
-    check('end card says Rematch',B.text_content('.gf-end button').strip().lower()=='rematch')
+    check('round card: round 1 of 3, trophies, next arena button','ROUND 1 OF 3' in B.text_content('.gf-end p').upper() and 'HOSTY 1' in B.text_content('.gf-end p').upper() and 'next arena' in B.text_content('.gf-end button').lower(),[B.text_content('.gf-end p'),B.text_content('.gf-end button')])
     A.screenshot(path='/tmp/pvp_win.png')
-    # --- rematch from the guest ---
+    # --- next arena, from the guest's button ---
     B.click('.gf-end button');B.wait_for_timeout(700);ib=I(B)
     check('rematch: back to full hearts on own pad, counting down',ib['hp']==3 and abs(ib['p'][0]-13)<0.5 and ib['freeze'] and not B.is_visible('.gf-end'),ib)
     A.wait_for_timeout(6500);ia,ib=I(A),I(B);check('rematch starts',not ia['freeze'] and not ib['freeze'] and re.search(r'YOU ♥♥♥',A.text_content('.gf-coins')) is not None,[ia,ib])
@@ -153,8 +154,19 @@ with sync_playwright() as p:
     for _ in range(4):
         if I(C)['hp']>0:zap(C)
     A.wait_for_timeout(600)
-    check('THIRD out too: HOSTY is the last one standing',A.is_visible('.gf-end') and 'YOU WIN' in A.text_content('.gf-end h2').upper() and 'LAST ONE STANDING' in A.text_content('.gf-end p').upper(),[A.text_content('.gf-end h2'),A.text_content('.gf-end p')])
+    check('THIRD out too: HOSTY wins round 2 (2 trophies)',A.is_visible('.gf-end') and 'YOU WIN' in A.text_content('.gf-end h2').upper() and 'YOU 2' in A.text_content('.gf-end p').upper(),[A.text_content('.gf-end h2'),A.text_content('.gf-end p')])
     check('everyone else sees HOSTY wins',all('HOSTY WINS' in pg.text_content('.gf-end h2').upper() for pg in(B,C)),[B.text_content('.gf-end h2'),C.text_content('.gf-end h2')])
+    # --- round 3 of 3: the winner of the match is the champion ---
+    A.evaluate("()=>{gfPvp.PV.portal=60000}");A.evaluate("()=>gfPvp.pvAgain()");A.wait_for_timeout(1000)
+    check('round 3 counts down','ROUND 3 OF 3' in C.text_content('.gf-pvpbig').upper(),C.text_content('.gf-pvpbig'))
+    A.wait_for_timeout(6200)
+    for pg in(B,C):
+        for _ in range(4):
+            if I(pg)['hp']>0:zap(pg)
+    A.wait_for_timeout(700)
+    check('after all 3 arenas: HOSTY is the champion',"CHAMPION" in A.text_content('.gf-end h2').upper() and 'HOSTY IS THE CHAMPION' in B.text_content('.gf-end h2').upper() and 'play again' in B.text_content('.gf-end button').lower(),[A.text_content('.gf-end h2'),B.text_content('.gf-end h2'),B.text_content('.gf-end button')])
+    A.evaluate("()=>gfPvp.pvAgain()");A.wait_for_timeout(900)
+    check('Play again starts a new match at round 1','ROUND 1 OF 3' in B.text_content('.gf-pvpbig').upper(),B.text_content('.gf-pvpbig'))
     check('no page errors',not errs,errs[:3])
     b.close()
 web.shutdown()

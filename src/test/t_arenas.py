@@ -1,6 +1,7 @@
 # PvP arenas: Lava Forge + Asteroid Drift with two iPads (host + guest). Checks the picker, both iPads
 # build the same arena, Tesla gates, eruptions burn players on the low ring (not on high pads), low gravity,
-# sudden-death crumbling, and respawning on the centre rock when your pad is gone.
+# sudden-death crumbling, respawning on the centre rock when your pad is gone, Forge volcanoes with flowing
+# lava, Drift floaters, and smashing / regrowing asteroids (host counts the hits).
 # (Shares its fake relay with t_pvp.) (browser contexts) linked through a fake room relay that speaks the same
 # protocol as the Room class in player/ai/worker.js. Checks waiting -> 3-2-1 -> fight, hits decided by the
 # player who gets hit, last one standing wins, rematch, power-up grab + 30 s respawn (shortened here), shield blocks, falls.
@@ -74,7 +75,9 @@ with sync_playwright() as p:
     check('both iPads build Lava Forge',ia['map']=='forge' and ib['map']=='forge',[ia['map'],ib['map']])
     check('countdown names the arena','LAVA FORGE' in A.text_content('.gf-pvpbig').upper(),A.text_content('.gf-pvpbig'))
     check('Lava Forge has Tesla gates',ia['lasers']==2,ia['lasers'])
+    check('volcanoes rise out of the lava on both iPads',ia['volc']==6 and ib['volc']==6,[ia['volc'],ib['volc']])
     A.wait_for_timeout(6500);ia,ib=I(A),I(B);check('Forge round starts',not ia['freeze'] and not ib['freeze'])
+    check('lava runs down the volcanoes',ia['flowing'],ia['flowing'])
     # guest stands on the low ring, host on its high start pad
     D(B,'tp',12,0.05,0);A.wait_for_timeout(600);ib=I(B);check('guest stands on the low ring',ib['ground'] is not None and ib['ground']<0.75,ib['ground'])
     hp0,hpA0=I(B)['hp'],I(A)['hp']
@@ -94,7 +97,18 @@ with sync_playwright() as p:
     check('both iPads build Asteroid Drift',ia['map']=='drift' and ib['map']=='drift',[ia['map'],ib['map']])
     check('Drift has low gravity',ia['gravity']<3,ia['gravity'])
     check('Drift has crumble rocks (incl. start pads)',len(ia['doom'])>=8,len(ia['doom']))
+    check('Drift has floating rocks to ride (2 across, 2 up and down)',ia['movers']>=4,ia['movers'])
+    check('every asteroid can be smashed (centre, rings, floaters, pads)',len(ia['rocks'])>=len(ia['doom'])+8 and len(ia['rocks'])==len(ib['rocks']),[len(ia['rocks']),len(ia['doom'])])
+    A.evaluate("()=>{gfPvp.PV.doomAt=60000}")
     A.wait_for_timeout(6500)
+    hpm=A.evaluate("()=>gfTest.game().pvp('rockHp')");ci=hpm.index(6)
+    for _ in range(5):B.evaluate("i=>gfPvp.pvEvent({t:'rhit',i})",ci);B.wait_for_timeout(120)
+    B.wait_for_timeout(400);check('5 blasts: centre rock still there',I(A)['rocks'][ci]==1 and I(B)['rocks'][ci]==1)
+    B.evaluate("i=>gfPvp.pvEvent({t:'rhit',i})",ci);B.wait_for_timeout(600)
+    check('6th blast smashes the centre rock on both iPads',I(A)['rocks'][ci]==0 and I(B)['rocks'][ci]==0,[I(A)['rocks'][ci],I(B)['rocks'][ci]])
+    A.evaluate("i=>{gfPvp.PV.grow[i]=performance.now()}",ci);A.wait_for_timeout(700)
+    check('smashed rock grows back on both iPads',I(A)['rocks'][ci]==1 and I(B)['rocks'][ci]==1)
+    A.evaluate("()=>{gfPvp.PV.ev=performance.now()+300}")
     A.wait_for_timeout(3500)
     ia,ib=I(A),I(B)
     ga,gb=sum(1 for x in ia['doom'] if x),sum(1 for x in ib['doom'] if x)

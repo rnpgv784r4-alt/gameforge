@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-30m';
+window.GF_BUILD='2026-11-30o';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -553,7 +553,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
   <button class="pvpbtn" id="pvpGo" type="button" data-tab="play" data-c="a"><span class="pvpem" aria-hidden="true"></span><span class="pvpw"><b>PvP Arena</b><small>2 to 4 players · last one standing wins</small></span><span class="pvparr" aria-hidden="true">▶</span></button>
   <section class="card pvpcard" data-tab="rooms" aria-label="PvP arena">
     <h2>PvP Arena</h2><p class="pvpsub">Battle Pip vs Pip. 2 to 4 players, last one standing wins!</p>
-    <h3 class="arh">Pick the arena</h3><div class="arenas" id="arenaPick"></div>
+    <h3 class="arh">Pick the first arena</h3><p class="pvpsub">A match plays all 3 arenas. Last one standing wins each round; most trophies is the champion!</p><div class="arenas" id="arenaPick"></div>
     <div class="pvprow"><button class="pill blue" id="pvpHost" type="button">⚔️ Start a PvP match</button><button class="ghost" id="pvpJoin" type="button">Join a PvP match</button><span class="pvpnote">Voice chat inside · tap 🎤 to talk</span></div>
   </section>
   <section class="card worldscard" data-tab="build" aria-labelledby="worldsH">
@@ -1009,14 +1009,18 @@ $('inviteBtn').addEventListener('click',async()=>{if(!net||!net.host||!net.code)
 //    the 30 s power-up respawns, and the portal bad guys (it moves them; the others copy 10 times a second).
 // Messages (all start with 'pv' so the room code passes them straight here):
 //  host -> guests: pvst {st,cd,n,seats,sc,pads,w,r}  pvk {k} (you got a power-up)  pvs {o,d,by}  pven {e} (bad guys)
-//  guest -> host:  pvs {o,d}  pvo {by,fall}  pvg {i} (I'm on pad i)  pve {i} (I hit bad guy i)  pvr (rematch)
+//  guest -> host:  pvs {o,d}  pvo {by,fall}  pvg {i} (I'm on pad i)  pve {i} (I hit bad guy i)  pvrk {i} (I hit asteroid i)  pvr (rematch / next)
+// A match is all 3 arenas in a row (the picked one first). Each round's last one standing gets a trophy;
+// after the last arena the most trophies is the champion (a tie = co-champions). pvst also carries
+// ord (arena order), tr (round index), tw (trophies) and fin (match over).
 const PV_HP=3,PV_RESPAWN=30000,PV_MAX=4,PV_PORTAL=10000;
 // suit colour = start-pad colour (same order as Engine.arena), so no two players ever look alike
 const PV_COLS=['#4dc3ff','#ff9f1c','#47d16a','#c58cff'];
 function pvCol(k){return k in PV.seats?PV_COLS[PV.seats[k]]:null;}
 const PV_ERUPT=20000,PV_DOOM_AT=60000,PV_DOOM_EVERY=3000;
-const ARENA_INFO={deck:{nm:'Space Deck',tip:'Big deck, cover blocks, power-up perches.'},forge:{nm:'Lava Forge',tip:'Lava pit, Tesla gates, eruptions every 20 s.'},drift:{nm:'Asteroid Drift',tip:'Low gravity. Rocks crumble after 1 minute!'},random:{nm:'Random',tip:'A surprise arena every round.'}};
-const PV={eruptMs:PV_ERUPT,doomAt:PV_DOOM_AT,doomEvery:PV_DOOM_EVERY,pick:store.get('gf-pvpmap')||'deck',map:'deck',ev:0,doomOrder:[],resp:PV_RESPAWN,portal:PV_PORTAL,st:'off',n:2,seats:{},sc:{},pads:[0,0],cdEnd:0,r:0,w:'',lastSt:'',lastR:-1,sent:0,cd:0,enT:0,enSent:0,mySeat:0};
+const ARENA_INFO={deck:{nm:'Space Deck',tip:'Big deck, cover blocks, power-up perches.'},forge:{nm:'Lava Forge',tip:'Lava pit, Tesla gates, eruptions every 20 s.'},drift:{nm:'Asteroid Drift',tip:'Low gravity, floating rocks. Blast them apart!'},random:{nm:'Random',tip:'All 3 arenas in a surprise order.'}};
+const PV_ALL=['deck','forge','drift'];
+const PV={eruptMs:PV_ERUPT,doomAt:PV_DOOM_AT,doomEvery:PV_DOOM_EVERY,pick:store.get('gf-pvpmap')||'deck',map:'deck',ev:0,doomOrder:[],resp:PV_RESPAWN,portal:PV_PORTAL,st:'off',n:2,seats:{},sc:{},pads:[0,0],cdEnd:0,r:0,w:'',order:[],tr:0,tw:{},fin:false,nextAt:0,rock:[],rockMax:[],grow:[],lastSt:'',lastR:-1,sent:0,cd:0,enT:0,enSent:0,mySeat:0};
 function isPv(){return!!(game&&game.spec&&game.spec.adv&&game.spec.adv.pvp);}
 function pvKinds(){return(game&&game.spec.adv.pads||[]).map(p=>p.k);}
 function pvName(k){if(k===selfKey())return'You';const p=net&&net.players&&net.players[k];return p?p.nm:'Player';}
@@ -1025,12 +1029,12 @@ function pvClean(t){return String(t).replace(/[<>&"]/g,'').toUpperCase();}
 function pvPresent(){if(!net||!net.host)return['host'];return['host',...[...net.conns.keys()].filter(k=>net.players[k]&&net.players[k].p)].slice(0,PV_MAX);}
 function pvSendTo(m,skip){if(!net)return;if(net.host){for(const[k,c]of net.conns){if(k===skip)continue;try{c.send(m);}catch(e){}}}else if(net.conn&&net.conn.open){try{net.conn.send(m);}catch(e){}}}
 function pvSend(m){pvSendTo(m,null);}
-function pvState(){return{t:'pvst',map:PV.map,st:PV.st,cd:Math.max(0,Math.ceil((PV.cdEnd-performance.now())/1000)),n:PV.n,seats:PV.seats,sc:PV.sc,pads:PV.pads.map(x=>!x),w:PV.w,r:PV.r};}
+function pvState(){return{t:'pvst',map:PV.map,ord:PV.order,tr:PV.tr,tw:PV.tw,fin:PV.fin,st:PV.st,cd:Math.max(0,Math.ceil((PV.cdEnd-performance.now())/1000)),n:PV.n,seats:PV.seats,sc:PV.sc,pads:PV.pads.map(x=>!x),w:PV.w,r:PV.r};}
 function pvPush(){if(!net||!net.host)return;const m=pvState();pvSend(m);pvApply(m);PV.sent=performance.now();}
 // rebuild the arena when the number of players changes (keeps the same game object)
 function pvLayout(n,map){map=map||game.spec.adv.pvpMap||'deck';if(!game||(game.spec.adv.pvpN===n&&game.spec.adv.pvpMap===map))return;const s=Engine.normalize(Engine.arena(n,map));spec=s;game.setSpec(s);game.pvp('puppet',!!(net&&!net.host));}
 // arena opened on this iPad
-function pvEnter(){PV.map=game.spec.adv.pvpMap||'deck';PV.ev=0;PV.sc={};PV.seats={};PV.w='';PV.r=0;PV.lastSt='';PV.lastR=-1;PV.st='wait';PV.n=game.spec.adv.pvpN;PV.pads=pvKinds().map(()=>0);
+function pvEnter(){PV.map=game.spec.adv.pvpMap||'deck';PV.order=[];PV.tr=0;PV.tw={};PV.fin=false;PV.ev=0;PV.sc={};PV.seats={};PV.w='';PV.r=0;PV.lastSt='';PV.lastR=-1;PV.st='wait';PV.n=game.spec.adv.pvpN;PV.pads=pvKinds().map(()=>0);
   game.pvp('puppet',!!(net&&!net.host));game.pvp('seat',0);game.pvp('reset');
   if(net&&!net.host){game.pvp('freeze',true);game.pvp('big',{txt:'Get ready!'});pvScoreLine({});}else pvApply(pvState());}
 function pvLost(){PV.st='wait';if(!game)return;game.pvp('freeze',true);game.pvp('big',{txt:'The host left the room'});}
@@ -1048,24 +1052,39 @@ function pvApply(m){if(!game||!isPv())return;const host=!net||net.host,me2=selfK
   if(m.st==='wait'){game.pvp('freeze',true);game.pvp('big',{txt:net&&net.host?'Waiting for players\nRoom code '+net.code:'Waiting for players'});}
   else if(watching){game.pvp('freeze',true);game.pvp('big',{txt:'You\'re in next round!'});}
   else if(out){game.pvp('freeze',true);if(game.pvp('info').seat!==-1)game.pvp('seat',-1);if(PV.lastSt!=='out')game.pvp('big',{txt:'You\'re out!\nWatch from the lookout'});m.st2='out';}
-  else if(m.st==='count'){game.pvp('freeze',true);const np=Object.keys(PV.seats).length,an=(ARENA_INFO[game.spec.adv.pvpMap]||ARENA_INFO.deck).nm;game.pvp('big',{txt:m.cd>3?an+'\n'+np+' players · starting in '+m.cd:String(m.cd||1)});}
+  else if(m.st==='count'){game.pvp('freeze',true);const np=Object.keys(PV.seats).length,an=(ARENA_INFO[game.spec.adv.pvpMap]||ARENA_INFO.deck).nm;const ord=m.ord||PV.order||[],rl=ord.length>1?'Round '+((m.tr|0)+1)+' of '+ord.length+': ':'';game.pvp('big',{txt:m.cd>3?rl+an+'\n'+np+' players · starting in '+m.cd:String(m.cd||1)});}
   else if(m.st==='play'){game.pvp('freeze',false);if(PV.lastSt!=='play')game.pvp('big',{txt:'Fight!',ms:900});}
-  else if(m.st==='over'&&PV.lastSt!=='over'){const iWon=m.w===me2,wn=pvClean(pvName(m.w));
-    game.pvp('end',{win:iWon,h:iWon?'You win!':wn+' wins!',p:iWon?'Last one standing!':wn+' was the last one standing.',btn:'Rematch'});}
-  PV.lastSt=m.st2||m.st;if(!host)PV.st=m.st;}
+  else if(m.st==='over'&&PV.lastSt!=='over'){const iWon=m.w===me2,wn=pvClean(pvName(m.w)),tw=m.tw||{},ord=m.ord||[],tro='Trophies: '+pvTrophies(tw,m.seats);
+    if(m.fin||ord.length<2){const ch=pvChamps(tw),meC=ch.includes(me2),cn=ch.map(k=>pvClean(pvName(k)));
+      game.pvp('end',{win:meC,h:ch.length>1?(meC?'Tie! You\'re a champion!':'It\'s a tie!'):meC?'You\'re the champion!':(cn[0]||wn)+' is the champion!',p:(ch.length>1?'Co-champions: '+cn.join(' & ')+'. ':'')+tro,btn:'Play again'});}
+    else{const nx=(ARENA_INFO[ord[(m.tr|0)+1]]||ARENA_INFO.deck).nm;
+      game.pvp('end',{win:iWon,h:iWon?'You win the round!':wn+' wins the round!',p:'Round '+((m.tr|0)+1)+' of '+ord.length+'. '+tro+'. Next up: '+nx+'!',btn:'Next arena ▶'});}}
+  PV.lastSt=m.st2||m.st;if(!host){PV.st=m.st;if(m.ord)PV.order=m.ord;PV.tr=m.tr|0;PV.tw=m.tw||{};PV.fin=!!m.fin;}}
 // the referee (host only), 10 times a second
 function pvStartCount(now){const ps=pvPresent();PV.seats={};ps.forEach((k,i)=>PV.seats[k]=i);PV.sc={};ps.forEach(k=>PV.sc[k]=PV_HP);
-  PV.map=PV.pick==='random'?['deck','forge','drift'][Math.floor(Math.random()*3)]:PV.pick;
-  PV.n=Math.max(2,ps.length);pvLayout(PV.n,PV.map);PV.pads=pvKinds().map(()=>0);PV.st='count';PV.cdEnd=now+(ps.length>=PV_MAX?3000:6000);PV.r++;PV.w='';PV.enT=now+PV.portal;}
+  if(!PV.order.length||PV.fin)pvNewMatch();PV.map=PV.order[PV.tr]||'deck';
+  PV.n=Math.max(2,ps.length);pvLayout(PV.n,PV.map);PV.rockMax=game.pvp('rockHp')||[];PV.rock=PV.rockMax.slice();PV.grow=[];PV.pads=pvKinds().map(()=>0);PV.st='count';PV.cdEnd=now+(ps.length>=PV_MAX?3000:6000);PV.r++;PV.w='';PV.enT=now+PV.portal;}
+function pvNewMatch(){const k=PV_ALL.includes(PV.pick)?PV.pick:null;PV.order=k?[k,...PV_ALL.filter(x=>x!==k)]:PV_ALL.slice().sort(()=>Math.random()-.5);PV.tr=0;PV.tw={};PV.fin=false;}
+// a round ends: the last one standing gets a trophy; then the next arena (or, after the last one, the champion)
+function pvRoundOver(w){PV.st='over';PV.w=w||'';if(w)PV.tw[w]=(PV.tw[w]||0)+1;PV.fin=PV.tr>=PV.order.length-1;PV.nextAt=performance.now()+6000;}
+function pvNext(now){if(!PV.fin)PV.tr++;pvStartCount(now);}
+function pvChamps(tw){const ks=Object.keys(tw||{});const top=Math.max(0,...ks.map(k=>tw[k]));return top?ks.filter(k=>tw[k]===top):[];}
+function pvTrophies(tw,seats){const me2=selfKey()||'host';const ks=Object.keys(seats||{});return ks.map(k=>pvClean(pvName(k))+' '+(tw[k]||0)).join(' · ');}
+// Asteroid Drift: someone's rocket hit asteroid i (host counts; at 0 it smashes and grows back later)
+function pvRock(i){if(PV.st!=='play'||!(i>=0&&i<PV.rock.length)||!(PV.rock[i]>0))return;PV.rock[i]--;
+  if(PV.rock[i]<=0){pvSend({t:'pvev',k:'smash',i});game.pvp('smash',i);PV.grow[i]=performance.now()+(PV.rockMax[i]>3?8000:15000);}
+  else{pvSend({t:'pvev',k:'rhit',i});game.pvp('rhit',i);}}
 function pvHostStep(){if(!isPv()||!net||!net.host)return;const now=performance.now();let ch=false;
   const ps=pvPresent(),same=ps.length===Object.keys(PV.seats).length&&ps.every(k=>k in PV.seats);
   if(ps.length<2&&PV.st!=='wait'&&PV.st!=='off'){PV.st='wait';PV.seats={};PV.sc={};ch=true;}
   else if(PV.st==='wait'&&ps.length>=2){pvStartCount(now);ch=true;}
   else if(PV.st==='count'&&!same){pvStartCount(now);ch=true;}  // someone joined or left: resize the arena and count again
   if(PV.st==='play'){const alive=Object.keys(PV.seats).filter(k=>ps.includes(k)&&PV.sc[k]>0);  // someone left: maybe only one is still standing
-    if(alive.length===1){PV.st='over';PV.w=alive[0];ch=true;}else if(!alive.length){PV.st='wait';PV.seats={};PV.sc={};ch=true;}}
+    if(alive.length===1){pvRoundOver(alive[0]);ch=true;}else if(!alive.length){PV.st='wait';PV.seats={};PV.sc={};ch=true;}}
   if(PV.st==='count'){if(now>=PV.cdEnd){PV.st='play';PV.enT=now+PV.portal;ch=true;}else{const cd=Math.ceil((PV.cdEnd-now)/1000);if(cd!==PV.cd){PV.cd=cd;ch=true;}}}
   PV.pads.forEach((t,i)=>{if(t&&now>=t){PV.pads[i]=0;ch=true;}});
+  if(PV.st==='over'&&!PV.fin&&now>=PV.nextAt){pvNext(now);ch=true;}
+  if(PV.st==='play')PV.grow.forEach((t,i)=>{if(t&&now>=t){PV.grow[i]=0;PV.rock[i]=PV.rockMax[i];pvSend({t:'pvev',k:'grow',i});game.pvp('grow',i);}});
   if(PV.st==='play'&&now>=PV.enT){PV.enT=now+PV.portal;game.pvp('espawn');}
   // arena events: Lava Forge erupts every 20 s; Asteroid Drift starts crumbling after 1 minute
   if(PV.st==='play'){const mp=game.spec.adv.pvpMap;
@@ -1080,30 +1099,34 @@ setInterval(pvHostStep,100);
 // a player lost a heart (their own iPad says so). At 0 they're out; when only one player is left standing, they win.
 function pvOuch(victim){if(PV.st!=='play'||!(victim in PV.seats)||!(PV.sc[victim]>0))return;PV.sc[victim]--;
   const ps=pvPresent(),alive=Object.keys(PV.seats).filter(k=>ps.includes(k)&&PV.sc[k]>0);
-  if(alive.length<=1){PV.st='over';PV.w=alive[0]||victim;}pvPush();}
+  if(alive.length<=1)pvRoundOver(alive[0]||victim);pvPush();}
 function pvGrab(who,i){if(PV.st!=='play'||!(who in PV.seats)||!(i>=0&&i<PV.pads.length)||PV.pads[i])return;PV.pads[i]=performance.now()+PV.resp;const k=pvKinds()[i];
   if(who==='host')game.pvp('grant',k);else{const c=net.conns.get(who);if(c){try{c.send({t:'pvk',k});}catch(e){}}}pvPush();}
-function pvAgain(){if(net&&net.host){if(PV.st==='over'||PV.st==='play'){pvStartCount(performance.now());pvPush();}}
+function pvAgain(){if(net&&net.host){if(PV.st==='over'){pvNext(performance.now());pvPush();}else if(PV.st==='play'){pvStartCount(performance.now());pvPush();}}
   else if(net)pvSend({t:'pvr'});else{pvEnter();}}
 // things that happen in MY game
 function pvEvent(e){if(!isPv()||!e)return;const host=!net||net.host,me2=selfKey()||'host';
   if(e.t==='shot'){const m={t:'pvs',o:e.o,d:e.d,by:me2};pvSend(m);}
   else if(e.t==='ouch'){if(host)pvOuch('host');else pvSend({t:'pvo'});}
   else if(e.t==='grab'){if(host)pvGrab('host',e.i);else pvSend({t:'pvg',i:e.i});}
-  else if(e.t==='ehit'&&!host)pvSend({t:'pve',i:e.i});}
+  else if(e.t==='ehit'&&!host)pvSend({t:'pve',i:e.i});
+  else if(e.t==='rhit'){if(host)pvRock(e.i|0);else pvSend({t:'pvrk',i:e.i|0});}}
 // messages from the other iPads
 function pvMsg(d,from){if(!game||!isPv())return;const host=net&&net.host;
   if(d.t==='pvs'){const by=host?from:String(d.by||'');game.pvp('shot',{o:d.o,d:d.d,by,col:pvCol(by)});if(host)pvSendTo({t:'pvs',o:d.o,d:d.d,by:from},from);}
   else if(host&&d.t==='pvo')pvOuch(from);
   else if(host&&d.t==='pvg')pvGrab(from,d.i|0);
   else if(host&&d.t==='pve')game.pvp('ehit',d.i|0);
+  else if(host&&d.t==='pvrk')pvRock(d.i|0);
   else if(host&&d.t==='pvr')pvAgain();
   else if(!host&&d.t==='pvk'&&(d.k==='shield'||d.k==='jet'))game.pvp('grant',d.k);
   else if(!host&&d.t==='pven')game.pvp('eapply',d.e);
-  else if(!host&&d.t==='pvev'){if(d.k==='erupt')game.pvp('erupt');else if(d.k==='crumble')game.pvp('crumble',d.i|0);}
+  else if(!host&&d.t==='pvev'){if(d.k==='erupt')game.pvp('erupt');else if(['crumble','smash','grow','rhit'].includes(d.k))game.pvp(d.k,d.i|0);}
   else if(!host&&d.t==='pvst'){const seats={},sc={};for(const k in(d.seats||{}))if(Object.keys(seats).length<PV_MAX)seats[String(k).slice(0,64)]=d.seats[k]|0;for(const k in(d.sc||{}))sc[String(k).slice(0,64)]=d.sc[k]|0;
-    pvApply({map:['deck','forge','drift'].includes(d.map)?d.map:'deck',st:['wait','count','play','over'].includes(d.st)?d.st:'wait',cd:d.cd|0,n:Math.max(2,Math.min(4,d.n|0)),seats,sc,pads:Array.isArray(d.pads)?d.pads.slice(0,4):[],w:String(d.w||''),r:d.r|0});}}
-function openPvp(){const go=()=>{if(net)leave('');PV.map=PV.pick==='random'?['deck','forge','drift'][Math.floor(Math.random()*3)]:PV.pick;openGame(Engine.normalize(Engine.arena(2,PV.map)),{id:null,mine:false});hostRoom(0);};if(!needName(go))go();}
+    const tw={};for(const k in(d.tw||{}))if(k in seats)tw[String(k).slice(0,64)]=Math.max(0,Math.min(9,d.tw[k]|0));
+    const ord=(Array.isArray(d.ord)?d.ord:[]).filter(x=>PV_ALL.includes(x)).slice(0,3);
+    pvApply({ord,tr:Math.max(0,Math.min(2,d.tr|0)),tw,fin:d.fin===true,map:['deck','forge','drift'].includes(d.map)?d.map:'deck',st:['wait','count','play','over'].includes(d.st)?d.st:'wait',cd:d.cd|0,n:Math.max(2,Math.min(4,d.n|0)),seats,sc,pads:Array.isArray(d.pads)?d.pads.slice(0,4):[],w:String(d.w||''),r:d.r|0});}}
+function openPvp(){const go=()=>{if(net)leave('');pvNewMatch();PV.map=PV.order[0];openGame(Engine.normalize(Engine.arena(2,PV.map)),{id:null,mine:false});hostRoom(0);};if(!needName(go))go();}
 $('pvpHost').addEventListener('click',openPvp);
 (function(){const box=$('arenaPick');if(!box)return;
   const draw=()=>{box.textContent='';for(const k of['deck','forge','drift','random']){const b=document.createElement('button');b.type='button';b.className='opt art arena';b.dataset.k='ar-'+k;b.setAttribute('aria-pressed',String(PV.pick===k));
