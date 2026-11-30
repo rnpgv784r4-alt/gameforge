@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-30e';
+window.GF_BUILD='2026-11-30g';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -24,7 +24,7 @@ if(on)document.addEventListener('DOMContentLoaded',function(){var c=document.cre
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a toy workshop for 8-11 year olds; loud, friendly, chunky, but calm type for reading.
    IDEA: building blocks dropping onto a blueprint grid; ideas snap into place.
@@ -427,6 +427,304 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
   .editor[data-state=peek] .edbody{overflow:hidden}
 }
 
+/* =====================================================================
+   ARCADE SKIN: the home screen as a game launcher, not a dashboard.
+   Comic panels (tilted, thick ink outlines, hard drop shadows, cut corners),
+   massive Archivo Black titles, Anton badge stickers, hazard tape, chunky 3D
+   buttons, art cards for worlds, and a twinkling star field. Every id the
+   code uses is unchanged; this block only restyles.
+   ===================================================================== */
+:root{--ol:#0b0420;--ylw:#ffd23f;--pink:#ff3d9a;--cyan:#29d8ff;--lime:#7cf04f;--org:#ff8a1f;--vio:#7a3cff;--cut:22px}
+#menu{background:radial-gradient(ellipse at 20% 0%,rgba(122,60,255,.55),transparent 55%),radial-gradient(ellipse at 90% 30%,rgba(255,61,154,.35),transparent 50%),radial-gradient(ellipse at 10% 80%,rgba(41,216,255,.25),transparent 55%),linear-gradient(180deg,#1a0b4a 0%,#12073a 50%,#0c0530 100%)}
+#menu::before,#menu::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0}
+#menu::before{background:radial-gradient(1.6px 1.6px at 12% 18%,#fff,transparent),radial-gradient(1.2px 1.2px at 32% 72%,#fff,transparent),radial-gradient(2px 2px at 78% 12%,#ffe9a8,transparent),radial-gradient(1.3px 1.3px at 64% 44%,#fff,transparent),radial-gradient(1.8px 1.8px at 88% 66%,#bfefff,transparent),radial-gradient(1.2px 1.2px at 46% 90%,#fff,transparent),radial-gradient(1.5px 1.5px at 6% 52%,#ffd6f0,transparent),radial-gradient(1.2px 1.2px at 54% 8%,#fff,transparent);animation:gfTwinkle 3.2s ease-in-out infinite alternate}
+#menu::after{background:radial-gradient(rgba(255,255,255,.07) 1.2px,transparent 1.4px) 0 0/18px 18px;-webkit-mask:linear-gradient(180deg,#000,transparent 70%);mask:linear-gradient(180deg,#000,transparent 70%)}
+@keyframes gfTwinkle{from{opacity:.45}to{opacity:1}}
+#menu .wrap{position:relative;z-index:1;padding-bottom:70px}
+#menu .card{border-radius:0;border:4px solid var(--ol);box-shadow:8px 9px 0 var(--ol);clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));position:relative}
+#menu h2,#menu .card h2{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:-.01em;text-transform:uppercase;line-height:.95}
+/* chunky 3D buttons */
+#menu .pill,#menu .btn,#menu .ghost{border:3px solid var(--ol);border-radius:16px;box-shadow:0 6px 0 var(--ol),0 12px 18px rgba(0,0,0,.3);font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em;text-transform:uppercase;transition:transform .12s,box-shadow .12s}
+#menu .pill:hover,#menu .btn:hover,#menu .ghost:hover{transform:translateY(-2px) rotate(-1deg)}
+#menu .pill:active,#menu .btn:active,#menu .ghost:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ol),0 3px 6px rgba(0,0,0,.3)}
+#menu .pill{background:linear-gradient(180deg,#ffe46a,#ffc21a);color:var(--ol)}
+#menu .pill.blue{background:linear-gradient(180deg,#39b8ff,#1268ff);color:#fff;text-shadow:2px 2px 0 var(--ol)}
+#menu .ghost{background:#fff;color:var(--ol)}
+/* header chips */
+#menu header .who,#menu header .icon-btn{background:#fff;color:var(--ol);border:3px solid var(--ol);box-shadow:0 4px 0 var(--ol)}
+#menu header .who{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase}
+/* sticker badges (Anton) */
+#menu .card::before{position:absolute;z-index:3;font:400 15px/1 Anton,Impact,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:7px 12px 6px;border:3px solid var(--ol);box-shadow:3px 3px 0 var(--ol);transform:rotate(-4deg)}
+/* ---- 1. SPACE ADVENTURE: full-width poster banner ---- */
+#menu .advcard{margin:6px 0 34px;transform:rotate(-1.2deg);color:#fff;padding:clamp(56px,7vw,70px) clamp(16px,3vw,30px) clamp(20px,3vw,30px);background:linear-gradient(180deg,rgba(12,5,48,.15) 0%,rgba(12,5,48,.72) 38%,rgba(12,5,48,.94) 100%),url(art/worlds/space.jpg) center 22%/cover}
+#menu .advcard::before{content:'★ Featured mission';top:14px;left:18px;background:var(--ylw);color:var(--ol)}
+#menu .advcard>*{transform:rotate(1.2deg)}
+#menu .advcard h2{font-size:clamp(38px,9vw,74px);color:var(--ylw);-webkit-text-stroke:2px var(--ol);paint-order:stroke fill;text-shadow:4px 5px 0 var(--ol),0 0 24px rgba(255,210,63,.45)}
+#menu .advcard p{font-size:clamp(16px,2vw,19px);opacity:1;max-width:560px;text-shadow:0 2px 0 var(--ol)}
+#menu .advhead{align-items:flex-end}
+#menu #boardBtn{min-height:48px;font-size:15px;padding:8px 16px}
+#menu .seg{background:var(--ol);border:3px solid var(--ol);border-radius:16px;padding:4px;gap:4px;box-shadow:4px 4px 0 rgba(0,0,0,.4)}
+#menu .seg button{font:400 15px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#cfd2ff;border-radius:11px;min-height:46px}
+#menu .seg button.on{background:var(--ylw);color:var(--ol);box-shadow:inset 0 -4px 0 rgba(0,0,0,.2)}
+/* level cards: comic panels */
+#menu .advlv{gap:14px}
+#menu .lv{border:3px solid var(--ol);border-radius:0;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);box-shadow:5px 6px 0 var(--ol);min-height:112px;background:linear-gradient(160deg,#ffe46a,#ffb81a);transition:transform .15s}
+#menu .lv:nth-child(odd){transform:rotate(-1.5deg)}#menu .lv:nth-child(even){transform:rotate(1.2deg)}
+#menu .lv:not([disabled]):hover{transform:rotate(0) scale(1.04)}
+#menu .lv:not([disabled]):active{transform:scale(.96)}
+#menu .lv b:first-child{font:400 14px Anton,Impact,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:1;background:var(--ol);color:var(--ylw);align-self:flex-start;padding:4px 8px 3px}
+#menu .lv span{font-family:Anton,Impact,sans-serif;font-size:clamp(17px,2vw,21px);text-transform:uppercase;line-height:1}
+#menu .lv b:last-child{font:400 14px Anton,Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:1}
+#menu .lv.done{background:linear-gradient(160deg,#a6ff7a,#38c95a)}
+#menu .lv[disabled]{background:repeating-linear-gradient(-45deg,#2a1e5c 0 12px,#231850 12px 24px);color:#8f86c8;box-shadow:5px 6px 0 rgba(0,0,0,.5)}
+#menu .lv[disabled] b:first-child{background:#3d2f7a;color:#a99ff0}
+#menu .lv:not([disabled]):not(.done){animation:gfGlow 1.6s ease-in-out infinite alternate}
+@keyframes gfGlow{from{filter:drop-shadow(0 0 0 rgba(255,210,63,0))}to{filter:drop-shadow(0 0 12px rgba(255,210,63,.8))}}
+/* PvP: hazard-tape strip */
+#menu .pvprow{margin:26px -4px 0;padding:22px 14px 14px;position:relative;background:rgba(255,61,154,.12);border:3px solid var(--ol);box-shadow:4px 4px 0 var(--ol)}
+#menu .pvprow::before{content:'⚔  PVP ARENA  ⚔';position:absolute;top:-16px;left:12px;font:400 15px/1 Anton,Impact,sans-serif;letter-spacing:.16em;color:var(--ol);padding:7px 14px 6px;background:repeating-linear-gradient(-45deg,var(--ylw) 0 10px,var(--ol) 10px 13px,var(--ylw) 13px 23px);border:3px solid var(--ol);text-shadow:0 0 4px var(--ylw),0 0 2px var(--ylw)}
+#menu #pvpHost{background:linear-gradient(180deg,#ff5d7a,#e01e4e);color:#fff;text-shadow:2px 2px 0 var(--ol)}
+#menu #pvpJoin{background:#fff;color:var(--ol);border-color:var(--ol)}
+#menu .pvpnote{font:400 15px Anton,Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:1;color:#ffb3d4}
+/* ---- 2. MAKE YOUR OWN GAME: tilted the other way, hot orange/pink ---- */
+#menu .grid{gap:30px}
+#menu .hero{transform:rotate(.9deg);background:radial-gradient(circle at 80% 15%,rgba(255,255,255,.35),transparent 40%),repeating-linear-gradient(115deg,transparent 0 26px,rgba(255,255,255,.07) 26px 52px),linear-gradient(150deg,#ff9a1f,#ff3d9a 70%,#c62bd6)}
+#menu .hero>*{transform:rotate(-.9deg)}
+#menu .hero::before{content:'★ Game builder';top:14px;right:18px;left:auto;background:var(--cyan);color:var(--ol);transform:rotate(3deg)}
+#menu .hero .start h2{font-size:clamp(34px,6.5vw,60px);color:#fff;-webkit-text-stroke:2px var(--ol);paint-order:stroke fill;text-shadow:4px 5px 0 var(--ol)}
+#menu #createBtn{font-size:clamp(20px,2.6vw,26px);min-height:64px;padding:12px 30px;animation:gfBob 1.8s ease-in-out infinite}
+@keyframes gfBob{50%{transform:translateY(-4px) rotate(-1deg)}}
+#menu .hero[data-step=build]{transform:none;background:linear-gradient(180deg,#1f1060,#140840);color:#fff}
+#menu .hero[data-step=build]>*{transform:none}
+#menu .bhead h2{color:var(--ylw);font-size:clamp(28px,5vw,44px);-webkit-text-stroke:1.5px var(--ol);paint-order:stroke fill;text-shadow:3px 4px 0 var(--ol)}
+#menu .bhead .link{color:#fff;font-family:Anton,Impact,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;border:3px solid #fff;padding:0 14px;min-height:42px}
+#menu .q h3{font:400 clamp(18px,2.4vw,22px)/1 Anton,Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+#menu .q h3::before{content:'';width:10px;height:26px;background:repeating-linear-gradient(-45deg,var(--ylw) 0 5px,var(--ol) 5px 8px);border:2px solid var(--ol);transform:skewX(-12deg)}
+/* option tiles: tactile, colour-themed, glow + check when picked */
+#menu .opts{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+#menu .opt{position:relative;border:3px solid var(--ol);border-radius:14px;box-shadow:0 5px 0 var(--ol);min-height:62px;font:400 15px/1.05 Anton,Impact,sans-serif;text-transform:uppercase;color:var(--ol);background:#fff;transition:transform .2s cubic-bezier(.34,1.8,.5,1),box-shadow .15s}
+#menu .opt:hover{transform:translateY(-3px) rotate(-1deg)}
+#menu .opt:active{transform:translateY(4px) scale(.97);box-shadow:0 1px 0 var(--ol)}
+#menu .opt i{width:34px;height:34px;border-radius:10px;border:3px solid var(--ol);box-shadow:none}
+#menu .opt[aria-pressed=true]{background:var(--ylw);box-shadow:0 5px 0 var(--ol),0 0 0 4px #fff,0 0 22px 6px rgba(255,210,63,.75);animation:gfPick .45s cubic-bezier(.34,1.8,.5,1)}
+#menu .opt[aria-pressed=true]::after{content:'✓';position:absolute;top:-12px;right:-10px;width:28px;height:28px;border-radius:50%;background:var(--lime);border:3px solid var(--ol);display:grid;place-items:center;font:900 16px/1 Nunito,sans-serif;color:var(--ol)}
+@keyframes gfPick{0%{transform:scale(.9)}60%{transform:scale(1.08) rotate(-2deg)}100%{transform:scale(1)}}
+/* every choice is a picture strip: comic art on the right, name on a dark fade on the left */
+#menu .opt.art{aspect-ratio:auto;min-height:72px;padding:0;align-items:stretch;overflow:hidden;color:#fff;
+  background:linear-gradient(90deg,rgba(11,4,32,.88) 0%,rgba(11,4,32,.55) 42%,rgba(11,4,32,0) 72%),var(--art) var(--pos,center)/cover #2a1e5c}
+#menu .opt.art i{display:none}
+#menu .opt.art .lbl{display:flex;align-items:center;width:100%;padding:8px 12px;font-size:15px;line-height:1.05;text-shadow:2px 2px 0 var(--ol)}
+#menu #optWorld .opt.art{min-height:84px}
+#menu .opt.art[aria-pressed=true]{color:var(--ylw);transform:rotate(-1deg) scale(1.03)}
+#menu .opt.art:hover .lbl{color:var(--ylw)}
+#menu .opt[data-k=lava]{--art:url(art/worlds/lava.jpg);--pos:50% 22%}#menu .opt[data-k=space]{--art:url(art/worlds/space.jpg);--pos:50% 34%}#menu .opt[data-k=candy]{--art:url(art/worlds/candy.jpg);--pos:70% 24%}#menu .opt[data-k=jungle]{--art:url(art/worlds/jungle.jpg);--pos:60% 34%}
+#menu .opt[data-k=snow]{--art:url(art/worlds/snow.jpg);--pos:50% 26%}#menu .opt[data-k=city]{--art:url(art/worlds/city.jpg);--pos:50% 30%}#menu .opt[data-k=haunted]{--art:url(art/worlds/haunted.jpg);--pos:50% 38%}#menu .opt[data-g=kind][data-k=race]{--art:url(art/worlds/race.jpg);--pos:50% 24%}
+#menu .opt[data-k=boss]{--art:url(art/opts/boss.svg)}#menu .opt[data-k=coins]{--art:url(art/opts/coins.svg)}#menu .opt[data-k=shop]{--art:url(art/opts/shop.svg)}#menu .opt[data-k=robot]{--art:url(art/opts/robot.svg)}#menu .opt[data-k=slime]{--art:url(art/opts/slime.svg)}#menu .opt[data-k=drone]{--art:url(art/opts/drone.svg)}#menu .opt[data-k=monster]{--art:url(art/opts/monster.svg)}#menu .opt[data-k=ghost]{--art:url(art/opts/ghost.svg)}#menu .opt[data-k=mix]{--art:url(art/opts/mix.svg)}#menu .opt[data-k=none]{--art:url(art/opts/none.svg)}#menu .opt[data-k=easy]{--art:url(art/opts/easy.svg)}#menu .opt[data-k=medium]{--art:url(art/opts/medium.svg)}#menu .opt[data-k=hard]{--art:url(art/opts/hard.svg)}#menu .opt[data-k=cartoon]{--art:url(art/opts/cartoon.svg)}#menu .opt[data-k=blocky]{--art:url(art/opts/blocky.svg)}#menu .opt[data-k=neon]{--art:url(art/opts/neon.svg)}#menu .opt[data-k=retro]{--art:url(art/opts/retro.svg)}#menu .opt[data-k=third]{--art:url(art/opts/third.svg)}#menu .opt[data-k=first]{--art:url(art/opts/first.svg)}
+#menu .namerow input,#menu .ai textarea{border:3px solid var(--ol);box-shadow:inset 0 4px 0 rgba(0,0,0,.08);border-radius:14px;font-family:Anton,Impact,sans-serif}
+#menu .ai{border-top:3px dashed rgba(255,255,255,.3)}#menu .ai .hint{color:#cfd2ff}
+/* ---- 3. SAMPLE + FRIENDS: two offset comic panels ---- */
+#menu .side{gap:30px}
+#menu .sample{transform:rotate(-1deg);background:linear-gradient(180deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.2)),linear-gradient(140deg,#29d8ff,#1f7bff)}
+#menu .sample::before{content:'Try it!';top:12px;right:16px;background:var(--lime);color:var(--ol);transform:rotate(5deg)}
+#menu .sample h2,#menu .sample h3{color:#fff;text-shadow:3px 3px 0 var(--ol)}
+#menu .sample .in>div:last-child::before{font-family:Anton,Impact,sans-serif;text-transform:uppercase;color:#fff;text-shadow:3px 3px 0 var(--ol)}
+#menu .sample .thumb-gen,#menu #thumbBox svg{border:3px solid var(--ol);border-radius:12px;box-shadow:4px 4px 0 var(--ol)}
+#menu .friends-card{transform:rotate(1.2deg) translateX(6px);background:repeating-linear-gradient(135deg,transparent 0 18px,rgba(255,255,255,.08) 18px 36px),linear-gradient(140deg,#a64dff,#5b2bd6)}
+#menu .friends-card::before{content:'Up to 4!';top:12px;right:16px;background:var(--pink);color:#fff;transform:rotate(-5deg)}
+#menu .friends-card h2{color:#fff;text-shadow:3px 3px 0 var(--ol)}
+#menu .friends-card p{color:#e8dcff;font-family:Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+/* ---- 4. CONTROLLER + MY GAMES: darker panels with hazard edge ---- */
+#menu .padcard,#menu .shelfcard{background:#fff;margin-top:34px}
+#menu .padcard{transform:rotate(-.6deg);border-top-width:14px;border-image:repeating-linear-gradient(-45deg,var(--ylw) 0 12px,var(--ol) 12px 24px) 14 / 14px 4px 4px 4px}
+#menu .padcard summary b{font-family:Anton,Impact,sans-serif;text-transform:uppercase}
+#menu .padst{font-family:Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;border:2px solid var(--ol)}
+#menu .shelfcard{transform:rotate(.6deg);background:linear-gradient(180deg,#fff,#f1edff)}
+#menu .shelfcard h2{color:var(--ol);font-size:clamp(30px,5vw,44px);text-shadow:3px 3px 0 var(--ylw)}
+#menu .shelfcard::before{content:'Saved on this device';top:16px;right:16px;background:var(--ol);color:var(--ylw);font-size:12px;transform:rotate(2deg)}
+/* phones: a little less tilt so nothing clips */
+@media (max-width:700px){
+  #menu .card{box-shadow:6px 7px 0 var(--ol);--cut:16px}
+  #menu .advcard{transform:rotate(-.8deg);margin-left:-2px;margin-right:-2px}#menu .advcard>*{transform:rotate(.8deg)}
+  #menu .hero{transform:rotate(.6deg)}#menu .friends-card{transform:rotate(.8deg)}#menu .sample{transform:rotate(-.8deg)}
+  #menu .opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #menu .card::before{font-size:13px}
+}
+
+/* --- arcade fixes --- */
+#menu .pvprow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#menu .pvprow .pvpnote{grid-column:1/-1}
+#menu .pvprow .pill,#menu .pvprow .ghost{width:100%;min-height:54px;font-size:15px;padding:8px 10px}
+#menu .seg button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#menu .sample,#menu .shelfcard{padding-top:58px}
+#menu .hero[data-step=build]::before{display:none}
+#menu .padcard summary{flex-wrap:wrap;padding-right:30px;position:relative}
+#menu .padcard summary::after{position:absolute;right:0;top:12px}
+#menu .padcard summary>span:nth-child(2){flex:1 1 200px}
+#menu .padst{margin-left:0;font-size:13px}
+#menu .friends-card .ghost{font-size:15px}
+/* colour-themed tiles (--c comes from each option's colour) */
+#menu .opt:not(.art){background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--c,#fff) 38%,#fff))}
+#menu .opt:not(.art) i{background:var(--c)!important}
+#menu .opt:not(.art)[aria-pressed=true]{background:linear-gradient(180deg,#fff3a6,var(--ylw))}
+#menu .opt.art[aria-pressed=true]::after{top:8px;right:8px}
+/* the race card in "What kind of game?" is a wide strip, so the other tiles stay short */
+
+/* comic banners on top of Make your own game + Play with friends */
+#menu .hero,#menu .friends-card{--pad:clamp(16px,2.6vw,28px);padding:0 var(--pad) var(--pad)}
+#menu .hero[data-step=build]{padding:var(--pad)}
+#menu .banner{display:block;width:calc(100% + 2*var(--pad));max-width:none;height:auto;margin:0 calc(-1*var(--pad)) 6px;border-bottom:4px solid var(--ol);object-fit:cover}
+#menu .hero .banner{aspect-ratio:1079/452}
+#menu .friends-card .banner{aspect-ratio:1079/288;margin-bottom:14px}
+#menu .hero .iso,#menu .friends-card .friends{display:none}
+#menu .hero .start h2{margin-top:4px}
+#menu .friends-card .in{grid-template-columns:1fr;text-align:center}
+#menu .friends-card::before{top:14px}
+#menu .friends-card .row{justify-content:center}
+#menu #hostBtn{background:linear-gradient(180deg,#7fe3ff,#29b8ff)}
+#menu #joinOpen{background:linear-gradient(180deg,#ffc27a,#ff8a1f)}
+
+#menu .opt.art .lbl{max-width:62%;overflow-wrap:break-word}
+#menu .opt.art:not([data-g=world]):not([data-k=race]){background-size:auto 100%,auto 100%;background-position:left,right center;background-repeat:no-repeat}
+#menu .opt.art[aria-pressed=true]::after{top:auto;bottom:6px;right:6px;width:24px;height:24px;font-size:13px}
+
+/* the game's sci-fi poster lettering: Anton with an italic lean everywhere big */
+#menu h2,#menu .card h2,#menu .pill,#menu .btn,#menu .ghost,#menu .opt,#menu .lv span,#menu header .who,#menu .padcard summary b,#menu .namerow input{font-family:Anton,Impact,sans-serif;font-style:italic;letter-spacing:.03em}
+#menu h2{display:inline-block;transform:rotate(-2deg);transform-origin:left center}
+#menu .advcard h2{font-size:clamp(46px,11vw,92px);line-height:.92}
+#menu .hero .start h2{font-size:clamp(42px,8vw,72px);transform:rotate(-2deg);transform-origin:center}
+#menu .bhead h2{font-size:clamp(36px,6vw,54px)}
+#menu .sample h2,#menu .friends-card h2{font-size:clamp(30px,4vw,42px)}
+#menu .sample .in>div:last-child::before{font-family:Anton,Impact,sans-serif;font-style:italic;font-size:30px;letter-spacing:.03em}
+#menu .shelfcard h2{font-size:clamp(38px,6vw,54px)}
+#menu .pill,#menu .btn,#menu .ghost{font-size:clamp(18px,2.2vw,22px)}
+#menu #createBtn{font-size:clamp(24px,3vw,30px)}
+#menu .opt.art .lbl{font-size:19px;letter-spacing:.04em}
+#menu .lv span{font-size:clamp(21px,2.4vw,26px)}
+#menu header .who{font-size:18px}
+#menu .sample .in>div:last-child::before{display:none}
+#menu .sample h2{margin-bottom:12px}
+
+/* ===== launcher tabs ===== */
+#menu .wrap{padding-bottom:120px}
+#menu[data-tab=play] [data-tab]:not([data-tab=play]),#menu[data-tab=build] [data-tab]:not([data-tab=build]),#menu[data-tab=mine] [data-tab]:not([data-tab=mine]),#menu[data-tab=rooms] [data-tab]:not([data-tab=rooms]){display:none!important}
+#menu .grid{display:block}#menu .side{display:contents}
+#menu .grid>.card,#menu .side>.card{margin-top:30px}
+#menu .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px max(10px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(12,5,48,0),rgba(12,5,48,.92) 30%);max-width:1180px;margin:0 auto}
+#menu .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;border:3px solid var(--ol);border-radius:14px;background:linear-gradient(180deg,#39b8ff,#1268ff);color:#fff;box-shadow:0 5px 0 var(--ol);font:italic 400 16px/1 Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:2px 2px 0 var(--ol);cursor:pointer;transition:transform .12s,box-shadow .12s}
+#menu .tabs button i{font-style:normal;font-size:24px;line-height:1;text-shadow:none}
+#menu .tabs button.on{background:linear-gradient(180deg,#ffe46a,#ffc21a);color:var(--ol);text-shadow:none;transform:translateY(-4px);box-shadow:0 9px 0 var(--ol)}
+#menu .tabs button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ol)}
+@media (min-width:701px){#menu .tabs button{flex-direction:row;gap:10px;font-size:20px;min-height:62px}#menu .tabs button i{font-size:28px}}
+/* ===== hero: art · title · big green PLAY ===== */
+#menu .advcard{background:linear-gradient(160deg,#1c0f5a,#0e0634)}
+#menu .advcard{padding-top:clamp(52px,6vw,60px)}
+#menu .advtop{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:center;margin-bottom:16px}
+#menu .advart{width:calc(100% + 2*clamp(16px,3vw,30px));max-width:none;margin:-4px calc(-1*clamp(16px,3vw,30px)) 0;aspect-ratio:16/8;object-fit:cover;object-position:50% 34%;border-top:4px solid var(--ol);border-bottom:4px solid var(--ol);display:block}
+#menu .advtxt p{margin:6px 0 0}
+#menu .advgo{display:grid;gap:12px}
+#menu .pill.go{position:relative;min-height:76px;font-size:clamp(30px,4vw,38px);background:linear-gradient(180deg,#8dff5a 0%,#3ed43a 55%,#25a82b 100%);color:#fff;text-shadow:3px 3px 0 var(--ol);box-shadow:inset 0 6px 0 rgba(255,255,255,.45),0 7px 0 var(--ol),0 14px 22px rgba(0,0,0,.35)}
+#menu .pill.go::after{content:'NEW: PvP!';position:absolute;top:-16px;right:-10px;font:italic 400 14px/1 Anton,Impact,sans-serif;letter-spacing:.06em;color:#fff;background:#ff2d55;border:3px solid var(--ol);padding:6px 9px;transform:rotate(12deg);clip-path:polygon(50% 0,61% 14%,78% 6%,80% 24%,98% 25%,88% 41%,100% 54%,84% 62%,90% 80%,72% 78%,64% 96%,50% 84%,36% 96%,28% 78%,10% 80%,16% 62%,0 54%,12% 41%,2% 25%,20% 24%,22% 6%,39% 14%);padding:16px 14px;animation:gfnew 1s ease-in-out infinite alternate}
+#menu #boardBtn{min-height:50px}
+@media (min-width:701px){#menu .advtop{grid-template-columns:200px minmax(0,1fr) 230px}
+  #menu .advart{width:100%;margin:0;aspect-ratio:3/4;border:4px solid var(--ol);box-shadow:5px 6px 0 var(--ol);transform:rotate(-3deg)}}
+/* ===== PvP arena card (Rooms) ===== */
+#menu .pvpcard{transform:rotate(-.8deg);background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,255,255,.05) 22px 44px),linear-gradient(150deg,#ff3d6e,#a5124a);color:#fff;padding-top:60px}
+#menu .pvpcard::before{content:'⚔ 1 vs 1 vs 1 vs 1';top:14px;left:16px;background:var(--ylw);color:var(--ol)}
+#menu .pvpcard h2{color:#fff;font-size:clamp(40px,7vw,64px);text-shadow:4px 4px 0 var(--ol)}
+#menu .pvpsub{font-weight:800;margin:8px 0 0;opacity:.95}
+#menu .pvpcard .pvprow{margin-top:30px}
+/* ===== world cards (Build) ===== */
+#menu .worldscard{background:linear-gradient(180deg,#22126a,#160a46);color:#fff;transform:rotate(.6deg);padding-top:clamp(20px,3vw,30px)}
+#menu .worldscard h2{color:var(--ylw);font-size:clamp(40px,7vw,60px);text-shadow:4px 4px 0 var(--ol)}
+#menu .worldscard>.pvpsub{color:#cfd2ff}
+#menu .wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:18px}
+#menu .wcard{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:stretch;padding:10px;background:#2a1d72;border:3px solid var(--ol);border-radius:16px;box-shadow:4px 5px 0 var(--ol)}
+#menu .wpic{border:3px solid var(--ol);border-radius:10px;background:var(--art) var(--pos,center)/cover;min-height:104px}
+#menu .wcard[data-k=lava]{--art:url(art/worlds/lava.jpg);--pos:50% 25%}#menu .wcard[data-k=space]{--art:url(art/worlds/space.jpg);--pos:50% 30%}#menu .wcard[data-k=candy]{--art:url(art/worlds/candy.jpg);--pos:60% 30%}#menu .wcard[data-k=jungle]{--art:url(art/worlds/jungle.jpg);--pos:60% 35%}#menu .wcard[data-k=snow]{--art:url(art/worlds/snow.jpg);--pos:50% 25%}#menu .wcard[data-k=city]{--art:url(art/worlds/city.jpg);--pos:50% 30%}#menu .wcard[data-k=haunted]{--art:url(art/worlds/haunted.jpg);--pos:50% 35%}
+#menu .wtxt{display:flex;flex-direction:column;gap:4px;min-width:0}
+#menu .wtxt h3{margin:0;font:italic 400 24px/1 Anton,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:#fff;text-shadow:2px 2px 0 var(--ol)}
+#menu .wtxt p{margin:0;font-size:14px;font-weight:700;color:#cfd2ff;line-height:1.25;flex:1}
+#menu .wgo{min-height:46px;padding:6px 12px;font-size:18px;margin-top:6px}
+#menu:has(.hero[data-step=build]) .worldscard{display:none!important}
+#menu .pvpcard .pvprow::before{display:none}#menu .pvpcard .pvprow{padding-top:14px}
+#menu .advart{height:auto}
+@media (min-width:701px){#menu .advcard h2{font-size:clamp(44px,6vw,70px);overflow-wrap:break-word}#menu .advtop{grid-template-columns:180px minmax(0,1fr) 220px;gap:22px}#menu .sample .in{grid-template-columns:minmax(0,340px) minmax(0,1fr)}}
+
+/* ================================================================
+   PRESENTATION v3: matches the example sheet. Navy panels with thick dark
+   outlines + hard offset shadows, rounded (no tilts), heavy upright
+   rounded-bold lettering (Archivo Black): yellow titles with a dark outline
+   and drop shadow. Navy space background with stars, coins and bolts.
+   ================================================================ */
+:root{--ol:#11131F;--navy:#1f2b52;--navy2:#162042;--cream:#FAF3DD;--disp:'Archivo Black','Lilita One',Impact,sans-serif}
+#menu{background:radial-gradient(ellipse at 50% -10%,#2a3a6e,transparent 60%),linear-gradient(180deg,#1b2648,#131b36 60%,#0f1630)}
+#menu::before{background:radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1.2px 1.2px at 32% 72%,#fff,transparent),radial-gradient(2px 2px at 78% 12%,#ffe9a8,transparent),radial-gradient(1.3px 1.3px at 64% 44%,#fff,transparent),radial-gradient(1.8px 1.8px at 88% 66%,#bfefff,transparent),radial-gradient(1.2px 1.2px at 46% 90%,#fff,transparent),radial-gradient(3px 3px at 6% 52%,#ff5d7a,transparent),radial-gradient(3px 3px at 94% 30%,#29e0d0,transparent),radial-gradient(2.5px 2.5px at 24% 40%,#ffd23f,transparent)}
+#menu::after{-webkit-mask:none;mask:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpolygon%20points%3D%2220%2C3%2025%2C15%2038%2C15%2027.5%2C23%2031.5%2C36%2020%2C28%208.5%2C36%2012.5%2C23%202%2C15%2015%2C15%22%20fill%3D%22%23ffc83a%22%20stroke%3D%22%2311131F%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 88% 9%/28px no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2216%22%20fill%3D%22%23ffc83a%22%20stroke%3D%22%2311131F%22%20stroke-width%3D%223%22/%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2210%22%20fill%3D%22none%22%20stroke%3D%22%23d98f00%22%20stroke-width%3D%223%22/%3E%3C/svg%3E") 4% 24%/26px no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpolygon%20points%3D%2224%2C2%208%2C22%2018%2C22%2014%2C38%2032%2C16%2021%2C16%22%20fill%3D%22%23c9d2e6%22%20stroke%3D%22%2311131F%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 96% 40%/22px no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpath%20d%3D%22M20%202%20L23%2017%20L38%2020%20L23%2023%20L20%2038%20L17%2023%20L2%2020%20L17%2017%20Z%22%20fill%3D%22%2329e0d0%22/%3E%3C/svg%3E") 6% 62%/16px no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpolygon%20points%3D%2220%2C3%2025%2C15%2038%2C15%2027.5%2C23%2031.5%2C36%2020%2C28%208.5%2C36%2012.5%2C23%202%2C15%2015%2C15%22%20fill%3D%22%23ffc83a%22%20stroke%3D%22%2311131F%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 95% 74%/22px no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpolygon%20points%3D%2224%2C2%208%2C22%2018%2C22%2014%2C38%2032%2C16%2021%2C16%22%20fill%3D%22%23c9d2e6%22%20stroke%3D%22%2311131F%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 3% 86%/20px no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpath%20d%3D%22M20%202%20L23%2017%20L38%2020%20L23%2023%20L20%2038%20L17%2023%20L2%2020%20L17%2017%20Z%22%20fill%3D%22%2329e0d0%22/%3E%3C/svg%3E") 70% 4%/14px no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2216%22%20fill%3D%22%23ffc83a%22%20stroke%3D%22%2311131F%22%20stroke-width%3D%223%22/%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2210%22%20fill%3D%22none%22%20stroke%3D%22%23d98f00%22%20stroke-width%3D%223%22/%3E%3C/svg%3E") 97% 92%/20px no-repeat;opacity:.9}
+/* panels: navy, rounded, thick outline, hard shadow, no tilt */
+#menu .card,#menu .advcard,#menu .hero,#menu .sample,#menu .friends-card,#menu .pvpcard,#menu .worldscard,#menu .padcard,#menu .shelfcard{transform:none!important;clip-path:none;border-radius:20px;border:3.5px solid var(--ol);box-shadow:6px 6px 0 var(--ol);background:var(--navy);color:#fff}
+#menu .card>*,#menu .advcard>*,#menu .hero>*{transform:none!important}
+#menu .padcard{border-image:none;border-top-width:3.5px}
+#menu .lv,#menu .opt.art[aria-pressed=true]{transform:none}
+#menu .lv{clip-path:none;border-radius:14px;border-width:3px}
+#menu .lv:not([disabled]):hover{transform:translateY(-2px)}
+#menu .shelfcard,#menu .padcard{background:var(--navy)}
+#menu .padcard summary b,#menu .shelfcard h2{color:#fff}#menu .padcard summary small,#menu .padcol,#menu .padnote{color:#cfd6ee}
+#menu .padmap td{border-color:#33406e}#menu .shelf-empty,#menu .empty{color:#cfd6ee}
+/* lettering */
+#menu h2,#menu .card h2,#menu .pill,#menu .btn,#menu .ghost,#menu .opt,#menu .lv span,#menu header .who,#menu .padcard summary b,#menu .namerow input,#menu .tabs button,#menu .wtxt h3,#menu .q h3,#menu .seg button,#menu .lv b,#menu .pvpnote,#menu .card::before,#menu .pvprow::before,#menu .pill.go::after,#menu .bhead .link,#menu .padst,#menu .friends-card p{font-family:var(--disp)!important;font-style:normal!important;letter-spacing:.01em;font-weight:400}
+#menu h2,#menu .card h2{display:block;transform:none!important;color:var(--ylw);-webkit-text-stroke:2.5px var(--ol);paint-order:stroke fill;text-shadow:0 5px 0 var(--ol);line-height:1;text-transform:uppercase}
+#menu .advcard h2{font-size:clamp(34px,7.5vw,60px)}
+#menu .hero .start h2,#menu .pvpcard h2,#menu .worldscard h2{font-size:clamp(30px,6vw,48px)}
+#menu .bhead h2,#menu .shelfcard h2{font-size:clamp(28px,5vw,42px)}
+#menu .sample h2,#menu .friends-card h2{font-size:clamp(24px,4vw,34px)}
+#menu .pill,#menu .btn,#menu .ghost{font-size:clamp(15px,1.8vw,18px)}
+#menu #createBtn{font-size:clamp(18px,2.4vw,22px)}
+#menu .pill.go{font-size:clamp(22px,3vw,28px);min-height:72px}
+#menu .opt.art .lbl{font-size:14px;letter-spacing:0}
+#menu .lv span{font-size:clamp(16px,1.9vw,19px)}
+#menu .lv b{font-size:12px}
+#menu .q h3{font-size:clamp(16px,2vw,19px);color:#fff}
+#menu .seg button{font-size:13px}
+#menu .tabs button{font-size:13px;text-shadow:1.5px 1.5px 0 var(--ol)}
+@media (min-width:701px){#menu .tabs button{font-size:17px}}
+#menu .wtxt h3{font-size:19px;color:#fff}
+#menu header .who{font-size:15px}
+#menu .pvpnote{font-size:12px;color:#ffc2d3}
+#menu .card::before,#menu .pvprow::before{font-size:12px;transform:rotate(-3deg)}
+/* badges: warm cream pills like the example */
+#menu .advcard::before,#menu .hero::before,#menu .sample::before,#menu .friends-card::before,#menu .pvpcard::before,#menu .shelfcard::before{background:var(--cream);color:var(--ol);border-radius:999px;border-width:3px;box-shadow:3px 3px 0 var(--ol)}
+/* logo: dark gear with a yellow bolt + GAMEFORGE */
+#menu .logo{font-family:var(--disp);text-transform:uppercase;letter-spacing:.01em;gap:.18em;font-size:clamp(34px,8vw,64px)}
+#menu .logo .ray{display:none}
+#menu .logo .gear{position:relative;left:auto;top:auto;margin:0;width:1.15em;height:1.15em;order:-1;animation:gfGear 12s linear infinite}
+#menu .logo .gear .gp{fill:var(--ol);stroke:var(--ol)}
+#menu .logo::before{content:'';position:absolute;z-index:2;width:.62em;height:.62em;left:calc(.2em + .265em);top:50%;margin-top:-.31em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpolygon%20points%3D%2224%2C2%208%2C22%2018%2C22%2014%2C38%2032%2C16%2021%2C16%22%20fill%3D%22%23ffd23f%22%20stroke%3D%22%2311131F%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") center/contain no-repeat}
+#menu .logo .w1,#menu .logo .w2{color:var(--ylw);-webkit-text-stroke:.06em var(--ol);text-shadow:0 .08em 0 var(--ol)}
+@keyframes gfGear{to{transform:rotate(360deg)}}
+/* hero: space art fills the card behind the title, fading to navy */
+#menu .advcard{background:linear-gradient(90deg,rgba(22,32,66,.15) 0%,rgba(22,32,66,.92) 46%,var(--navy2) 100%),url(art/worlds/space.jpg) left 30%/58% auto no-repeat,var(--navy2)}
+#menu .advtxt p{text-transform:uppercase;font-family:var(--disp);font-size:clamp(12px,1.6vw,15px);letter-spacing:.01em;line-height:1.35}
+@media (max-width:700px){#menu .advcard{background:var(--navy2)}}
+/* world cards + tiles keep their art; cards go navy */
+#menu .wcard{background:var(--navy2);border-radius:16px}
+#menu .worldscard>.pvpsub,#menu .pvpsub{color:#cfd6ee}
+#menu .pvpcard{background:var(--navy)}
+#menu .pvpcard .pvprow{background:rgba(255,61,110,.12)}
+#menu .hero{background:var(--navy)}
+#menu .hero[data-step=build]{background:var(--navy)}
+#menu .friends-card p{color:#9fdcff}
+
+/* logo gear: shiny metallic gray (steel gradient + highlight + dark outline), bolt on top */
+#menu .logo .gear{visibility:hidden;animation:none}
+#menu .logo::after{content:'';position:absolute;z-index:1;width:1.15em;height:1.15em;left:.2em;top:50%;margin-top:-.575em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20160%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23f4f6fa%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23b9c1cf%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%237d8698%22/%3E%3Cstop%20offset%3D%22.85%22%20stop-color%3D%22%23aab3c3%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%235f687a%22/%3E%3C/linearGradient%3E%3CradialGradient%20id%3D%22h%22%20cx%3D%22.35%22%20cy%3D%22.3%22%20r%3D%22.7%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.55%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpolygon%20points%3D%2280.0%2C20.0%2092.8%2C7.1%20105.3%2C10.5%20110.0%2C28.0%20118.6%2C34.0%20136.7%2C32.4%20144.1%2C43.0%20136.4%2C59.5%20139.1%2C69.6%20154.0%2C80.0%20152.9%2C92.8%20136.4%2C100.5%20132.0%2C110.0%20136.7%2C127.6%20127.6%2C136.7%20110.0%2C132.0%20100.5%2C136.4%2092.8%2C152.9%2080.0%2C154.0%2069.6%2C139.1%2059.5%2C136.4%2043.0%2C144.1%2032.4%2C136.7%2034.0%2C118.6%2028.0%2C110.0%2010.5%2C105.3%207.1%2C92.8%2020.0%2C80.0%2020.9%2C69.6%2010.5%2C54.7%2015.9%2C43.0%2034.0%2C41.4%2041.4%2C34.0%2043.0%2C15.9%2054.7%2C10.5%2069.6%2C20.9%22%20fill%3D%22url%28%23m%29%22%20stroke%3D%22%2311131F%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%2280.0%2C20.0%2092.8%2C7.1%20105.3%2C10.5%20110.0%2C28.0%20118.6%2C34.0%20136.7%2C32.4%20144.1%2C43.0%20136.4%2C59.5%20139.1%2C69.6%20154.0%2C80.0%20152.9%2C92.8%20136.4%2C100.5%20132.0%2C110.0%20136.7%2C127.6%20127.6%2C136.7%20110.0%2C132.0%20100.5%2C136.4%2092.8%2C152.9%2080.0%2C154.0%2069.6%2C139.1%2059.5%2C136.4%2043.0%2C144.1%2032.4%2C136.7%2034.0%2C118.6%2028.0%2C110.0%2010.5%2C105.3%207.1%2C92.8%2020.0%2C80.0%2020.9%2C69.6%2010.5%2C54.7%2015.9%2C43.0%2034.0%2C41.4%2041.4%2C34.0%2043.0%2C15.9%2054.7%2C10.5%2069.6%2C20.9%22%20fill%3D%22url%28%23h%29%22/%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%2280%22%20r%3D%2240%22%20fill%3D%22%232a3042%22%20stroke%3D%22%2311131F%22%20stroke-width%3D%226%22/%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%2280%22%20r%3D%2234%22%20fill%3D%22none%22%20stroke%3D%22%2356607a%22%20stroke-width%3D%223%22/%3E%3C/svg%3E") center/contain no-repeat;animation:gfGear 12s linear infinite;filter:drop-shadow(0 .05em 0 #11131F)}
+#menu .logo::before{z-index:2;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpolygon%20points%3D%2224%2C2%208%2C22%2018%2C22%2014%2C38%2032%2C16%2021%2C16%22%20fill%3D%22%23ffd23f%22%20stroke%3D%22%2311131F%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") center/contain no-repeat}
+@media (prefers-reduced-motion:reduce){#menu .logo::after{animation:none}}
+@media (min-width:701px){#menu .advcard h2{font-size:clamp(28px,4.4vw,44px);overflow-wrap:normal}}
+#menu .lv b:last-child{white-space:nowrap;font-size:11px}
+#menu .advcard{background:var(--navy2)}
+@media (min-width:701px){#menu .advart{transform:none;border-radius:14px}}
+#menu .advart{object-position:50% 30%}
+@media (prefers-reduced-motion:reduce){#menu .logo .gear,#menu::before,#menu #createBtn,#menu .lv,#menu .opt{animation:none!important}}
 </style>
 </head>
 <body>
@@ -481,16 +779,23 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
       <button class="icon-btn mute" id="muteBtn" type="button" aria-label="Sound on" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><g class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18.5 7a7 7 0 0 1 0 10"/></g><g class="off" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></g></svg></button>
     </div>
   </header>
-  <section class="card advcard" aria-labelledby="advH">
-    <div class="advhead"><h2 id="advH">Pip's Space Adventure</h2><button class="pill blue" id="boardBtn" type="button">🏆 Galaxy Top 10</button></div>
-    <p>Four levels. Reach the rocket to fly on, and beat the Dread-Eye boss at the end!</p>
+  <section class="card advcard" data-tab="play" aria-labelledby="advH">
+    <div class="advtop"><img class="advart" src="art/worlds/space.jpg" alt="" width="360" height="480"><div class="advtxt"><h2 id="advH">Pip's Space Adventure</h2><p>Four levels. Reach the rocket to fly on, and beat the Dread-Eye boss at the end!</p></div><div class="advgo"><button class="pill go" id="advPlay" type="button">▶ Play</button><button class="pill blue" id="boardBtn" type="button">🏆 Galaxy Top 10</button></div></div>
     <div class="seg" id="advDiff" role="group" aria-label="Difficulty"><button type="button" data-d="easy">🟢 Easy</button><button type="button" data-d="normal">🟡 Normal</button><button type="button" data-d="hard">🔴 Hard</button></div>
     <div class="advlv" id="advLv"></div>
-    <div class="pvprow"><button class="pill blue" id="pvpHost" type="button">⚔️ Start a PvP match</button><button class="ghost" id="pvpJoin" type="button">Join a PvP match</button><span class="pvpnote">2 to 4 players · last one standing wins</span></div>
+  </section>
+  <section class="card pvpcard" data-tab="rooms" aria-label="PvP arena">
+    <h2>PvP Arena</h2><p class="pvpsub">Battle Pip vs Pip in space. 2 to 4 players, last one standing wins!</p>
+    <div class="pvprow"><button class="pill blue" id="pvpHost" type="button">⚔️ Start a PvP match</button><button class="ghost" id="pvpJoin" type="button">Join a PvP match</button><span class="pvpnote">Voice chat inside · tap 🎤 to talk</span></div>
+  </section>
+  <section class="card worldscard" data-tab="build" aria-labelledby="worldsH">
+    <h2 id="worldsH">Pick a world</h2><p class="pvpsub">Tap one to start building. You can change everything after.</p>
+    <div class="wcards" id="worldCards"></div>
   </section>
   <div class="grid">
-    <section class="card hero" id="hero" data-step="start" aria-labelledby="makeH">
+    <section class="card hero" id="hero" data-tab="build" data-step="start" aria-labelledby="makeH">
       <div class="start">
+        <img class="banner" src="art/factory.jpg" alt="" width="1079" height="452" decoding="async">
         <svg class="iso" viewBox="88 65 424 308" aria-hidden="true"><polygon points="300.0,120.0 506.1,239.0 300.0,358.0 93.9,239.0" fill="#3d8bff"/><line x1="300.0" y1="120.0" x2="93.9" y2="239.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="300.0" y1="120.0" x2="506.1" y2="239.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="329.4" y1="137.0" x2="123.3" y2="256.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="270.6" y1="137.0" x2="476.7" y2="256.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="358.9" y1="154.0" x2="152.8" y2="273.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="241.1" y1="154.0" x2="447.2" y2="273.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="388.3" y1="171.0" x2="182.2" y2="290.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="211.7" y1="171.0" x2="417.8" y2="290.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="417.8" y1="188.0" x2="211.7" y2="307.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="182.2" y1="188.0" x2="388.3" y2="307.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="447.2" y1="205.0" x2="241.1" y2="324.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="152.8" y1="205.0" x2="358.9" y2="324.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="476.7" y1="222.0" x2="270.6" y2="341.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="123.3" y1="222.0" x2="329.4" y2="341.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="506.1" y1="239.0" x2="300.0" y2="358.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="93.9" y1="239.0" x2="300.0" y2="358.0" stroke="#7fb8ff" stroke-width="1.5"/><polygon points="93.9,239.0 300.0,358.0 300.0,366.5 93.9,247.5" fill="#2a63d6"/><polygon points="506.1,239.0 300.0,358.0 300.0,366.5 506.1,247.5" fill="#1f4fb8"/><polygon points="341.2,183.9 388.3,211.1 347.1,234.9 300.0,207.7" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round"/><g class="drop" style="animation-delay:0.00s"><polygon points="176.3,211.8 235.2,245.8 235.2,215.2 176.3,181.2" fill="#c64a7e"/><polygon points="282.3,218.6 235.2,245.8 235.2,215.2 282.3,188.0" fill="#9e3a64"/><polygon points="223.4,154.0 282.3,188.0 235.2,215.2 176.3,181.2" fill="#ff5fa2"/></g><g class="drop" style="animation-delay:0.45s"><polygon points="358.9,256.0 406.0,283.2 406.0,252.6 358.9,225.4" fill="#56ab39"/><polygon points="470.8,245.8 406.0,283.2 406.0,252.6 470.8,215.2" fill="#44882d"/><polygon points="423.7,188.0 470.8,215.2 406.0,252.6 358.9,225.4" fill="#6fdc4a"/></g><g class="float"><polygon points="294.1,130.2 347.1,160.8 347.1,130.2 294.1,99.6" fill="#c6a331"/><polygon points="397.2,131.9 347.1,160.8 347.1,130.2 397.2,101.3" fill="#9e8227"/><polygon points="344.2,70.7 397.2,101.3 347.1,130.2 294.1,99.6" fill="#ffd23f"/><line x1="413.0" y1="84.1" x2="423.0" y2="66.8" stroke="#ffc400" stroke-width="7" stroke-linecap="round"/><line x1="418.1" y1="89.2" x2="437.2" y2="78.2" stroke="#ffc400" stroke-width="7" stroke-linecap="round"/><line x1="420.0" y1="96.2" x2="438.0" y2="96.2" stroke="#ffc400" stroke-width="7" stroke-linecap="round"/></g><g class="drop" style="animation-delay:0.90s"><polygon points="188.1,266.2 264.7,310.4 264.7,279.8 188.1,235.6" fill="#2e55c6"/><polygon points="317.7,279.8 264.7,310.4 264.7,279.8 317.7,249.2" fill="#24439e"/><polygon points="241.1,205.0 317.7,249.2 264.7,279.8 188.1,235.6" fill="#3b6dff"/></g></svg>
         <h2 id="makeH">Make your own game</h2>
         <button class="pill" id="createBtn" type="button"><span class="plus">+</span>Create a game</button>
@@ -518,7 +823,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
       </div>
     </section>
     <div class="side">
-      <section class="card sample" aria-labelledby="gameH">
+      <section class="card sample" data-tab="play" aria-labelledby="gameH">
         <h2 id="gameH">Try a sample</h2>
         <div class="in">
           <div id="thumbBox"><svg class="thumb" viewBox="0 0 240 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -542,7 +847,8 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
         </div>
         <textarea class="copybox" id="copybox" readonly aria-label="Link to copy"></textarea>
       </section>
-      <section class="card friends-card" aria-labelledby="friendsH">
+      <section class="card friends-card" data-tab="rooms" aria-labelledby="friendsH">
+        <img class="banner" src="art/lounge.jpg" alt="" width="1079" height="288" decoding="async" loading="lazy">
         <div class="in">
           <svg class="friends" viewBox="0 0 120 96" aria-hidden="true">
 <g stroke="#ffc400" stroke-width="6" stroke-linecap="round"><line x1="60" y1="6" x2="60" y2="16"/><line x1="42" y1="12" x2="47" y2="20"/><line x1="78" y1="12" x2="73" y2="20"/></g>
@@ -560,7 +866,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
     </div>
   </div>
   <a class="pill blue" id="resumeAi" href="ai-setup.html" hidden style="text-decoration:none;margin-top:22px;width:100%">Continue AI setup</a>
-  <details class="card padcard" id="padCard">
+  <details class="card padcard" id="padCard" data-tab="play">
     <summary><span class="padico" aria-hidden="true">🎮</span><span><b>Play with a controller</b><small>Optional: Xbox or PlayStation controllers work too</small></span><span class="padst" id="padSt">Not connected</span></summary>
     <div class="padbody">
       <div class="padcol"><h3>Xbox controller</h3><ol>
@@ -583,12 +889,13 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
       <p class="padnote">Then start a game and press any button: you'll see “Controller ready!”. Picking games on this screen still uses touch. To unpair, go to Settings → Bluetooth, tap ⓘ next to the controller, then Forget This Device.</p>
     </div>
   </details>
-  <section class="card shelfcard mine" aria-labelledby="mineH">
+  <section class="card shelfcard mine" data-tab="mine" aria-labelledby="mineH">
     <h2 id="mineH">My games</h2>
     <div class="shelf" id="shelf"></div>
     <p class="empty" id="shelfEmpty">Games you make are saved here, on this device.</p>
   </section>
  </div>
+ <nav class="tabs" id="tabs" aria-label="Sections"><button type="button" data-t="play"><i>🕹️</i><span>Play</span></button><button type="button" data-t="build"><i>🛠️</i><span>Build</span></button><button type="button" data-t="mine"><i>🏆</i><span>My games</span></button><button type="button" data-t="rooms"><i>💬</i><span>Rooms</span></button></nav>
 </div>
 
 <dialog id="whoDlg">
@@ -3011,8 +3318,8 @@ const LEVELS={easy:{label:'Easy',icon:'#47d16a'},medium:{label:'Medium',icon:'#f
 const pickState={world:'lava',kind:'race',foe:'robot',level:'easy',style:'cartoon',cam:'third'};
 let nameTouched=false;
 function suggestName(){if(nameTouched)return;$('gameName').value=pickState.kind==='shop'?(SHOPS[pickState.world]||SHOPS.jungle).place+' Rush':WORLDS[pickState.world].label.split(' ')[0]+' '+KINDS[pickState.kind].word;}
-function makeOpts(boxId,map,key){const box=$(boxId);box.textContent='';for(const k in map){const b=document.createElement('button');b.type='button';b.className='opt';b.setAttribute('aria-pressed',String(pickState[key]===k));
-  const i=document.createElement('i');i.style.background=map[k].icon||map[k].sky;b.append(i,document.createTextNode(map[k].label));
+function makeOpts(boxId,map,key){const box=$(boxId);box.textContent='';for(const k in map){const b=document.createElement('button');b.type='button';b.className='opt art';b.dataset.k=k;b.dataset.g=key;b.setAttribute('aria-pressed',String(pickState[key]===k));
+  const i=document.createElement('i');i.style.background=map[k].icon||map[k].sky;b.style.setProperty('--c',map[k].icon||map[k].sky||'#fff');const lb=document.createElement('span');lb.className='lbl';lb.textContent=map[k].label;b.append(i,lb);
   b.addEventListener('click',()=>{pickState[key]=k;[...box.children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(key==='world'&&!pickState.foeTouched){pickState.foe=WORLDS[k].foe;makeOpts('optFoe',FOES,'foe');}if(key==='foe')pickState.foeTouched=true;if(key==='style')pickState.styleTouched=true;if(key==='cam')pickState.camTouched=true;syncKind();suggestName();});
   box.appendChild(b);}}
 function syncKind(){const shop=pickState.kind==='shop';$('foeQ').hidden=shop;$('camQ').hidden=shop;}
@@ -3077,6 +3384,21 @@ function generate(o){
 }
 $('createBtn').addEventListener('click',()=>{$('hero').dataset.step='build';$('aiBox').hidden=!AI_ENDPOINT;$('aiOffer').hidden=!!AI_ENDPOINT;});
 $('buildBack').addEventListener('click',()=>{$('hero').dataset.step='start';});
+// ---------- launcher tabs (Play · Build · My games · Rooms) ----------
+function setTab(t){if(!['play','build','mine','rooms'].includes(t))t='play';$('menu').dataset.tab=t;store.set('gf-tab',t);
+  document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});$('menu').scrollTop=0;}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.t)));
+setTab(store.get('gf-tab')||'play');
+// one-tap world cards: start the builder with that world picked
+const WBLURB={lava:'Hop over lava rivers to the top of the volcano.',space:'Float through asteroids out among the stars.',candy:'Bounce across gumdrops to the candy castle.',jungle:'Climb the vines up the hidden temple.',snow:'Slide and leap across icy mountain peaks.',city:'Race across the rooftops of a future city.',haunted:'Sneak past ghosts in a spooky old manor.'};
+function startWorld(k){pickState.world=k;if(!pickState.foeTouched)pickState.foe=WORLDS[k].foe;makeOpts('optWorld',WORLDS,'world');makeOpts('optFoe',FOES,'foe');syncKind();suggestName();
+  $('createBtn').click();setTab('build');setTimeout(()=>{const q=document.querySelectorAll('#hero .q')[1];if(q)q.scrollIntoView({behavior:'smooth',block:'start'});},60);}
+(function(){const box=$('worldCards');if(!box)return;for(const k in WORLDS){const c=document.createElement('div');c.className='wcard';c.dataset.k=k;
+  c.innerHTML='<div class="wpic"></div><div class="wtxt"><h3></h3><p></p><button class="pill wgo" type="button">Create game</button></div>';
+  c.querySelector('h3').textContent=WORLDS[k].label;c.querySelector('p').textContent=WBLURB[k]||'';c.querySelector('.wgo').addEventListener('click',()=>{const go=()=>startWorld(k);if(!needName(go))go();});box.appendChild(c);}})();
+// big green Play: the furthest level you can play on this difficulty
+$('advPlay').addEventListener('click',()=>{const pr=advLoad();let n=1;for(let i=2;i<=4;i++)if(beaten(pr,i-1))n=i;const go=()=>openAdv(n);if(!needName(go))go();});
+
 $('makeIt').addEventListener('click',()=>{
   const go=()=>{const s=generate({...pickState,title:$('gameName').value.trim().slice(0,40)||undefined,color:me.col,seed:Date.now()});
     const id=addMine(s);openGame(s,{id,mine:true});note('Your game is ready! It\'s saved in My games.');$('hero').dataset.step='start';nameTouched=false;suggestName();};

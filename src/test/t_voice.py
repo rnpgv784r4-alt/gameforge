@@ -56,11 +56,11 @@ with sync_playwright() as p:
     A,B=pages
     A.goto('http://127.0.0.1:8776/index.html');A.wait_for_timeout(900)
     check('no mic button outside a room',True)
-    A.click('#pvpHost');A.wait_for_timeout(1800);code=A.text_content('#roomCode').strip()
+    A.click('#tabs button[data-t=rooms]');A.click('#pvpHost');A.wait_for_timeout(1800);code=A.text_content('#roomCode').strip()
     A.evaluate("()=>{const d=document.getElementById('roomDlg');if(d.open)d.close();}")
     check('mic button shows in a room, starts OFF',A.is_visible('#micBtn') and A.get_attribute('#micBtn','aria-pressed')=='false' and 'OFF' in A.text_content('#micBtn').upper())
     B.goto('http://127.0.0.1:8776/index.html');B.wait_for_timeout(900)
-    B.click('#pvpJoin');B.wait_for_timeout(300);B.fill('#joinCode',code);B.click('#joinBtn')
+    B.click('#tabs button[data-t=rooms]');B.click('#pvpJoin');B.wait_for_timeout(300);B.fill('#joinCode',code);B.click('#joinBtn')
     st=lambda pg:pg.evaluate("()=>[...gfVoice.VC.pcs.values()].map(P=>P.pc.connectionState)")
     for _ in range(30):
         B.wait_for_timeout(500)
