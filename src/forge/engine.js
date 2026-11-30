@@ -464,6 +464,14 @@ function create(root,spec,hooks){
     GLB.c[url]=(async()=>{if(!(await loadLibs()))return null;const gltf=await new Promise((res,rej)=>new T.GLTFLoader().load(url,res,undefined,rej));
       for(const c of gltf.animations)if(c.name==='Jump')c.tracks=c.tracks.filter(t=>!/\.position$/.test(t.name));GLB.v[url]=gltf;return gltf;})().catch(e=>{console.warn('model off: '+url,e);return null;});return GLB.c[url];}
   function loadPip(){if(PIP.load)return PIP.load;PIP.load=loadGLB('models/pip-comet.glb').then(G=>{if(!G)return false;PIP.gltf=G;PIP.ver++;return true;});return PIP.load;}
+  // Cinder Scout (models/cinder-scout.glb): the explorer hero for Lava World. Same rig and clips as Pip
+  // (Rig/Torso/Helmet/Port+StarboardArm/Leg; Idle, Run, Jump), so it is driven exactly like Pip.
+  // Used whenever the floor is lava, except PvP (there every player is a Pip in their pad colour) and the
+  // pixel styles (blocky / retro keep their toy hero).
+  const CIN={gltf:null,load:null};
+  function loadCinder(){if(CIN.load)return CIN.load;CIN.load=loadGLB('models/cinder-scout.glb').then(G=>{if(!G)return false;CIN.gltf=G;PIP.ver++;return true;});return CIN.load;}
+  const useCinder=()=>S.theme.floor==='lava'&&!(S.adv&&S.adv.pvp)&&sty()!=='blocky'&&sty()!=='retro';
+  const heroKind=()=>sty()==='real'?'pip':useCinder()?'cinder':'toy';
   function rigPlayer(inner,G,g){const mixer=new T.AnimationMixer(inner);const acts={};for(const c of G.animations){const a=mixer.clipAction(c);if(c.name==='Jump'){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;}acts[c.name]=a;}
     const P={mixer,acts,cur:null,g,last:g.position.clone(),sp:0};
     P.play=(n,fade)=>{const a=acts[n];if(!a||P.cur===n)return;const old=P.cur&&acts[P.cur];a.reset().setEffectiveWeight(1).fadeIn(fade||0.15).play();if(old)old.fadeOut(fade||0.15);P.cur=n;};
@@ -486,7 +494,7 @@ function create(root,spec,hooks){
   // Sentry X-9 model (models/sentry-x9.glb) replaces the block robot for tracking-laser bosses
   function skinSentry(e,G){try{const g=e.g,old=g.userData.body,sc=e.size*2/1.8;const body=new T.Group();const inner=T.SkeletonUtils.clone(G.scene);inner.scale.setScalar(sc);body.add(inner);
       inner.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});g.remove(old);g.add(body);g.userData.body=body;e.mdl=true;e.eyeY=1.55*sc;e.inner=inner;e.sentryMdl=true;rigPlayer(inner,G,g);}catch(err){console.warn('Sentry model off',err);}}
-  function makePip(color){const G=PIP.gltf;const g=new T.Group();const inner=T.SkeletonUtils.clone(G.scene);g.add(inner);
+  function makePip(color,G){G=G||PIP.gltf;const g=new T.Group();const inner=T.SkeletonUtils.clone(G.scene);g.add(inner);
     let acc=null;const cache=new Map();
     inner.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
       const m0=o.material;if(!cache.has(m0)){const m=m0.clone();if(m.color&&m.color.r>0.8&&m.color.g<0.3&&m.color.b<0.2){acc=m;m.userData.base=color;m.color.copy(lin(color));}cache.set(m0,m);}o.material=cache.get(m0);});
@@ -497,11 +505,12 @@ function create(root,spec,hooks){
     gp(new T.CylinderGeometry(0.045,0.045,0.18,12),new T.MeshStandardMaterial({color:new T.Color(0),emissive:lin(S.blaster.color),emissiveIntensity:2.5}),0,0.01,0.42).rotation.x=Math.PI/2;
     const P=rigPlayer(inner,G,g);
     g.userData.pip=P;g.userData.mat=acc||newMat(color);return g;}
-  function pipReady(){if(sty()==='real'&&pl&&pl.mesh&&!pl.mesh.userData.pip){const vis=pl.mesh.visible;scene.remove(pl.mesh);pl.mesh=makeHero(S.player.color);pl.mesh.visible=vis;scene.add(pl.mesh);}}
+  function pipReady(){if((sty()==='real'||useCinder())&&pl&&pl.mesh&&!pl.mesh.userData.pip){const vis=pl.mesh.visible;scene.remove(pl.mesh);pl.mesh=makeHero(S.player.color);pl.mesh.visible=vis;scene.add(pl.mesh);}}
   function stepPips(dt){PIP.mixers=PIP.mixers.filter(P=>{let o=P.g;while(o.parent)o=o.parent;if(o!==scene)return false;
       if(!P.driven){const d=P.g.position.distanceTo(P.last)/Math.max(dt,1e-3);P.last.copy(P.g.position);P.sp+=(d-P.sp)*Math.min(1,dt*8);P.play(P.sp>0.8?'Run':'Idle');if(P.acts.Run)P.acts.Run.timeScale=Math.min(1.6,Math.max(0.7,P.sp/5));}
       P.driven=false;P.mixer.update(dt);return true;});}
   function makeHero(color){
+    if(heroKind()==='cinder'){if(CIN.gltf){try{const h=makePip(color,CIN.gltf);h.userData.kind='cinder';return h;}catch(e){console.warn('Cinder build failed',e);}}else loadCinder().then(ok=>{if(ok)pipReady();});}
     const g=new T.Group();const m=newMat(color);m.userData.base=color;
     if(sty()==='real'){
       if(PIP.gltf){try{return makePip(color);}catch(e){console.warn('Pip build failed',e);}}else loadPip().then(ok=>{if(ok)pipReady();});
@@ -2087,7 +2096,7 @@ function create(root,spec,hooks){
   build();raf=requestAnimationFrame(frame);
   return{
     get spec(){return S;},
-    setSpec(s){const old=sty();S=normalize(s);if(old!==sty()){scene.remove(pl.mesh);pl.mesh=makeHero(S.player.color);scene.add(pl.mesh);}build();},
+    setSpec(s){const old=heroKind();S=normalize(s);if(old!==heroKind()){scene.remove(pl.mesh);pl.mesh=makeHero(S.player.color);scene.add(pl.mesh);}build();},
     refresh(){look();},
     restart(){restartPlayer(false);},
     pause(b){const was=paused;paused=!!b;if(b){inp.fire=false;inp.keys={};Audio.stopMusic();for(const z of zoneObjs)if(z.amb)z.amb.tick(0,t);if(ADV.tAmb)ADV.tAmb.tick(0,t,0);}else if(was&&started&&mode==='play')Audio.startMusic(S.music);},
