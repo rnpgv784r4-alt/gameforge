@@ -76,11 +76,30 @@ const Audio=(function(){
     chiptune:{bpm:150,chords:[[48,4,7],[43,4,7],[45,3,7],[41,4,7]]},
     synthwave:{bpm:104,chords:[[45,3,7],[41,4,7],[48,4,7],[43,4,7]]},
     spooky:{bpm:68,chords:[[50,3,7],[46,4,7],[50,3,6],[45,4,7]]},
-    orchestral:{bpm:92,chords:[[50,3,7],[46,4,7],[53,4,7],[45,4,7]]}};
+    orchestral:{bpm:92,chords:[[50,3,7],[46,4,7],[53,4,7],[45,4,7]]},
+    arcade:{bpm:138,chords:[[48,4,7],[43,4,7],[45,3,7],[41,4,7]]}};   // the menu theme (not offered in the builder)
+  // MENU THEME "Forge Fanfare": an 8-bar arcade tune in C (C-G-Am-F twice). A = the hook, B = it climbs
+  // higher and runs back down into the loop. Notes are [step, midi, length] on a 16-step bar.
+  const ARC=[
+    [[0,76,2],[2,79,2],[4,84,3],[8,83,1],[9,84,1],[10,79,2],[12,76,4]],
+    [[0,74,2],[2,79,2],[4,83,3],[8,81,1],[9,83,1],[10,79,2],[12,74,4]],
+    [[0,72,2],[2,76,2],[4,81,3],[8,79,2],[10,76,2],[12,72,2],[14,76,2]],
+    [[0,77,3],[4,81,3],[8,79,2],[10,77,2],[12,76,2],[14,74,2]],
+    [[0,79,1],[1,81,1],[2,79,2],[4,76,2],[6,79,2],[8,84,4],[12,86,2],[14,88,2]],
+    [[0,86,3],[4,83,2],[6,79,2],[8,81,2],[10,83,2],[12,86,4]],
+    [[0,84,2],[2,83,2],[4,81,2],[6,76,2],[8,81,3],[12,84,2],[14,83,2]],
+    [[0,81,2],[2,77,2],[4,81,2],[6,84,2],[8,83,2],[10,79,2],[12,86,2],[14,83,2]]];
+  function stepArcade(i,t,sd){const bar=Math.floor(i/16)%8,s=i%16,ch=G.arcade.chords[bar%4],root=ch[0],tri=[root,root+ch[1],root+ch[2]];
+    for(const[st,n,len]of ARC[bar])if(st===s){tone('square',mtof(n),0,sd*len*0.92,0.05,t,musicBus,{lp:3600});tone('triangle',mtof(n-12),0,sd*len*0.9,0.035,t,musicBus);}
+    if(s%2===0)tone('triangle',mtof(root-12+(s%4===2?12:0)),0,sd*1.7,0.2,t,musicBus);                          // bouncing octave bass
+    if(s%4===2)tri.forEach(n=>tone('square',mtof(n+12),0,sd*0.8,0.018,t,musicBus,{lp:2200}));                  // off-beat chord stabs
+    if(s%4===0)kick(t,1);if(s===4||s===12)snare(t,1);if(s%2===0)hat(t,s%4===2?1:0.6);
+    if(bar===7&&s>=12)snare(t,0.5);}                                                                              // little fill into the loop
   function kick(t,v){tone('sine',140,40,0.18,0.6*v,t,musicBus);}
   function snare(t,v){noise(0.14,0.35*v,'highpass',1500,null,t,musicBus);}
   function hat(t,v){noise(0.03,0.15*v,'highpass',7000,null,t,musicBus);}
   function stepMusic(g,i,t,sd){
+    if(g==='arcade'){stepArcade(i,t,sd);return;}
     const cfg=G[g],bar=Math.floor(i/16)%4,s=i%16,ch=cfg.chords.at(bar),root=ch[0],tri=[root,root+ch[1],root+ch[2]];
     if(g==='chiptune'){
       const arp=[0,1,2,1,0,1,2,3].at(s%8);const n=arp===3?root+12:tri.at(arp);tone('square',mtof(n+24),0,sd*0.9,0.05,t,musicBus,{lp:4000});
@@ -139,7 +158,7 @@ const Audio=(function(){
       stop(){try{g.gain.setTargetAtTime(0,ac.currentTime,0.05);}catch(e){}setTimeout(()=>{nodes.forEach(n=>{try{n.stop();}catch(e){}});try{g.disconnect();}catch(e){}},300);}
     };
   }
-  return{unlock,play,startMusic,stopMusic,stopAll,ambient,setMuted,isMuted:()=>muted,onMute(f){subs.push(f);},ready:()=>!!ac};
+  return{unlock,play,startMusic,stopMusic,stopAll,ambient,setMuted,isMuted:()=>muted,onMute(f){subs.push(f);},ready:()=>!!ac,playing:()=>mus?mus.g:null};
 })();
 
 // ================= spec =================
