@@ -75,7 +75,7 @@ with sync_playwright() as p:
     check('both iPads build Lava Forge',ia['map']=='forge' and ib['map']=='forge',[ia['map'],ib['map']])
     check('countdown names the arena','LAVA FORGE' in A.text_content('.gf-pvpbig').upper(),A.text_content('.gf-pvpbig'))
     check('Lava Forge has Tesla gates',ia['lasers']==2,ia['lasers'])
-    check('volcanoes rise out of the lava on both iPads',ia['volc']==6 and ib['volc']==6,[ia['volc'],ib['volc']])
+    check('volcanoes rise out of the lava on both iPads',ia['volc']==9 and ib['volc']==9,[ia['volc'],ib['volc']])
     A.wait_for_timeout(6500);ia,ib=I(A),I(B);check('Forge round starts',not ia['freeze'] and not ib['freeze'])
     check('lava runs down the volcanoes',ia['flowing'],ia['flowing'])
     # guest stands on the low ring, host on its high start pad

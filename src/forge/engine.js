@@ -153,7 +153,7 @@ function shopN(o){o=o&&typeof o==='object'?o:{};let ing=arr(o.ingredients,8).map
   return{place:txt(o.place,30,'Smoothie Stand'),item:txt(o.item,20,'Smoothie'),verb:txt(o.verb,10,'Blend'),ingredients:ing,time:Math.round(clamp(o.time,30,300,90)),goal:Math.round(clamp(o.goal,30,2000,150)),counter:hex(o.counter,'#ff6fae')};}
 function advN(a,P,Y,pt){if(!a||typeof a!=='object')return null;const c=a.core;
   return{bonus:one(a.bonus,['none','shield','laser','jet'],'none'),level:Math.round(clamp(a.level,0,9,0)),diff:one(a.diff,['easy','normal','hard'],'normal'),collapseT:clamp(a.collapseT,0.4,3,1.1),stillT:clamp(a.stillT,0.8,6,2),coreRate:clamp(a.coreRate,0.6,4,1.7),ringP:clamp(a.ringP,3,12,5.5),ringV:clamp(a.ringV,3,12,6.5),aimT:clamp(a.aimT,0.6,3,1.35),rocket:!!a.rocket,lock:one(a.lock,['none','boss','core','guards'],'none'),fallHurt:!!a.fallHurt,intro:txt(a.intro,140,''),pvp:!!a.pvp,pvpT:clamp(a.pvpT,3,30,10),
-    pads:arr(a.pads,6).map(d=>{d=d||{};return{k:one(d.k,['shield','jet'],'shield'),x:P(d.x),y:Y(d.y),z:P(d.z)};}),seats:arr(a.seats,4).map(pt).filter(Boolean),look:pt(a.look),portal:pt(a.portal),pvpN:Math.round(clamp(a.pvpN,2,4,2)),pvpMap:one(a.pvpMap,['deck','forge','drift'],'deck'),ringR:clamp(a.ringR,0,60,0),doomR:clamp(a.doomR,0,60,0),smash:a.smash===true,volcanoes:arr(a.volcanoes,8).map(v=>Array.isArray(v)?[clamp(v[0],-200,200,0),clamp(v[1],-200,200,0),clamp(v[2],4,80,20),clamp(v[3],3,60,15)]:null).filter(Boolean),deck:clamp(a.deck,8,40,14),
+    pads:arr(a.pads,6).map(d=>{d=d||{};return{k:one(d.k,['shield','jet'],'shield'),x:P(d.x),y:Y(d.y),z:P(d.z)};}),seats:arr(a.seats,4).map(pt).filter(Boolean),look:pt(a.look),portal:pt(a.portal),pvpN:Math.round(clamp(a.pvpN,2,4,2)),pvpMap:one(a.pvpMap,['deck','forge','drift'],'deck'),ringR:clamp(a.ringR,0,60,0),doomR:clamp(a.doomR,0,60,0),smash:a.smash===true,volcanoes:Math.round(clamp(a.volcanoes,0,14,0)),deck:clamp(a.deck,8,40,14),
     debris:arr(a.debris,12).map(d=>{d=d||{};return{kind:one(d.kind,['fall','drift'],'fall'),x:P(d.x),y:Y(d.y),z:P(d.z),w:clamp(d.w,2,40,8),d:clamp(d.d,2,40,8),every:clamp(d.every,0.4,10,2),axis:one(d.axis,['x','z'],'x'),speed:clamp(d.speed,2,20,7)};}),
     lasers:arr(a.lasers,24).map(l=>{l=l||{};const m=l.move&&typeof l.move==='object'?{axis:one(l.move.axis,['x','z'],'z'),dist:clamp(l.move.dist,0.5,20,3),speed:clamp(l.move.speed,0.1,4,1)}:null;
       return{x:P(l.x),y:Y(l.y),z:P(l.z),len:clamp(l.len,1,30,6),axis:one(l.axis,['x','z'],'x'),on:clamp(l.on,0.3,20,1.5),off:clamp(l.off,0,20,1.5),ph:clamp(l.ph,0,20,0),n:Math.round(clamp(l.n,1,6,4)),hgt:clamp(l.hgt,0.5,8,4),move:m};}),
@@ -354,7 +354,7 @@ function create(root,spec,hooks){
     // PvP Lava Forge: volcanoes rising out of the lava all around, with lava running down them
     if(S.adv&&S.adv.volcanoes){try{buildVolcanoes(W,baseY,S.adv.volcanoes);}catch(e){console.warn('volcanoes off',e);}}
     // distant volcano with a glowing crater and lava streams
-    const vg=new T.Group();vg.position.set(-110,-6,-150);W.add(vg);
+    const vg=new T.Group();if(S.adv&&S.adv.volcanoes)vg.visible=false;vg.position.set(-110,-6,-150);W.add(vg);
     add(GEO.cone(60,70,24),mat('#3a2a26'),0,35,0,vg);add(GEO.cyl(14,16,4,20),mat('#ff7a1a',true),0,69,0,vg,false);
     for(let i=0;i<5;i++){const s2=add(GEO.box(2.2,46,0.6),mat('#ff6a10',true),Math.cos(i*1.3)*18,40,Math.sin(i*1.3)*18+30,vg,false);s2.rotation.z=(i-2)*0.25;s2.rotation.x=-0.62;}
     // rising embers
@@ -369,22 +369,49 @@ function create(root,spec,hooks){
   function flowTex(){if(LV.flow)return LV.flow;const c=cv(64,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(255,60,0,0)');g.addColorStop(0.2,'#ff5a10');g.addColorStop(0.5,'#ffd27a');g.addColorStop(0.8,'#ff5a10');g.addColorStop(1,'rgba(255,60,0,0)');x.fillStyle=g;x.fillRect(0,0,w,h);
       for(let i=0;i<46;i++){const y=Math.random()*h,l=8+Math.random()*30,xx=10+Math.random()*44;x.fillStyle=Math.random()<0.5?'rgba(255,245,190,.85)':'rgba(140,20,0,.55)';x.fillRect(xx,y,2+Math.random()*4,l);}});
     const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1,2);LV.flow=t;return t;}
-  function buildVolcanoes(W,baseY,list){LV.volc=[];const ft=flowTex();
-    const rockM=mat('#3a2622'),crustM=mat('#2a1a17');
-    for(const[x,z,h,r]of list){const g=new T.Group();g.position.set(x,baseY,z);W.add(g);
-      add(GEO.cone(r,h,22),rockM,0,h/2,0,g);add(GEO.cone(r*0.55,h*0.35,16),crustM,0,h*0.83,0,g);   // body + darker top
-      const top=h*0.97,cr=r*0.22;add(GEO.cyl(cr,cr*1.15,1.2,18),mat('#ff7a1a',true),0,top,0,g,false);   // glowing crater
-      add(GEO.cyl(r*1.12,r*1.2,0.6,24),mat('#ff6a10',true),0,0.15,0,g,false);                            // hot ring where it meets the lava
-      const th=Math.atan2(r,h),L=Math.hypot(r,h);
-      for(let i=0;i<5;i++){const hold=new T.Group();hold.rotation.y=i*1.26+x*0.1;g.add(hold);
-        const tilt=new T.Group();tilt.position.set(r/2,h/2,0);tilt.rotation.z=th;hold.add(tilt);
-        const len=L*(0.55+0.4*((i*37)%10)/10),wd=0.9+((i*53)%10)/10*1.4;const m=new T.MeshBasicMaterial({map:ft,transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,toneMapped:false});
-        const st=new T.Mesh(new T.PlaneGeometry(wd,len),m);st.rotation.y=Math.PI/2;st.position.set(0.25,L/2-len/2-0.4,0);tilt.add(st);}
-      LV.volc.push({x,z,top:baseY+top});}}
+  // Lava Forge backdrop: a ring of jagged, low-poly volcanoes far out in the lava (random sizes and spots,
+  // seeded so every iPad sees the same skyline), each with a glowing crater, smoke, and lava veins running
+  // down the sides (a scrolling glow texture, so the lava flows). Darker peaks fill the gaps between them.
+  function jagCone(r,h,seg,rnd,crater){const g=crater?new T.CylinderGeometry(r*crater,r,h,seg,7,true):new T.ConeGeometry(r,h,seg,7,true);const a=g.attributes&&g.attributes.position;if(!a)return g;
+    const key=(x,y,z)=>Math.round(x*50)+','+Math.round(y*50)+','+Math.round(z*50),done={};
+    for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),k=key(x,y,z);
+      if(!done[k]){const f=(y+h/2)/h;let rr=Math.hypot(x,z);const ang=Math.atan2(z,x);
+        rr*=f>0.98?0.9+rnd()*0.2:1+(rnd()-0.5)*0.16*(1-f*0.5);
+        const ny=f<0.02||f>0.98?y:y+(rnd()-0.5)*h*0.05;done[k]=[Math.cos(ang)*rr,ny,Math.sin(ang)*rr];}
+      const v=done[k];a.setXYZ(i,v[0],v[1],v[2]);}
+    a.needsUpdate=true;if(g.computeVertexNormals)g.computeVertexNormals();return g;}
+  function veinRibbon(r,h,crR,ang,len,w,rnd){  // a glowing strip that snakes down the slope from the crater rim
+    const pts=[];const n=14;let a=ang;for(let i=0;i<=n;i++){const f=i/n*len;const y=h*(0.97-f*0.97);const rad=crR+(r-crR)*(0.03+0.97*f)+r*0.07;a+=(rnd()-0.5)*0.12;pts.push([Math.cos(a)*rad,y,Math.sin(a)*rad,a]);}
+    const P=[],U=[];for(let i=0;i<n;i++){const A=pts[i],B=pts[i+1];const wa=w*(1-i/n*0.6),wb=w*(1-(i+1)/n*0.6);
+      const sa=[-Math.sin(A[3])*wa,0,Math.cos(A[3])*wa],sb=[-Math.sin(B[3])*wb,0,Math.cos(B[3])*wb];
+      const a0=[A[0]-sa[0],A[1],A[2]-sa[2]],a1=[A[0]+sa[0],A[1],A[2]+sa[2]],b0=[B[0]-sb[0],B[1],B[2]-sb[2]],b1=[B[0]+sb[0],B[1],B[2]+sb[2]];
+      P.push(...a0,...a1,...b1,...a0,...b1,...b0);const va=i/n*3,vb=(i+1)/n*3;U.push(0,va,1,va,1,vb,0,va,1,vb,0,vb);}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(U),2));return g;}
+  function buildVolcanoes(W,baseY,count){LV.volc=[];const ft=flowTex(),rnd=rng(S.title+'volcanoes');
+    const rockM=new T.MeshStandardMaterial({color:lin('#2a2026'),roughness:1,metalness:0,flatShading:true});
+    const farM=new T.MeshStandardMaterial({color:lin('#1e1820'),roughness:1,metalness:0,flatShading:true});
+    const veinM=new T.MeshBasicMaterial({map:ft,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,fog:false,polygonOffset:true,polygonOffsetFactor:-4});
+    const n=Math.max(1,count|0),a0=rnd()*Math.PI*2;
+    for(let k=0;k<n;k++){const ang=a0+k*Math.PI*2/n+(rnd()-0.5)*(Math.PI*2/n)*0.7,dist=115+rnd()*80;
+      const h=26+rnd()*34,r=h*(0.75+rnd()*0.45),x=Math.cos(ang)*dist,z=Math.sin(ang)*dist,crR=0.17+rnd()*0.08;
+      const g=new T.Group();g.position.set(x,baseY-2,z);g.rotation.y=rnd()*6.28;W.add(g);
+      const body=new T.Mesh(jagCone(r,h,9+Math.floor(rnd()*4),rnd,crR),rockM);body.position.y=h/2;g.add(body);
+      if(rnd()<0.6){const sh=h*(0.45+rnd()*0.25),sr=sh*0.8;const side=new T.Mesh(jagCone(sr,sh,8,rnd,0),rockM);side.position.set((rnd()-0.5)*r*1.2,sh/2,(rnd()-0.5)*r*1.2);g.add(side);}  // a shoulder peak
+      const top=h*0.96;add(GEO.cyl(r*crR*0.95,r*crR*0.7,h*0.06,14),mat('#ff6a10',true),0,top,0,g,false);    // lava in the crater
+      if(T.Sprite){const sp=new T.Sprite(new T.SpriteMaterial({map:LV.glow||(LV.glow=new T.CanvasTexture(cv(64,64,(c)=>{const q2=c.createRadialGradient(32,32,0,32,32,32);q2.addColorStop(0,'rgba(255,200,90,1)');q2.addColorStop(0.4,'rgba(255,90,20,.6)');q2.addColorStop(1,'rgba(255,40,0,0)');c.fillStyle=q2;c.fillRect(0,0,64,64);}))),blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));sp.scale.set(r*1.1,r*0.8,1);sp.position.set(0,top+2,0);g.add(sp);}
+      const nv=3+Math.floor(rnd()*4);for(let i=0;i<nv;i++){const v=new T.Mesh(veinRibbon(r,h,r*crR,rnd()*6.28,0.45+rnd()*0.55,0.5+rnd()*0.9,rnd),veinM);g.add(v);}
+      add(GEO.cyl(r*1.02,r*1.08,1,16),mat('#ff6a10',true),0,1.6,0,g,false);                                // hot glow where it meets the lava
+      LV.volc.push({x,z,top:baseY-2+top,s:r/20});}
+    // dark ridges in between and behind, so it reads as a mountain range
+    for(let k=0;k<n*2;k++){const ang=a0+(k+0.5)*Math.PI/n+(rnd()-0.5)*0.3,dist=175+rnd()*70,h=14+rnd()*24,r=h*(1+rnd()*0.6);
+      const m=new T.Mesh(jagCone(r,h,7+Math.floor(rnd()*3),rnd,0),farM);m.position.set(Math.cos(ang)*dist,baseY-2+h/2,Math.sin(ang)*dist);m.rotation.y=rnd()*6;W.add(m);}
+    // stormy red sky that fades into the far mountains
+    scene.background=new T.Color('#4a1d2c');if(scene.fog){scene.fog.color.set('#5c2632');scene.fog.near=70;scene.fog.far=330;}
+  }
   function stepLava(dt){LV.t+=dt;if(LV.mat)LV.mat.uniforms.time.value=LV.t;
     if(LV.flow&&LV.flow.offset)LV.flow.offset.y+=dt*0.35;
-    if(LV.volc)for(const v of LV.volc){if(Math.random()<dt*2.2)puff(v.x+(Math.random()-.5)*2,v.top+1,v.z+(Math.random()-.5)*2,{v:[0.6,2.2+Math.random(),0.3],life:3.2,s:1.4,grow:3.5,c0:[0.25,0.2,0.2],c1:[0.12,0.1,0.1],op:0.55});
-      if(Math.random()<dt*3)puff(v.x,v.top+0.5,v.z,{v:[(Math.random()-.5)*3,4+Math.random()*4,(Math.random()-.5)*3],life:1.1,s:0.35,grow:1.4,c0:[1,0.75,0.2],c1:[1,0.25,0],op:0.95,add:true});}
+    if(LV.volc)for(const v of LV.volc){if(Math.random()<dt*2.2)puff(v.x+(Math.random()-.5)*2*v.s,v.top+1,v.z+(Math.random()-.5)*2*v.s,{v:[0.9*v.s,3.2*v.s+Math.random(),0.4*v.s],life:4.5,s:1.8*v.s,grow:4,c0:[0.22,0.17,0.19],c1:[0.1,0.08,0.1],op:0.6});
+      if(Math.random()<dt*3)puff(v.x,v.top+0.5,v.z,{v:[(Math.random()-.5)*3*v.s,(4+Math.random()*4)*v.s,(Math.random()-.5)*3*v.s],life:1.1,s:0.35*v.s,grow:1.4,c0:[1,0.75,0.2],c1:[1,0.25,0],op:0.95,add:true});}
     for(const B of LV.bubbles){B.t+=dt;const k=B.t/B.len;if(k<1){B.b.scale.setScalar(Math.max(0.01,B.r*Math.sin(k*Math.PI*0.5)));B.b.position.y=-4+B.r*0.2*k;B.ring.material.opacity=0;}
       else{const q=(B.t-B.len)/0.6;B.b.scale.setScalar(0.01);B.ring.material.opacity=Math.max(0,0.8*(1-q));B.ring.scale.setScalar(0.5+q*B.r*3);if(q>1){B.t=-Math.random()*2;}}}
     const P=LV.embers;if(P){const a=P.geometry.attributes.position,sp=P.userData.spd,c=pl.p;for(let i=0;i<a.count;i++){let y=a.getY(i)+sp[i]*dt;let x=a.getX(i)+Math.sin(LV.t*1.3+i)*dt*0.6;let z=a.getZ(i);
@@ -1342,7 +1369,7 @@ function create(root,spec,hooks){
   function rockSmash(i){const q=PVP.rocks[i];if(!q||q.gone)return;q.gone=true;q.g.visible=false;q.pvDoom=0;const P=q.g.position;burst(P.x,P.y,P.z,26,'#9c8b78');boom(v3(P.x,P.y,P.z),1.2,10,12,5);Audio.play('crash',0.7,1.1);if(pl.ground===q)pl.ground=null;}
   function rockGrow(i){const q=PVP.rocks[i];if(!q||!q.gone||q.pvDoomed)return;q.gone=false;q.g.visible=true;q.pvGrow=0.01;q.g.scale.setScalar(0.01);}
   function stepArena(dt){
-    const E=PVP.erupt;if(E){      if(LV.volc)for(const v of LV.volc)if(Math.random()<dt*(E.act>0?40:8))puff(v.x,v.top+1,v.z,{v:[(Math.random()-.5)*8,9+Math.random()*10,(Math.random()-.5)*8],life:1.8,s:0.9,grow:1.6,c0:[1,0.8,0.25],c1:[0.9,0.2,0],op:1,add:true});
+    const E=PVP.erupt;if(E){      if(LV.volc)for(const v of LV.volc)if(Math.random()<dt*(E.act>0?40:8))puff(v.x,v.top+1,v.z,{v:[(Math.random()-.5)*8*v.s,(9+Math.random()*10)*v.s,(Math.random()-.5)*8*v.s],life:2,s:0.9*v.s,grow:1.6,c0:[1,0.8,0.25],c1:[0.9,0.2,0],op:1,add:true});
       if(E.warn>0){E.warn-=dt;if(Math.random()<dt*18){const a=Math.random()*Math.PI*2,r=(S.adv.ringR||12)+(Math.random()-.5)*5;puff(Math.cos(a)*r,0.2,Math.sin(a)*r,{v:[0,2.5,0],life:0.7,s:0.16,grow:1.6,c0:[1,0.6,0.1],c1:[1,0.2,0],op:0.9,add:true});}
         if(E.warn<=0){E.act=3;boom(v3(0,-1,0),2.2,18,22,8);Audio.play('crash',0.9,0.7);}}
       else if(E.act>0){E.act-=dt;for(let k=0;k<3;k++)if(Math.random()<dt*20){const a=Math.random()*Math.PI*2,r=Math.random()*((S.adv.ringR||12)+3);puff(Math.cos(a)*r,-0.5,Math.sin(a)*r,{v:[(Math.random()-.5)*2,5+Math.random()*4,(Math.random()-.5)*2],life:0.9,s:0.25,grow:1.8,c0:[1,0.75,0.2],c1:[0.9,0.15,0],op:0.95,add:true});}
@@ -2312,7 +2339,7 @@ function arenaForge(n){
   put(0,8,-(far+9),4,4,'#3b2e2a');
   const adv={level:0,rocket:false,lock:'none',fallHurt:true,pvp:true,pvpN:n,pvpMap:'forge',pvpT:10,deck:2*RING,ringR:RING,debris:[],lasers,fields:[],streams:[],core:null,
     pads,seats,look:[0,8,r2(-(far+9))],portal:[0,9,0],
-    volcanoes:[[52,-14,30,22],[30,46,24,18],[-40,40,34,25],[-58,-6,26,19],[-26,-56,22,17],[44,-44,28,20]]};  // [x,z,height,radius]
+    volcanoes:9};  // how many; buildVolcanoes scatters them far out (same spots on every iPad)
   return{title:'Lava Forge',note:'',theme:{sky:'#3a0d05',ground:'#4a2a1e',floor:'lava',light:'sunset',decor:'rocks',env:'plain'},style:'cartoon',camera:'third',kind:'adventure',
     player:{speed:6,jump:6,gravity:5,hp:3,color:'#ff5a36'},blaster:{kind:'laser',color:'#ffd23f',rate:6},tune:{enemySpeed:1},
     platforms:P,hazards:[],coins:[],checkpoints:[],enemies:arenaFoes(),boss:null,goal:{x:0,y:0,z:0},win:'pvp',timeLimit:0,music:'chiptune',zone:'lava',zones:[],sounds:{},adv};
