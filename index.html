@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-30r';
+window.GF_BUILD='2026-11-30t';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -20,6 +20,7 @@ if(on)document.addEventListener('DOMContentLoaded',function(){var c=document.cre
 <meta name="description" content="Make little 3D games with your kid, right in the browser. Pick a world, pick the bad guys, and play. Free, no sign-up.">
 <meta name="theme-color" content="#131b36">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Game Forge">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -282,7 +283,7 @@ body.gf-real-on #play .bar button,body.gf-real-on #play .bar .btn{background:rgb
 .gf-lava .gf-hearts{filter:drop-shadow(0 2px 0 rgba(90,20,0,.6))}
 
 
-html{background:#1d3fe0}
+html{background:#0d1530}
 [hidden]{display:none!important}
 html,body{overflow:hidden}
 #menu{position:fixed;inset:0;z-index:40;overflow:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(rgba(255,255,255,.13) 1.4px,transparent 1.6px) 0 0/26px 26px,linear-gradient(180deg,#2349ee,#1a35c6)}
@@ -553,7 +554,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 #menu .sample .in>div:last-child::before{font-family:Anton,Impact,sans-serif;text-transform:uppercase;color:#fff;text-shadow:3px 3px 0 var(--ol)}
 #menu .sample .thumb-gen,#menu #thumbBox svg{border:3px solid var(--ol);border-radius:12px;box-shadow:4px 4px 0 var(--ol)}
 #menu .friends-card{transform:rotate(1.2deg) translateX(6px);background:repeating-linear-gradient(135deg,transparent 0 18px,rgba(255,255,255,.08) 18px 36px),linear-gradient(140deg,#a64dff,#5b2bd6)}
-#menu .friends-card::before{content:'Up to 4!';top:12px;right:16px;background:var(--pink);color:#fff;transform:rotate(-5deg)}
+#menu .friends-card::before{content:'Up to 6!';top:12px;right:16px;background:var(--pink);color:#fff;transform:rotate(-5deg)}
 #menu .friends-card h2{color:#fff;text-shadow:3px 3px 0 var(--ol)}
 #menu .friends-card p{color:#e8dcff;font-family:Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 /* ---- 4. CONTROLLER + MY GAMES: darker panels with hazard edge ---- */
@@ -881,6 +882,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 </div>
     <div class="tools">
       <button class="who" id="whoBtn" type="button"><span class="dot" id="whoDot"></span><span id="whoName">Who's playing?</span></button>
+      <button class="icon-btn shareapp" id="shareApp" type="button" aria-label="Share Game Forge" title="Share Game Forge"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button>
       <button class="icon-btn mute" id="muteBtn" type="button" aria-label="Sound on" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><g class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18.5 7a7 7 0 0 1 0 10"/></g><g class="off" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></g></svg></button>
     </div>
   </header>
@@ -889,9 +891,9 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
     <div class="seg" id="advDiff" role="group" aria-label="Difficulty"><button type="button" data-d="easy">🟢 Easy</button><button type="button" data-d="normal">🟡 Normal</button><button type="button" data-d="hard">🔴 Hard</button></div>
     <div class="advlv" id="advLv"></div>
   </section>
-  <button class="pvpbtn" id="pvpGo" type="button" data-tab="play" data-c="a"><span class="pvpem" aria-hidden="true"></span><span class="pvpw"><b>PvP Arena</b><small>2 to 4 players · last one standing wins</small></span><span class="pvparr" aria-hidden="true">▶</span></button>
+  <button class="pvpbtn" id="pvpGo" type="button" data-tab="play" data-c="a"><span class="pvpem" aria-hidden="true"></span><span class="pvpw"><b>PvP Arena</b><small>2 to 6 players · last one standing wins</small></span><span class="pvparr" aria-hidden="true">▶</span></button>
   <section class="card pvpcard" data-tab="rooms" aria-label="PvP arena">
-    <h2>PvP Arena</h2><p class="pvpsub">Battle Pip vs Pip. 2 to 4 players, last one standing wins!</p>
+    <h2>PvP Arena</h2><p class="pvpsub">Battle Pip vs Pip. 2 to 6 players, last one standing wins!</p>
     <h3 class="arh">Pick the first arena</h3><p class="pvpsub">A match plays all 3 arenas. Last one standing wins each round; most trophies is the champion!</p><div class="arenas" id="arenaPick"></div>
     <div class="pvprow"><button class="pill blue" id="pvpHost" type="button">⚔️ Start a PvP match</button><button class="ghost" id="pvpJoin" type="button">Join a PvP match</button><span class="pvpnote">Voice chat inside · tap 🎤 to talk</span></div>
   </section>
@@ -963,7 +965,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 <circle cx="94" cy="50" r="11" fill="#ffd23f"/><path d="M74 92 a20 20 0 0 1 40 0z" fill="#ffd23f"/>
 <circle cx="60" cy="40" r="14" fill="#2f6bff"/><path d="M33 94 a27 27 0 0 1 54 0z" fill="#2f6bff"/>
 </svg>
-          <div><h2 id="friendsH">Play with friends</h2><p>Up to 4 players</p></div>
+          <div><h2 id="friendsH">Play with friends</h2><p>Up to 6 players</p></div>
         </div>
         <div class="row">
           <button class="ghost" id="hostBtn" type="button">Start a room</button>
@@ -1199,7 +1201,7 @@ function shopN(o){o=o&&typeof o==='object'?o:{};let ing=arr(o.ingredients,8).map
   return{place:txt(o.place,30,'Smoothie Stand'),item:txt(o.item,20,'Smoothie'),verb:txt(o.verb,10,'Blend'),ingredients:ing,time:Math.round(clamp(o.time,30,300,90)),goal:Math.round(clamp(o.goal,30,2000,150)),counter:hex(o.counter,'#ff6fae')};}
 function advN(a,P,Y,pt){if(!a||typeof a!=='object')return null;const c=a.core;
   return{bonus:one(a.bonus,['none','shield','laser','jet'],'none'),level:Math.round(clamp(a.level,0,9,0)),diff:one(a.diff,['easy','normal','hard'],'normal'),collapseT:clamp(a.collapseT,0.4,3,1.1),stillT:clamp(a.stillT,0.8,6,2),coreRate:clamp(a.coreRate,0.6,4,1.7),ringP:clamp(a.ringP,3,12,5.5),ringV:clamp(a.ringV,3,12,6.5),aimT:clamp(a.aimT,0.6,3,1.35),rocket:!!a.rocket,lock:one(a.lock,['none','boss','core','guards'],'none'),fallHurt:!!a.fallHurt,intro:txt(a.intro,140,''),pvp:!!a.pvp,pvpT:clamp(a.pvpT,3,30,10),
-    pads:arr(a.pads,6).map(d=>{d=d||{};return{k:one(d.k,['shield','jet'],'shield'),x:P(d.x),y:Y(d.y),z:P(d.z)};}),seats:arr(a.seats,4).map(pt).filter(Boolean),look:pt(a.look),portal:pt(a.portal),pvpN:Math.round(clamp(a.pvpN,2,4,2)),pvpMap:one(a.pvpMap,['deck','forge','drift'],'deck'),ringR:clamp(a.ringR,0,60,0),doomR:clamp(a.doomR,0,60,0),smash:a.smash===true,volcanoes:Math.round(clamp(a.volcanoes,0,14,0)),deck:clamp(a.deck,8,40,14),
+    pads:arr(a.pads,8).map(d=>{d=d||{};return{k:one(d.k,['shield','jet'],'shield'),x:P(d.x),y:Y(d.y),z:P(d.z)};}),seats:arr(a.seats,6).map(pt).filter(Boolean),look:pt(a.look),portal:pt(a.portal),pvpN:Math.round(clamp(a.pvpN,2,6,2)),pvpMap:one(a.pvpMap,['deck','forge','drift'],'deck'),ringR:clamp(a.ringR,0,60,0),doomR:clamp(a.doomR,0,60,0),smash:a.smash===true,volcanoes:Math.round(clamp(a.volcanoes,0,14,0)),deck:clamp(a.deck,8,40,14),
     debris:arr(a.debris,12).map(d=>{d=d||{};return{kind:one(d.kind,['fall','drift'],'fall'),x:P(d.x),y:Y(d.y),z:P(d.z),w:clamp(d.w,2,40,8),d:clamp(d.d,2,40,8),every:clamp(d.every,0.4,10,2),axis:one(d.axis,['x','z'],'x'),speed:clamp(d.speed,2,20,7)};}),
     lasers:arr(a.lasers,24).map(l=>{l=l||{};const m=l.move&&typeof l.move==='object'?{axis:one(l.move.axis,['x','z'],'z'),dist:clamp(l.move.dist,0.5,20,3),speed:clamp(l.move.speed,0.1,4,1)}:null;
       return{x:P(l.x),y:Y(l.y),z:P(l.z),len:clamp(l.len,1,30,6),axis:one(l.axis,['x','z'],'x'),on:clamp(l.on,0.3,20,1.5),off:clamp(l.off,0,20,1.5),ph:clamp(l.ph,0,20,0),n:Math.round(clamp(l.n,1,6,4)),hgt:clamp(l.hgt,0.5,8,4),move:m};}),
@@ -2336,7 +2338,7 @@ function create(root,spec,hooks){
     if(LIVE.boom&&k>=3.6){LIVE.g=null;q('.gf-prize').classList.remove('on');PRIZE.cardT=0;mode='play';grantBonus(LIVE.kind,30);}}
   function grantBonus(kind,secs){S.adv.bonus=kind;bonusStart();BON.endT=runT+secs;burst(pl.p.x,pl.p.y+1,pl.p.z,14,'#ffe27a');
     toast(kind==='shield'?'Bubble Shield on!':kind==='laser'?'Mega Laser loaded: 6 shots — press Blast!':'Jet Flight: double jump, then hold Jump!',2200,1);}
-  // ---------- PvP arena (2 to 4 players) ----------
+  // ---------- PvP arena (2 to 6 players) ----------
   // The engine knows "me" plus the other Pips (ghosts). The page runs the match: seats, scores, countdown,
   // power-up timers and the portal bad guys (the host's iPad moves them, the others copy what it sends).
   function pvpInit(){
@@ -3355,17 +3357,18 @@ function adventure(n,diff){
     player:{speed:6,jump:6,gravity:5,hp:D.hp,color:'#ff5a36'},blaster:{kind:'laser',color:'#4dfff0',rate:6},tune:{enemySpeed:D.es},
     platforms:P,hazards:[],coins:C.filter(c=>!(Math.hypot(c[0]-goal.x,c[2]-goal.z)<3.4&&Math.abs(c[1]-goal.y)<7)),checkpoints:CP,enemies:E,boss,goal,win:'goal',timeLimit:0,music:n===4?'orchestral':'synthwave',zones:[],sounds:{},adv};
 }
-// ---------- PvP arena: a mirror-image space deck for 2, 3 or 4 players ----------
+const ARENA_SEAT_COL=['#4dc3ff','#ff9f1c','#47d16a','#c58cff','#ff4d5e','#f2efe6'];  // seat = suit colour: blue, orange, green, purple, red, white
+// ---------- PvP arena: a mirror-image space deck for 2 to 6 players ----------
 // One start pad per player, evenly spaced around a square deck. Between every two neighbouring pads sits a
 // power-up perch (shield / jet, taking turns), so each player has the same walk to the perches beside them.
 // Pink bounce pads sit in front of each perch; the portal floats over the middle and drops bad guys.
 function arenaDeck(n){
   const r2=v=>Math.round(v*100)/100;const P=[];const put=(x,y,z,w,d,c,o)=>{P.push(Object.assign({x:r2(x),y,z:r2(z),w,d,h:1,color:c,kind:'normal',move:null},o||{}));};
-  const deck={2:14,3:16,4:18}[n],h=deck/2;
+  const deck={2:14,3:16,4:18,5:20,6:22}[n],h=deck/2;
   // how far out along angle a to clear the square deck by `gap`, for something `half` wide
   const out=(a,gap,half)=>{const m=Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));return(h+gap+half)/m;};
   put(0,0,0,deck,deck,'#5f6b80');
-  const seatCol=['#4dc3ff','#ff9f1c','#47d16a','#c58cff'],seats=[],pads=[];
+  const seatCol=ARENA_SEAT_COL,seats=[],pads=[];
   for(let i=0;i<n;i++){const a=Math.PI+i*2*Math.PI/n,R=out(a,3,3);const x=Math.cos(a)*R,z=Math.sin(a)*R;put(x,0,z,6,6,seatCol[i]);seats.push([r2(x),0,r2(z)]);
     const b=a+Math.PI/n,Rp=out(b,2.5,2.5),px=Math.cos(b)*Rp,pz=Math.sin(b)*Rp;put(px,1.2,pz,5,5,i%2?'#ffd23f':'#7fdcff');pads.push({k:i%2?'jet':'shield',x:r2(px),y:1.2,z:r2(pz)});
     const rb=h-1.6;put(Math.cos(b)*rb,0.25,Math.sin(b)*rb,2.2,2.2,'#ff6fae',{kind:'bounce',h:0.5}); // pink bounce pad on the deck, toward the perch
@@ -3382,7 +3385,6 @@ function arenaDeck(n){
 }
 
 // shared bits for the newer arenas
-const ARENA_SEAT_COL=['#4dc3ff','#ff9f1c','#47d16a','#c58cff'];
 function arenaFoes(){const E=[];for(let k=0;k<6;k++){const ty=['robot','drone','slime'][k%3];E.push({type:ty,x:Math.round((k-2.5)*1.2*100)/100,y:0,z:0,hp:ty==='slime'?1:2,speed:2,shoots:false,color:{slime:'#47d16a',drone:'#4dabff',robot:'#ff9f1c'}[ty],size:1,patrol:null});}return E;}
 // LAVA FORGE (the game's glowing lava look, like the lava world): a ring of stone around a lava pit,
 // with volcanoes rising out of the lava all around and lava running down them. Ferries cross the pit, Tesla gates guard the ring
@@ -3394,7 +3396,7 @@ function arenaForge(n){
   put(0,0.6,0,4,4,'#3b2e2a');                                                    // tiny island in the pit
   put(-4,0.3,-2.6,3,3,'#8a6a3a',{move:{axis:'x',dist:4,speed:0.7}});put(4,0.3,2.6,3,3,'#8a6a3a',{move:{axis:'x',dist:4,speed:0.7}}); // ferries
   const seats=[],pads=[],lasers=[];
-  for(let i=0;i<n;i++){const a=Math.PI+i*2*Math.PI/n,R=19.5;const x=Math.cos(a)*R,z=Math.sin(a)*R;put(x,1.2,z,6,6,ARENA_SEAT_COL[i]);seats.push([r2(x),1.2,r2(z)]);
+  for(let i=0;i<n;i++){const a=Math.PI+i*2*Math.PI/n,R=n===5?20.5:19.5;const x=Math.cos(a)*R,z=Math.sin(a)*R;put(x,1.2,z,6,6,ARENA_SEAT_COL[i]);seats.push([r2(x),1.2,r2(z)]);
     const b=a+Math.PI/n,Rp=19.5,px=Math.cos(b)*Rp,pz=Math.sin(b)*Rp;put(px,1.8,pz,5,5,i%2?'#ffd23f':'#7fdcff');pads.push({k:i%2?'jet':'shield',x:r2(px),y:1.8,z:r2(pz)});
     const rb=RING+0.2;put(Math.cos(b)*(RING-4.6),0.2,Math.sin(b)*(RING-4.6),2.2,2.2,'#ff6fae',{kind:'bounce',h:0.4});
     // a Tesla gate across the ring halfway between your pad and the next one
@@ -3416,9 +3418,9 @@ function arenaDrift(n){
   const rock=['#7d6f62','#6b5f55','#8a7c6d'];
   put(0,0,0,7,7,'#6b5f55');                                                                       // big centre rock
   // middle ring: 2 per player, rock / pink bounce pad taking turns, so every player gets the same pattern
-  for(let k=0;k<2*n;k++){const a=Math.PI+k*Math.PI/n+Math.PI/(2*n),R=9.5;const bounce=k%2===1;put(Math.cos(a)*R,bounce?0.2:0.4,Math.sin(a)*R,bounce?3:4.5,bounce?3:4.5,bounce?'#ff6fae':rock[k%3],bounce?{kind:'bounce',h:0.5}:{move:{axis:'y',dist:0.7,speed:0.6}});}
+  for(let k=0;k<2*n;k++){const a=Math.PI+k*Math.PI/n+Math.PI/(2*n),R=n>4?10.5:9.5;const bounce=k%2===1;put(Math.cos(a)*R,bounce?0.2:0.4,Math.sin(a)*R,bounce?3:4.5,bounce?3:4.5,bounce?'#ff6fae':rock[k%3],bounce?{kind:'bounce',h:0.5}:{move:{axis:'y',dist:0.7,speed:0.6}});}
   const OUT=16.5,seatA=[];for(let i=0;i<n;i++)seatA.push(((Math.PI+i*2*Math.PI/n)%(2*Math.PI)+2*Math.PI)%(2*Math.PI));
-  const isSeat=a=>seatA.some(s=>Math.abs(((a-s+3*Math.PI)%(2*Math.PI))-Math.PI)<0.05);
+  const isSeat=a=>seatA.some(s=>Math.abs(((a-s+3*Math.PI)%(2*Math.PI))-Math.PI)<0.27);  // skip outer rocks that would sit on a start pad (5 players don't line up with the 30° grid)
   for(let k=0;k<12;k++){const a=k*Math.PI/6;if(isSeat(a))continue;put(Math.cos(a)*OUT,0,Math.sin(a)*OUT,3.6,3.6,rock[k%3],{move:{axis:k%2?'x':'z',dist:0.8,speed:0.4}});}
   // floaters you can ride: two drift across the arena, two bob up and down like lifts
   put(0,3.4,13,3.4,3.4,rock[1],{move:{axis:'x',dist:9,speed:0.32}});put(0,3.4,-13,3.4,3.4,rock[2],{move:{axis:'x',dist:9,speed:0.32}});
@@ -3435,7 +3437,7 @@ function arenaDrift(n){
     platforms:P,hazards:[],coins:[],checkpoints:[],enemies:arenaFoes(),boss:null,goal:{x:0,y:0,z:0},win:'pvp',timeLimit:0,music:'synthwave',zones:[],sounds:{},adv};
 }
 const ARENAS={deck:'Space Deck',forge:'Lava Forge',drift:'Asteroid Drift'};
-function arena(n,map){n=Math.max(2,Math.min(4,Math.round(+n)||2));return map==='forge'?arenaForge(n):map==='drift'?arenaDrift(n):arenaDeck(n);}
+function arena(n,map){n=Math.max(2,Math.min(6,Math.round(+n)||2));return map==='forge'?arenaForge(n):map==='drift'?arenaDrift(n):arenaDeck(n);}
 return{create,normalize,demo,adventure,arena,ARENAS,ADV_NAMES,Audio,SFX,EVENTS,EV,MUSIC,AMB};
 })();
 </script>
@@ -3742,6 +3744,7 @@ async function shareLink(url,title,box){
   if(box){box.value=url;box.classList.add('on');box.select();}else note(url,12000);
 }
 $('shareBtn').addEventListener('click',()=>{if(soloLink)shareLink(soloLink,spec.title,$('copybox'));});
+$('shareApp').addEventListener('click',()=>shareLink(location.origin+location.pathname,'Game Forge',null));  // works from the home-screen app too (it has no Safari share button)
 $('shareGame').addEventListener('click',async()=>{if(!game)return;const s=game.spec;const url=base()+'#g='+(await encode(s));shareLink(url,s.title,null);});
 $('inviteBtn').addEventListener('click',async()=>{if(!net||!net.host||!net.code){$('roomStatus').textContent='Start a room first, then send the invite.';return;}
   const s0=roomSpec();let url=net.invite||null;  // the game in the link is just a preview; the host sends the real one on join
@@ -3829,7 +3832,7 @@ Engine.Audio.onMute(paintMute);paintMute();
 {const lg=document.querySelector('.logo');if(lg){const spin=()=>{if(document.body.classList.contains('forging'))return;lg.classList.remove('spin');void lg.offsetWidth;lg.classList.add('spin');};window.gfSpin=spin;lg.addEventListener('click',spin);lg.addEventListener('animationend',e=>{if(e.animationName==='gearspin')lg.classList.remove('spin');});setTimeout(spin,300);window.addEventListener('pageshow',e=>{if(e.persisted)spin();});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')spin();});}}
 
 
-// ---------- PvP arena (2 to 4 players) ----------
+// ---------- PvP arena (2 to 6 players) ----------
 // Last one standing: everyone starts with PV_HP hearts. Rockets, bad guys and falling off each cost a heart.
 // At 0 you're out (you watch from the lookout). The last player with hearts left wins. PV.sc = hearts left.
 // Who decides what:
@@ -3844,9 +3847,9 @@ Engine.Audio.onMute(paintMute);paintMute();
 // A match is all 3 arenas in a row (the picked one first). Each round's last one standing gets a trophy;
 // after the last arena the most trophies is the champion (a tie = co-champions). pvst also carries
 // ord (arena order), tr (round index), tw (trophies) and fin (match over).
-const PV_HP=3,PV_RESPAWN=30000,PV_MAX=4,PV_PORTAL=10000;
+const PV_HP=3,PV_RESPAWN=30000,PV_MAX=6,PV_PORTAL=10000;
 // suit colour = start-pad colour (same order as Engine.arena), so no two players ever look alike
-const PV_COLS=['#4dc3ff','#ff9f1c','#47d16a','#c58cff'];
+const PV_COLS=['#4dc3ff','#ff9f1c','#47d16a','#c58cff','#ff4d5e','#f2efe6'];  // same as the engine's seat colours
 function pvCol(k){return k in PV.seats?PV_COLS[PV.seats[k]]:null;}
 const PV_ERUPT=20000,PV_DOOM_AT=60000,PV_DOOM_EVERY=3000;
 const ARENA_INFO={deck:{nm:'Space Deck',tip:'Big deck, cover blocks, power-up perches.'},forge:{nm:'Lava Forge',tip:'Lava pit, Tesla gates, eruptions every 20 s.'},drift:{nm:'Asteroid Drift',tip:'Low gravity, floating rocks. Blast them apart!'},random:{nm:'Random',tip:'All 3 arenas in a surprise order.'}};
@@ -4136,7 +4139,8 @@ function hostRoomNow(tries,ice){
   peer.on('connection',conn=>{
     conn.on('open',()=>{
       if(!net||!net.host)return conn.close();
-      if(net.conns.size>=3){try{conn.send({t:'full'});}catch(e){}setTimeout(()=>conn.close(),400);return;}
+      if(net.conns.size>=5){  // rooms hold 6 (the room server allows up to 8)
+      try{conn.send({t:'full'});}catch(e){}setTimeout(()=>conn.close(),400);return;}
       net.conns.set(conn.peer,conn);conn.send({t:'spec',spec:game?game.spec:spec});note('A player joined!',1800);
     });
     conn.on('data',d=>{if(net&&net.host&&net.conns.has(conn.peer)&&d&&typeof d.t==='string'&&d.t.startsWith('pv')){pvMsg(d,conn.peer);return;}
@@ -4172,7 +4176,7 @@ function joinRoomNow(code,ice){
         $('joinStatus').textContent='';dlgClose('joinDlg');$('hostBtn').textContent='Room '+code;openGame(s,{id:null,mine:false});note('You joined '+s.title+'!');}
       else if(typeof d.t==='string'&&d.t.startsWith('pv')&&me.got)pvMsg(d,'host');
       else if(d.t==='vc'&&me.got)vcMsg(d,String(d.from||''));
-      else if(d.t==='all'&&d.pl&&typeof d.pl==='object'){const o={};let n=0;for(const k in d.pl){if(n++>4)break;const p=cleanPlayer(d.pl[k]);if(p)o[String(k).slice(0,64)]=p;}me.players=o;renderPeople();}});
+      else if(d.t==='all'&&d.pl&&typeof d.pl==='object'){const o={};let n=0;for(const k in d.pl){if(n++>=8)break;const p=cleanPlayer(d.pl[k]);if(p)o[String(k).slice(0,64)]=p;}me.players=o;renderPeople();}});
     c.on('close',()=>{if(net===me&&me.got){leave('');note('The host left the room. You can keep playing.');}});
     // No answer yet? The first try is sometimes lost, so knock again.
     setTimeout(()=>{if(net===me&&!me.got&&!me.linked&&me.tries<3){try{c.close();}catch(e){}$('joinStatus').textContent='Still looking for room '+code+'…';tryConnect();}},7000);

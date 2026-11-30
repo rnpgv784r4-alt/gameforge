@@ -691,7 +691,7 @@ function shopN(o){o=o&&typeof o==='object'?o:{};let ing=arr(o.ingredients,8).map
   return{place:txt(o.place,30,'Smoothie Stand'),item:txt(o.item,20,'Smoothie'),verb:txt(o.verb,10,'Blend'),ingredients:ing,time:Math.round(clamp(o.time,30,300,90)),goal:Math.round(clamp(o.goal,30,2000,150)),counter:hex(o.counter,'#ff6fae')};}
 function advN(a,P,Y,pt){if(!a||typeof a!=='object')return null;const c=a.core;
   return{bonus:one(a.bonus,['none','shield','laser','jet'],'none'),level:Math.round(clamp(a.level,0,9,0)),diff:one(a.diff,['easy','normal','hard'],'normal'),collapseT:clamp(a.collapseT,0.4,3,1.1),stillT:clamp(a.stillT,0.8,6,2),coreRate:clamp(a.coreRate,0.6,4,1.7),ringP:clamp(a.ringP,3,12,5.5),ringV:clamp(a.ringV,3,12,6.5),aimT:clamp(a.aimT,0.6,3,1.35),rocket:!!a.rocket,lock:one(a.lock,['none','boss','core','guards'],'none'),fallHurt:!!a.fallHurt,intro:txt(a.intro,140,''),pvp:!!a.pvp,pvpT:clamp(a.pvpT,3,30,10),
-    pads:arr(a.pads,6).map(d=>{d=d||{};return{k:one(d.k,['shield','jet'],'shield'),x:P(d.x),y:Y(d.y),z:P(d.z)};}),seats:arr(a.seats,4).map(pt).filter(Boolean),look:pt(a.look),portal:pt(a.portal),pvpN:Math.round(clamp(a.pvpN,2,4,2)),pvpMap:one(a.pvpMap,['deck','forge','drift'],'deck'),ringR:clamp(a.ringR,0,60,0),doomR:clamp(a.doomR,0,60,0),smash:a.smash===true,volcanoes:Math.round(clamp(a.volcanoes,0,14,0)),deck:clamp(a.deck,8,40,14),
+    pads:arr(a.pads,8).map(d=>{d=d||{};return{k:one(d.k,['shield','jet'],'shield'),x:P(d.x),y:Y(d.y),z:P(d.z)};}),seats:arr(a.seats,6).map(pt).filter(Boolean),look:pt(a.look),portal:pt(a.portal),pvpN:Math.round(clamp(a.pvpN,2,6,2)),pvpMap:one(a.pvpMap,['deck','forge','drift'],'deck'),ringR:clamp(a.ringR,0,60,0),doomR:clamp(a.doomR,0,60,0),smash:a.smash===true,volcanoes:Math.round(clamp(a.volcanoes,0,14,0)),deck:clamp(a.deck,8,40,14),
     debris:arr(a.debris,12).map(d=>{d=d||{};return{kind:one(d.kind,['fall','drift'],'fall'),x:P(d.x),y:Y(d.y),z:P(d.z),w:clamp(d.w,2,40,8),d:clamp(d.d,2,40,8),every:clamp(d.every,0.4,10,2),axis:one(d.axis,['x','z'],'x'),speed:clamp(d.speed,2,20,7)};}),
     lasers:arr(a.lasers,24).map(l=>{l=l||{};const m=l.move&&typeof l.move==='object'?{axis:one(l.move.axis,['x','z'],'z'),dist:clamp(l.move.dist,0.5,20,3),speed:clamp(l.move.speed,0.1,4,1)}:null;
       return{x:P(l.x),y:Y(l.y),z:P(l.z),len:clamp(l.len,1,30,6),axis:one(l.axis,['x','z'],'x'),on:clamp(l.on,0.3,20,1.5),off:clamp(l.off,0,20,1.5),ph:clamp(l.ph,0,20,0),n:Math.round(clamp(l.n,1,6,4)),hgt:clamp(l.hgt,0.5,8,4),move:m};}),
@@ -1828,7 +1828,7 @@ function create(root,spec,hooks){
     if(LIVE.boom&&k>=3.6){LIVE.g=null;q('.gf-prize').classList.remove('on');PRIZE.cardT=0;mode='play';grantBonus(LIVE.kind,30);}}
   function grantBonus(kind,secs){S.adv.bonus=kind;bonusStart();BON.endT=runT+secs;burst(pl.p.x,pl.p.y+1,pl.p.z,14,'#ffe27a');
     toast(kind==='shield'?'Bubble Shield on!':kind==='laser'?'Mega Laser loaded: 6 shots — press Blast!':'Jet Flight: double jump, then hold Jump!',2200,1);}
-  // ---------- PvP arena (2 to 4 players) ----------
+  // ---------- PvP arena (2 to 6 players) ----------
   // The engine knows "me" plus the other Pips (ghosts). The page runs the match: seats, scores, countdown,
   // power-up timers and the portal bad guys (the host's iPad moves them, the others copy what it sends).
   function pvpInit(){
@@ -2847,17 +2847,18 @@ function adventure(n,diff){
     player:{speed:6,jump:6,gravity:5,hp:D.hp,color:'#ff5a36'},blaster:{kind:'laser',color:'#4dfff0',rate:6},tune:{enemySpeed:D.es},
     platforms:P,hazards:[],coins:C.filter(c=>!(Math.hypot(c[0]-goal.x,c[2]-goal.z)<3.4&&Math.abs(c[1]-goal.y)<7)),checkpoints:CP,enemies:E,boss,goal,win:'goal',timeLimit:0,music:n===4?'orchestral':'synthwave',zones:[],sounds:{},adv};
 }
-// ---------- PvP arena: a mirror-image space deck for 2, 3 or 4 players ----------
+const ARENA_SEAT_COL=['#4dc3ff','#ff9f1c','#47d16a','#c58cff','#ff4d5e','#f2efe6'];  // seat = suit colour: blue, orange, green, purple, red, white
+// ---------- PvP arena: a mirror-image space deck for 2 to 6 players ----------
 // One start pad per player, evenly spaced around a square deck. Between every two neighbouring pads sits a
 // power-up perch (shield / jet, taking turns), so each player has the same walk to the perches beside them.
 // Pink bounce pads sit in front of each perch; the portal floats over the middle and drops bad guys.
 function arenaDeck(n){
   const r2=v=>Math.round(v*100)/100;const P=[];const put=(x,y,z,w,d,c,o)=>{P.push(Object.assign({x:r2(x),y,z:r2(z),w,d,h:1,color:c,kind:'normal',move:null},o||{}));};
-  const deck={2:14,3:16,4:18}[n],h=deck/2;
+  const deck={2:14,3:16,4:18,5:20,6:22}[n],h=deck/2;
   // how far out along angle a to clear the square deck by `gap`, for something `half` wide
   const out=(a,gap,half)=>{const m=Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));return(h+gap+half)/m;};
   put(0,0,0,deck,deck,'#5f6b80');
-  const seatCol=['#4dc3ff','#ff9f1c','#47d16a','#c58cff'],seats=[],pads=[];
+  const seatCol=ARENA_SEAT_COL,seats=[],pads=[];
   for(let i=0;i<n;i++){const a=Math.PI+i*2*Math.PI/n,R=out(a,3,3);const x=Math.cos(a)*R,z=Math.sin(a)*R;put(x,0,z,6,6,seatCol[i]);seats.push([r2(x),0,r2(z)]);
     const b=a+Math.PI/n,Rp=out(b,2.5,2.5),px=Math.cos(b)*Rp,pz=Math.sin(b)*Rp;put(px,1.2,pz,5,5,i%2?'#ffd23f':'#7fdcff');pads.push({k:i%2?'jet':'shield',x:r2(px),y:1.2,z:r2(pz)});
     const rb=h-1.6;put(Math.cos(b)*rb,0.25,Math.sin(b)*rb,2.2,2.2,'#ff6fae',{kind:'bounce',h:0.5}); // pink bounce pad on the deck, toward the perch
@@ -2874,7 +2875,6 @@ function arenaDeck(n){
 }
 
 // shared bits for the newer arenas
-const ARENA_SEAT_COL=['#4dc3ff','#ff9f1c','#47d16a','#c58cff'];
 function arenaFoes(){const E=[];for(let k=0;k<6;k++){const ty=['robot','drone','slime'][k%3];E.push({type:ty,x:Math.round((k-2.5)*1.2*100)/100,y:0,z:0,hp:ty==='slime'?1:2,speed:2,shoots:false,color:{slime:'#47d16a',drone:'#4dabff',robot:'#ff9f1c'}[ty],size:1,patrol:null});}return E;}
 // LAVA FORGE (the game's glowing lava look, like the lava world): a ring of stone around a lava pit,
 // with volcanoes rising out of the lava all around and lava running down them. Ferries cross the pit, Tesla gates guard the ring
@@ -2886,7 +2886,7 @@ function arenaForge(n){
   put(0,0.6,0,4,4,'#3b2e2a');                                                    // tiny island in the pit
   put(-4,0.3,-2.6,3,3,'#8a6a3a',{move:{axis:'x',dist:4,speed:0.7}});put(4,0.3,2.6,3,3,'#8a6a3a',{move:{axis:'x',dist:4,speed:0.7}}); // ferries
   const seats=[],pads=[],lasers=[];
-  for(let i=0;i<n;i++){const a=Math.PI+i*2*Math.PI/n,R=19.5;const x=Math.cos(a)*R,z=Math.sin(a)*R;put(x,1.2,z,6,6,ARENA_SEAT_COL[i]);seats.push([r2(x),1.2,r2(z)]);
+  for(let i=0;i<n;i++){const a=Math.PI+i*2*Math.PI/n,R=n===5?20.5:19.5;const x=Math.cos(a)*R,z=Math.sin(a)*R;put(x,1.2,z,6,6,ARENA_SEAT_COL[i]);seats.push([r2(x),1.2,r2(z)]);
     const b=a+Math.PI/n,Rp=19.5,px=Math.cos(b)*Rp,pz=Math.sin(b)*Rp;put(px,1.8,pz,5,5,i%2?'#ffd23f':'#7fdcff');pads.push({k:i%2?'jet':'shield',x:r2(px),y:1.8,z:r2(pz)});
     const rb=RING+0.2;put(Math.cos(b)*(RING-4.6),0.2,Math.sin(b)*(RING-4.6),2.2,2.2,'#ff6fae',{kind:'bounce',h:0.4});
     // a Tesla gate across the ring halfway between your pad and the next one
@@ -2908,9 +2908,9 @@ function arenaDrift(n){
   const rock=['#7d6f62','#6b5f55','#8a7c6d'];
   put(0,0,0,7,7,'#6b5f55');                                                                       // big centre rock
   // middle ring: 2 per player, rock / pink bounce pad taking turns, so every player gets the same pattern
-  for(let k=0;k<2*n;k++){const a=Math.PI+k*Math.PI/n+Math.PI/(2*n),R=9.5;const bounce=k%2===1;put(Math.cos(a)*R,bounce?0.2:0.4,Math.sin(a)*R,bounce?3:4.5,bounce?3:4.5,bounce?'#ff6fae':rock[k%3],bounce?{kind:'bounce',h:0.5}:{move:{axis:'y',dist:0.7,speed:0.6}});}
+  for(let k=0;k<2*n;k++){const a=Math.PI+k*Math.PI/n+Math.PI/(2*n),R=n>4?10.5:9.5;const bounce=k%2===1;put(Math.cos(a)*R,bounce?0.2:0.4,Math.sin(a)*R,bounce?3:4.5,bounce?3:4.5,bounce?'#ff6fae':rock[k%3],bounce?{kind:'bounce',h:0.5}:{move:{axis:'y',dist:0.7,speed:0.6}});}
   const OUT=16.5,seatA=[];for(let i=0;i<n;i++)seatA.push(((Math.PI+i*2*Math.PI/n)%(2*Math.PI)+2*Math.PI)%(2*Math.PI));
-  const isSeat=a=>seatA.some(s=>Math.abs(((a-s+3*Math.PI)%(2*Math.PI))-Math.PI)<0.05);
+  const isSeat=a=>seatA.some(s=>Math.abs(((a-s+3*Math.PI)%(2*Math.PI))-Math.PI)<0.27);  // skip outer rocks that would sit on a start pad (5 players don't line up with the 30° grid)
   for(let k=0;k<12;k++){const a=k*Math.PI/6;if(isSeat(a))continue;put(Math.cos(a)*OUT,0,Math.sin(a)*OUT,3.6,3.6,rock[k%3],{move:{axis:k%2?'x':'z',dist:0.8,speed:0.4}});}
   // floaters you can ride: two drift across the arena, two bob up and down like lifts
   put(0,3.4,13,3.4,3.4,rock[1],{move:{axis:'x',dist:9,speed:0.32}});put(0,3.4,-13,3.4,3.4,rock[2],{move:{axis:'x',dist:9,speed:0.32}});
@@ -2927,7 +2927,7 @@ function arenaDrift(n){
     platforms:P,hazards:[],coins:[],checkpoints:[],enemies:arenaFoes(),boss:null,goal:{x:0,y:0,z:0},win:'pvp',timeLimit:0,music:'synthwave',zones:[],sounds:{},adv};
 }
 const ARENAS={deck:'Space Deck',forge:'Lava Forge',drift:'Asteroid Drift'};
-function arena(n,map){n=Math.max(2,Math.min(4,Math.round(+n)||2));return map==='forge'?arenaForge(n):map==='drift'?arenaDrift(n):arenaDeck(n);}
+function arena(n,map){n=Math.max(2,Math.min(6,Math.round(+n)||2));return map==='forge'?arenaForge(n):map==='drift'?arenaDrift(n):arenaDeck(n);}
 return{create,normalize,demo,adventure,arena,ARENAS,ADV_NAMES,Audio,SFX,EVENTS,EV,MUSIC,AMB};
 })();
 </script>

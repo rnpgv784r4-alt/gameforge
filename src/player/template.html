@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-11-30r';
+window.GF_BUILD='2026-11-30t';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -20,13 +20,14 @@ if(on)document.addEventListener('DOMContentLoaded',function(){var c=document.cre
 <meta name="description" content="Make little 3D games with your kid, right in the browser. Pick a world, pick the bad guys, and play. Free, no sign-up.">
 <meta name="theme-color" content="#131b36">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Game Forge">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 /*HOME_CSS*/
-html{background:#1d3fe0}
+html{background:#0d1530}
 [hidden]{display:none!important}
 html,body{overflow:hidden}
 #menu{position:fixed;inset:0;z-index:40;overflow:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(rgba(255,255,255,.13) 1.4px,transparent 1.6px) 0 0/26px 26px,linear-gradient(180deg,#2349ee,#1a35c6)}
@@ -242,7 +243,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 #menu .sample .in>div:last-child::before{font-family:Anton,Impact,sans-serif;text-transform:uppercase;color:#fff;text-shadow:3px 3px 0 var(--ol)}
 #menu .sample .thumb-gen,#menu #thumbBox svg{border:3px solid var(--ol);border-radius:12px;box-shadow:4px 4px 0 var(--ol)}
 #menu .friends-card{transform:rotate(1.2deg) translateX(6px);background:repeating-linear-gradient(135deg,transparent 0 18px,rgba(255,255,255,.08) 18px 36px),linear-gradient(140deg,#a64dff,#5b2bd6)}
-#menu .friends-card::before{content:'Up to 4!';top:12px;right:16px;background:var(--pink);color:#fff;transform:rotate(-5deg)}
+#menu .friends-card::before{content:'Up to 6!';top:12px;right:16px;background:var(--pink);color:#fff;transform:rotate(-5deg)}
 #menu .friends-card h2{color:#fff;text-shadow:3px 3px 0 var(--ol)}
 #menu .friends-card p{color:#e8dcff;font-family:Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 /* ---- 4. CONTROLLER + MY GAMES: darker panels with hazard edge ---- */
@@ -542,6 +543,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
     /*LOGO*/
     <div class="tools">
       <button class="who" id="whoBtn" type="button"><span class="dot" id="whoDot"></span><span id="whoName">Who's playing?</span></button>
+      <button class="icon-btn shareapp" id="shareApp" type="button" aria-label="Share Game Forge" title="Share Game Forge"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button>
       /*MUTE1*/
     </div>
   </header>
@@ -550,9 +552,9 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
     <div class="seg" id="advDiff" role="group" aria-label="Difficulty"><button type="button" data-d="easy">🟢 Easy</button><button type="button" data-d="normal">🟡 Normal</button><button type="button" data-d="hard">🔴 Hard</button></div>
     <div class="advlv" id="advLv"></div>
   </section>
-  <button class="pvpbtn" id="pvpGo" type="button" data-tab="play" data-c="a"><span class="pvpem" aria-hidden="true"></span><span class="pvpw"><b>PvP Arena</b><small>2 to 4 players · last one standing wins</small></span><span class="pvparr" aria-hidden="true">▶</span></button>
+  <button class="pvpbtn" id="pvpGo" type="button" data-tab="play" data-c="a"><span class="pvpem" aria-hidden="true"></span><span class="pvpw"><b>PvP Arena</b><small>2 to 6 players · last one standing wins</small></span><span class="pvparr" aria-hidden="true">▶</span></button>
   <section class="card pvpcard" data-tab="rooms" aria-label="PvP arena">
-    <h2>PvP Arena</h2><p class="pvpsub">Battle Pip vs Pip. 2 to 4 players, last one standing wins!</p>
+    <h2>PvP Arena</h2><p class="pvpsub">Battle Pip vs Pip. 2 to 6 players, last one standing wins!</p>
     <h3 class="arh">Pick the first arena</h3><p class="pvpsub">A match plays all 3 arenas. Last one standing wins each round; most trophies is the champion!</p><div class="arenas" id="arenaPick"></div>
     <div class="pvprow"><button class="pill blue" id="pvpHost" type="button">⚔️ Start a PvP match</button><button class="ghost" id="pvpJoin" type="button">Join a PvP match</button><span class="pvpnote">Voice chat inside · tap 🎤 to talk</span></div>
   </section>
@@ -603,7 +605,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
         <img class="banner" src="art/lounge.jpg" alt="" width="1079" height="288" decoding="async" loading="lazy">
         <div class="in">
           /*FRIENDS*/
-          <div><h2 id="friendsH">Play with friends</h2><p>Up to 4 players</p></div>
+          <div><h2 id="friendsH">Play with friends</h2><p>Up to 6 players</p></div>
         </div>
         <div class="row">
           <button class="ghost" id="hostBtn" type="button">Start a room</button>
@@ -988,6 +990,7 @@ async function shareLink(url,title,box){
   if(box){box.value=url;box.classList.add('on');box.select();}else note(url,12000);
 }
 $('shareBtn').addEventListener('click',()=>{if(soloLink)shareLink(soloLink,spec.title,$('copybox'));});
+$('shareApp').addEventListener('click',()=>shareLink(location.origin+location.pathname,'Game Forge',null));  // works from the home-screen app too (it has no Safari share button)
 $('shareGame').addEventListener('click',async()=>{if(!game)return;const s=game.spec;const url=base()+'#g='+(await encode(s));shareLink(url,s.title,null);});
 $('inviteBtn').addEventListener('click',async()=>{if(!net||!net.host||!net.code){$('roomStatus').textContent='Start a room first, then send the invite.';return;}
   const s0=roomSpec();let url=net.invite||null;  // the game in the link is just a preview; the host sends the real one on join
@@ -998,7 +1001,7 @@ $('inviteBtn').addEventListener('click',async()=>{if(!net||!net.host||!net.code)
 /*SLIDERS_JS*/
 /*EDITOR_JS*/
 
-// ---------- PvP arena (2 to 4 players) ----------
+// ---------- PvP arena (2 to 6 players) ----------
 // Last one standing: everyone starts with PV_HP hearts. Rockets, bad guys and falling off each cost a heart.
 // At 0 you're out (you watch from the lookout). The last player with hearts left wins. PV.sc = hearts left.
 // Who decides what:
@@ -1013,9 +1016,9 @@ $('inviteBtn').addEventListener('click',async()=>{if(!net||!net.host||!net.code)
 // A match is all 3 arenas in a row (the picked one first). Each round's last one standing gets a trophy;
 // after the last arena the most trophies is the champion (a tie = co-champions). pvst also carries
 // ord (arena order), tr (round index), tw (trophies) and fin (match over).
-const PV_HP=3,PV_RESPAWN=30000,PV_MAX=4,PV_PORTAL=10000;
+const PV_HP=3,PV_RESPAWN=30000,PV_MAX=6,PV_PORTAL=10000;
 // suit colour = start-pad colour (same order as Engine.arena), so no two players ever look alike
-const PV_COLS=['#4dc3ff','#ff9f1c','#47d16a','#c58cff'];
+const PV_COLS=['#4dc3ff','#ff9f1c','#47d16a','#c58cff','#ff4d5e','#f2efe6'];  // same as the engine's seat colours
 function pvCol(k){return k in PV.seats?PV_COLS[PV.seats[k]]:null;}
 const PV_ERUPT=20000,PV_DOOM_AT=60000,PV_DOOM_EVERY=3000;
 const ARENA_INFO={deck:{nm:'Space Deck',tip:'Big deck, cover blocks, power-up perches.'},forge:{nm:'Lava Forge',tip:'Lava pit, Tesla gates, eruptions every 20 s.'},drift:{nm:'Asteroid Drift',tip:'Low gravity, floating rocks. Blast them apart!'},random:{nm:'Random',tip:'All 3 arenas in a surprise order.'}};
@@ -1305,7 +1308,8 @@ function hostRoomNow(tries,ice){
   peer.on('connection',conn=>{
     conn.on('open',()=>{
       if(!net||!net.host)return conn.close();
-      if(net.conns.size>=3){try{conn.send({t:'full'});}catch(e){}setTimeout(()=>conn.close(),400);return;}
+      if(net.conns.size>=5){  // rooms hold 6 (the room server allows up to 8)
+      try{conn.send({t:'full'});}catch(e){}setTimeout(()=>conn.close(),400);return;}
       net.conns.set(conn.peer,conn);conn.send({t:'spec',spec:game?game.spec:spec});note('A player joined!',1800);
     });
     conn.on('data',d=>{if(net&&net.host&&net.conns.has(conn.peer)&&d&&typeof d.t==='string'&&d.t.startsWith('pv')){pvMsg(d,conn.peer);return;}
@@ -1341,7 +1345,7 @@ function joinRoomNow(code,ice){
         $('joinStatus').textContent='';dlgClose('joinDlg');$('hostBtn').textContent='Room '+code;openGame(s,{id:null,mine:false});note('You joined '+s.title+'!');}
       else if(typeof d.t==='string'&&d.t.startsWith('pv')&&me.got)pvMsg(d,'host');
       else if(d.t==='vc'&&me.got)vcMsg(d,String(d.from||''));
-      else if(d.t==='all'&&d.pl&&typeof d.pl==='object'){const o={};let n=0;for(const k in d.pl){if(n++>4)break;const p=cleanPlayer(d.pl[k]);if(p)o[String(k).slice(0,64)]=p;}me.players=o;renderPeople();}});
+      else if(d.t==='all'&&d.pl&&typeof d.pl==='object'){const o={};let n=0;for(const k in d.pl){if(n++>=8)break;const p=cleanPlayer(d.pl[k]);if(p)o[String(k).slice(0,64)]=p;}me.players=o;renderPeople();}});
     c.on('close',()=>{if(net===me&&me.got){leave('');note('The host left the room. You can keep playing.');}});
     // No answer yet? The first try is sometimes lost, so knock again.
     setTimeout(()=>{if(net===me&&!me.got&&!me.linked&&me.tries<3){try{c.close();}catch(e){}$('joinStatus').textContent='Still looking for room '+code+'…';tryConnect();}},7000);

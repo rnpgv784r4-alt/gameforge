@@ -1,9 +1,14 @@
 # Launcher tabs: Play / Build / My games / Rooms show the right panels; world cards open the
 # builder with that world picked; the big green Play opens the furthest unlocked level.
-import os
+import os,threading,http.server,socketserver,functools
 from playwright.sync_api import sync_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));MOCK=os.path.join(HERE,'mock3.js')
-SITE='file://'+os.path.abspath(os.path.join(HERE,'..','player','site','index.html'))
+# served over http (file:// pages can lose localStorage across a reload in headless Chromium)
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a):pass
+socketserver.TCPServer.allow_reuse_address=True
+_web=socketserver.TCPServer(('127.0.0.1',8777),functools.partial(Q,directory=os.path.abspath(os.path.join(HERE,'..','player','site'))));threading.Thread(target=_web.serve_forever,daemon=True).start()
+SITE='http://127.0.0.1:8777/index.html'
 fails=[]
 def check(n,ok,info=''):
     print(('PASS ' if ok else 'FAIL ')+n+('' if ok else '  '+str(info)[:300]))
@@ -11,6 +16,7 @@ def check(n,ok,info=''):
 def route(r):
     u=r.request.url
     if 'cdnjs' in u and 'three' in u:return r.fulfill(path=MOCK)
+    if u.startswith('http://127.0.0.1:8777'):return r.continue_()
     if u.startswith('http'):return r.abort()
     return r.continue_()
 with sync_playwright() as p:
@@ -28,7 +34,10 @@ with sync_playwright() as p:
     check('PvP Arena sword button on Play tab',V('#pvpGo'))
     pg.click('#pvpGo');pg.wait_for_timeout(400);check('PvP button opens Rooms with Start/Join',V('#pvpHost') and V('#pvpJoin'))
     check('no NEW: PvP! burst on Play',pg.evaluate("()=>getComputedStyle(document.getElementById('advPlay'),'::after').content")in('none','normal'))
-    pg.reload();pg.wait_for_timeout(800);check('remembers the last tab',V('#hostBtn') and not V('#advPlay'))
+    pg.reload();pg.wait_for_timeout(800)
+    try:pg.wait_for_selector('#hostBtn',state='visible',timeout=4000)
+    except Exception:pass
+    check('remembers the last tab',V('#hostBtn') and not V('#advPlay'),[pg.evaluate("()=>[document.getElementById('menu').dataset.tab,localStorage.getItem('gf-tab'),location.href]"),V('#hostBtn'),V('#advPlay')])
     pg.click('#tabs button[data-t=build]');pg.wait_for_timeout(200)
     pg.click('.wcard[data-k=candy] .wgo');pg.wait_for_timeout(500)
     check('world card opens the builder with that world picked',pg.evaluate("()=>document.getElementById('hero').dataset.step")=='build' and pg.get_attribute('#optWorld .opt[data-k=candy]','aria-pressed')=='true',pg.get_attribute('#optWorld .opt[data-k=candy]','aria-pressed'))
