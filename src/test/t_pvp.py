@@ -1,6 +1,6 @@
 # PvP arena: up to three iPads here (browser contexts) linked through a fake room relay that speaks the same
 # protocol as the Room class in player/ai/worker.js. Checks waiting -> 3-2-1 -> fight, hits decided by the
-# player who gets hit, first to 3 wins, rematch, power-up grab + 30 s respawn (shortened here), shield blocks, falls.
+# player who gets hit, last one standing wins, rematch, power-up grab + 30 s respawn (shortened here), shield blocks, falls.
 import os,json,threading,http.server,socketserver,functools,re
 from playwright.sync_api import sync_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));SRC=os.path.dirname(HERE)
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     A.wait_for_timeout(6500);ia,ib=I(A),I(B)
     check('then the match starts on both',not ia['freeze'] and not ib['freeze'],[ia,ib])
     check('each sees the other Pip',ia['ops']==1 and ib['ops']==1,[ia['ops'],ib['ops']])
-    check('score line shows YOU 0',re.search(r'YOU 0',A.text_content('.gf-coins')) is not None,A.text_content('.gf-coins'))
+    check('score line shows everyone with 3 hearts',re.search(r'YOU ♥♥♥',A.text_content('.gf-coins')) is not None and re.search(r'GUESTY ♥♥♥',A.text_content('.gf-coins').upper()) is not None,A.text_content('.gf-coins'))
     # --- hits: host blasts guest 3 times ---
     def hit_guest():
         D(A,'tp',-3,0.01,6);D(B,'tp',3,0.01,6);A.wait_for_timeout(500)
@@ -86,17 +86,17 @@ with sync_playwright() as p:
     check('host rocket leaves a blue trail on the guest screen',tr and abs(tr[0][0]-0.3)<0.05 and abs(tr[0][2]-1.0)<0.05,tr)
     B.wait_for_timeout(900);ib=I(B)
     check('guest loses a heart from the host rocket',ib['hp']==2,ib)
-    A.wait_for_timeout(300);check('host scores 1',re.search(r'YOU 1',A.text_content('.gf-coins')) is not None and 'GUESTY' in A.text_content('.gf-coins').upper(),A.text_content('.gf-coins'))
-    check('guest sees 1 against',re.search(r'YOU 0',B.text_content('.gf-coins')) is not None and re.search(r'HOSTY 1',B.text_content('.gf-coins').upper()) is not None,B.text_content('.gf-coins'))
+    A.wait_for_timeout(300);check('host sees GUESTY down to 2 hearts',re.search(r'GUESTY ♥♥(?!♥)',A.text_content('.gf-coins').upper()) is not None,A.text_content('.gf-coins'))
+    check('guest sees own 2 hearts, host still 3',re.search(r'YOU ♥♥(?!♥)',B.text_content('.gf-coins').upper()) is not None and re.search(r'HOSTY ♥♥♥',B.text_content('.gf-coins').upper()) is not None,B.text_content('.gf-coins'))
     B.wait_for_timeout(900);hit_guest();B.wait_for_timeout(900);hit_guest();A.wait_for_timeout(600)
-    check('first to 3: host wins',A.is_visible('.gf-end') and 'WIN' in A.text_content('.gf-end h2').upper(),A.text_content('.gf-end h2'))
+    check('guest out of hearts: host is last one standing and wins',A.is_visible('.gf-end') and 'WIN' in A.text_content('.gf-end h2').upper(),A.text_content('.gf-end h2'))
     check('guest sees HOSTY wins',B.is_visible('.gf-end') and 'HOSTY WINS' in B.text_content('.gf-end h2').upper(),B.text_content('.gf-end h2'))
     check('end card says Rematch',B.text_content('.gf-end button').strip().lower()=='rematch')
     A.screenshot(path='/tmp/pvp_win.png')
     # --- rematch from the guest ---
     B.click('.gf-end button');B.wait_for_timeout(700);ib=I(B)
     check('rematch: back to full hearts on own pad, counting down',ib['hp']==3 and abs(ib['p'][0]-13)<0.5 and ib['freeze'] and not B.is_visible('.gf-end'),ib)
-    A.wait_for_timeout(6500);ia,ib=I(A),I(B);check('rematch starts',not ia['freeze'] and not ib['freeze'] and re.search(r'YOU 0',A.text_content('.gf-coins')) is not None,[ia,ib])
+    A.wait_for_timeout(6500);ia,ib=I(A),I(B);check('rematch starts',not ia['freeze'] and not ib['freeze'] and re.search(r'YOU ♥♥♥',A.text_content('.gf-coins')) is not None,[ia,ib])
     # --- power-ups ---
     A.evaluate("()=>{gfPvp.PV.resp=2500}")
     D(B,'tp',0,1.21,-12);B.wait_for_timeout(900);ib=I(B);ia=I(A)
@@ -140,7 +140,20 @@ with sync_playwright() as p:
     # --- with 3 players, the shooter gets the point ---
     ckey=C.evaluate("()=>window.__gfDebug().peer.id")
     hp0=I(B)['hp'];B.evaluate("k=>{const g=gfTest.game(),p=g.pvp('info').p;g.pvp('shot',{o:[p[0]-3,p[1]+0.9,p[2]],d:[1,0,0],by:k})}",ckey);B.wait_for_timeout(700)
-    sc=A.text_content('.gf-coins').upper();check('THIRD scores for hitting GUESTY',re.search(r'THIRD 1',sc) is not None and I(B)['hp']<hp0,[sc,I(B)['hp']])
+    sc=A.text_content('.gf-coins').upper();check('THIRD hits GUESTY: GUESTY loses a heart',I(B)['hp']<hp0 and re.search(r'GUESTY ♥♥(?!♥)',sc) is not None,[sc,I(B)['hp']])
+    # --- last one standing with 3 players ---
+    def zap(pg):
+        pg.evaluate("()=>{const g=gfTest.game(),p=g.pvp('info').p;g.pvp('shot',{o:[p[0]-3,p[1]+0.9,p[2]],d:[1,0,0],by:'x'})}");pg.wait_for_timeout(1500)
+    for _ in range(4):
+        if I(B)['hp']>0:zap(B)
+    A.wait_for_timeout(500);ib,ia=I(B),I(A)
+    check('GUESTY out: frozen on the lookout, says out',ib['hp']==0 and ib['freeze'] and ib['seat']==-1 and ib['p'][1]>7 and 'OUT' in B.text_content('.gf-pvpbig').upper(),[ib['hp'],ib['seat'],ib['p'],B.text_content('.gf-pvpbig')])
+    check('match keeps going for the other two',not ia['freeze'] and not A.is_visible('.gf-end') and 'GUESTY OUT' in A.text_content('.gf-coins').upper(),A.text_content('.gf-coins'))
+    for _ in range(4):
+        if I(C)['hp']>0:zap(C)
+    A.wait_for_timeout(600)
+    check('THIRD out too: HOSTY is the last one standing',A.is_visible('.gf-end') and 'YOU WIN' in A.text_content('.gf-end h2').upper() and 'LAST ONE STANDING' in A.text_content('.gf-end p').upper(),[A.text_content('.gf-end h2'),A.text_content('.gf-end p')])
+    check('everyone else sees HOSTY wins',all('HOSTY WINS' in pg.text_content('.gf-end h2').upper() for pg in(B,C)),[B.text_content('.gf-end h2'),C.text_content('.gf-end h2')])
     check('no page errors',not errs,errs[:3])
     b.close()
 web.shutdown()

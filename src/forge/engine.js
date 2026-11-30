@@ -199,8 +199,11 @@ function create(root,spec,hooks){
   root.classList.add('gf-root');root.innerHTML=HUD;
   const q=s=>root.querySelector(s);
   const canvas=q('canvas');
+  // Cool mode for phones (small screens): 30 frames a second, softer pixels, no SSAO shading.
+  // Phones heat up fast with full 3D + 5G + voice; iPads keep the full look.
+  const COOL=(()=>{try{const sw=Math.min(screen.width||9999,screen.height||9999);return sw<=500||/[?&]cool=1/.test(location.search);}catch(e){return false;}})();
   const renderer=new T.WebGLRenderer({canvas,antialias:true});if(T.PCFSoftShadowMap)renderer.shadowMap.type=T.PCFSoftShadowMap;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,COOL?1.25:2));
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(62,1,0.1,500);
@@ -248,7 +251,7 @@ function create(root,spec,hooks){
   function recolor(m,c){const s=sty();if(s==='real'){m.color.copy(lin(c));return;}m.color.set(s==='neon'?mix(c,'#07041a',0.8):s==='retro'?muted(c):c);if(s==='neon'&&m.emissive)m.emissive.set(mix(c,'#000000',0.55));}
 
   // ================= Realistic space (Outer Space world, cartoon style) =================
-  const RS={tex:{},mats:{},env:null,rim:null,sky:null,rocks:[],debris:null,fx:null,fxTried:false,fxLoad:null,ssao:true,bloom:true,slow:0,frames:0,tAcc:0};
+  const RS={tex:{},mats:{},env:null,rim:null,sky:null,rocks:[],debris:null,fx:null,fxTried:false,fxLoad:null,ssao:!COOL,bloom:true,slow:0,frames:0,tAcc:0};
   function cv(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return c;}
   function rtex(kind){if(RS.tex[kind])return RS.tex[kind];let c,srgb=true,rep=true;const rr=rng('space-'+kind);
     if(kind==='nebula'){rep=false;c=cv(2048,1024,(x,w,h)=>{x.fillStyle='#03040b';x.fillRect(0,0,w,h);
@@ -388,7 +391,7 @@ function create(root,spec,hooks){
       fx.composer.addPass(RS.ssao&&fx.ssao?fx.ssao:fx.render);if(mode==='lava'){fx.heat=new T.ShaderPass(HEAT);fx.composer.addPass(fx.heat);}fx.composer.addPass(fx.bloom);fx.composer.addPass(fx.grade);
       return fx;}catch(e){console.warn('fx off',e);return null;}}
   function fxQuality(dt){if(!RS.fx)return;RS.frames++;RS.tAcc+=dt;if(RS.frames<90)return;const avg=RS.tAcc/RS.frames;RS.frames=0;RS.tAcc=0;
-    if(avg>0.024){if(RS.ssao&&RS.fx.ssao){RS.ssao=false;RS.fx.composer.passes[0]=RS.fx.render;}else if(RS.bloom){RS.bloom=false;RS.fx.bloom.enabled=false;}}}
+    if(avg>(COOL?0.045:0.024)){if(RS.ssao&&RS.fx.ssao){RS.ssao=false;RS.fx.composer.passes[0]=RS.fx.render;}else if(RS.bloom){RS.bloom=false;RS.fx.bloom.enabled=false;}}}
   function wantFX(){const m=fxMode();if(!m)return;loadFX().then(ok=>{if(!ok||fxMode()!==m)return;if(!RS.fx||RS.fx.mode!==m){RS.fx=makeFX(m);}if(RS.fx&&T.LinearEncoding)renderer.outputEncoding=T.LinearEncoding;});}
   function lavaOn(on){root.classList.toggle('gf-lava',on);if(LV.under)LV.under.visible=on;if(on){hemi.groundColor.set('#ff5a14');hemi.intensity=0.85;sun.color.set('#ffb27a');sun.intensity=0.95;if(scene.fog)scene.fog.color.set('#ff9a5a');scene.background=new T.Color('#ff9a5a');wantFX();}else{LV.bubbles=[];LV.embers=null;}}
   function realOn(on){
@@ -565,7 +568,7 @@ function create(root,spec,hooks){
     if(s!=='real'){hemi.intensity=hi;hemi.groundColor.set(s==='neon'?'#1a0f40':th.ground);sun.intensity=si;sun.color.set(L[2]);}
     realOn(s==='real');lavaOn(lavaFx());
     renderer.shadowMap.enabled=s==='cartoon'||s==='blocky'||s==='real';
-    const pr=s==='retro'?0.42:(s==='real'||lavaFx())?Math.min(window.devicePixelRatio||1,1.5):Math.min(window.devicePixelRatio||1,2);renderer.setPixelRatio(pr);if(RS.fx&&RS.fx.composer.setPixelRatio)RS.fx.composer.setPixelRatio(pr);
+    const pr=s==='retro'?0.42:COOL?Math.min(window.devicePixelRatio||1,1.25):(s==='real'||lavaFx())?Math.min(window.devicePixelRatio||1,1.5):Math.min(window.devicePixelRatio||1,2);renderer.setPixelRatio(pr);if(RS.fx&&RS.fx.composer.setPixelRatio)RS.fx.composer.setPixelRatio(pr);
     if(root.clientWidth&&root.clientHeight)renderer.setSize(root.clientWidth,root.clientHeight,false);
     canvas.style.imageRendering=s==='retro'||s==='blocky'?'pixelated':'';
     root.classList.toggle('gf-style-retro',s==='retro');root.classList.toggle('gf-style-neon',s==='neon');
@@ -1299,7 +1302,7 @@ function create(root,spec,hooks){
       if(Math.random()<dt*40)trailPuff(r.o,r.tr);
       if(!dead&&inSolid(r.o.position)){dead=true;burst(r.o.position.x,r.o.position.y,r.o.position.z,5,'#ff8a1f');}
       if(!dead)for(const e of PVP.pool){if(!e.alive||e.pvSleep)continue;const c=e.pos.clone();c.y+=e.r;if(c.distanceTo(r.o.position)<e.r+0.25){dead=true;burst(r.o.position.x,r.o.position.y,r.o.position.z,6,'#ff8a1f');break;}}
-      if(!dead&&mode==='play'&&r.o.position.distanceTo(v3(pl.p.x,pl.p.y+0.9,pl.p.z))<0.9){dead=true;if(r.by){PVP.atk=r.by;PVP.atkT=t;}PVP.hitBy=r.by;const l=Math.hypot(r.v.x,r.v.z)||1;hurt(1,false,{x:r.v.x/l,z:r.v.z/l});PVP.hitBy=null;burst(r.o.position.x,r.o.position.y,r.o.position.z,8,shieldUp()?'#4dc3ff':'#ff8a1f');}
+      if(!dead&&mode==='play'&&!PVP.freeze&&r.o.position.distanceTo(v3(pl.p.x,pl.p.y+0.9,pl.p.z))<0.9){dead=true;if(r.by){PVP.atk=r.by;PVP.atkT=t;}PVP.hitBy=r.by;const l=Math.hypot(r.v.x,r.v.z)||1;hurt(1,false,{x:r.v.x/l,z:r.v.z/l});PVP.hitBy=null;burst(r.o.position.x,r.o.position.y,r.o.position.z,8,shieldUp()?'#4dc3ff':'#ff8a1f');}
       if(dead){if(r.life>0)boom(r.o.position,0.6,5,4,3);world.remove(r.o);PVP.rshots.splice(i,1);}}}
   // a bad guy coming out of the portal (both host and copies)
   function stepDrop(e,dt){e.pvDrop=Math.max(0,e.pvDrop-dt);const k=1-e.pvDrop/0.9,top=(S.adv.portal?S.adv.portal[1]:9)-0.6;e.pos.y=top+(e.pvLand-top)*k*k;e.g.position.set(e.pos.x,e.pos.y,e.pos.z);e.g.rotation.y+=dt*6;
@@ -1775,7 +1778,7 @@ function create(root,spec,hooks){
     if(evt)emit(evt);
     if(n>0&&pl.inv<=0){pl.hp-=n;pl.inv=1.2;if(!evt)emit('hurt');const f=q('.gf-flash');f.style.opacity='0.45';setTimeout(()=>f.style.opacity='0',120);
       if(push){pl.v.x=push.x*9;pl.v.z=push.z*9;pl.v.y=6;}
-      if(PVP.on){if(hooks.onPvp)hooks.onPvp({t:'ouch',by:PVP.hitBy,fall:!!PVP.fell});if(pl.hp<=0){burst(pl.p.x,pl.p.y+1,pl.p.z,20,'#ffd23f');pl.hp=S.player.hp;pvpPlace();toast('Out of hearts! Back to your pad',1800,1);}}else if(pl.hp<=0)end(false,'Out of hearts.');}
+      if(PVP.on){if(hooks.onPvp)hooks.onPvp({t:'ouch',by:PVP.hitBy,fall:!!PVP.fell});if(pl.hp<=0){pl.hp=0;burst(pl.p.x,pl.p.y+1,pl.p.z,24,'#ffd23f');boom(v3(pl.p.x,pl.p.y+1,pl.p.z),0.8,6,6,4);PVP.freeze=true;bonusClear();BON.kind='none';pvpSeat(-1);pvpBig("You're out!\nWatch from the lookout");}}else if(pl.hp<=0)end(false,'Out of hearts.');}
   }
   function end(win,why){if(mode!=='play')return;mode=win?'win':'lose';emit(win?'win':'lose');Audio.stopMusic();
     const box=q('.gf-end');box.querySelector('h2').textContent=win?'You did it!':'Oh no!';
@@ -1887,7 +1890,8 @@ function create(root,spec,hooks){
           pl.coy=0.12;if(pl.ground.static&&pl.ground.kind==='normal'&&!pl.ground.drop){pl.safeT+=dt;if(pl.safeT>0.35)pl.safe.copy(pl.p);}else pl.safeT=0;
           if(Math.hypot(pl.v.x,pl.v.z)>2){pl.stepT-=dt;if(pl.stepT<=0){pl.stepT=0.3;emit('step');}}else pl.stepT=0.05;}}
       else pl.safeT=0;
-      if(pl.p.y<killY&&PVP.on){Audio.play('splash',0.7,1);pl.safe.copy(PVP.spawn);PVP.hitBy=PVP.atk&&t-PVP.atkT<6?PVP.atk:null;PVP.fell=true;hurt(1,true);PVP.hitBy=null;PVP.fell=false;pvpPlace();}
+      if(pl.p.y<killY&&PVP.on&&PVP.freeze){pvpPlace();}
+      else if(pl.p.y<killY&&PVP.on){Audio.play('splash',0.7,1);pl.safe.copy(PVP.spawn);PVP.hitBy=PVP.atk&&t-PVP.atkT<6?PVP.atk:null;PVP.fell=true;hurt(1,true);PVP.hitBy=null;PVP.fell=false;pvpPlace();}
       else if(pl.p.y<killY){if(S.theme.floor==='lava')hurt(1,true,null,'lava');else if(S.adv&&S.adv.fallHurt){Audio.play('splash',0.7,1);hurt(1,true);}else{Audio.play('splash',0.7,1);hurt(0,true);}}
       pl.inv-=dt;pl.fireCd-=dt;if((inp.fire||PAD.fire)&&pl.fireCd<=0&&!PVP.freeze)fire();
       for(const h of hazards){const inRect=Math.abs(pl.p.x-h.x)<h.w/2+0.2&&Math.abs(pl.p.z-h.z)<h.d/2+0.2;
@@ -1983,7 +1987,8 @@ function create(root,spec,hooks){
     const bb=q('.gf-boss');if(ah){bb.style.display='block';bb.querySelector('span').textContent=ah.name;bb.querySelector('i').style.width=(100*ah.f)+'%';}else if(boss&&boss.alive){bb.style.display='block';bb.querySelector('span').textContent=boss.name||'Boss';bb.querySelector('i').style.width=(100*boss.hp/boss.max)+'%';}else bb.style.display='none';
   }
   let raf=0,last=performance.now();
-  function frame(now){raf=requestAnimationFrame(frame);const dt=Math.min(0.033,(now-last)/1000);last=now;if(paused)return;try{step(dt);}catch(e){if(!frame.err){frame.err=1;console.error('game step failed',e);}}if(RS.fx&&RS.fx.mode===fxMode()){try{if(RS.fx.heat)RS.fx.heat.uniforms.time.value=LV.t;RS.fx.composer.render(dt);}catch(e){console.warn(e);RS.fx=null;if(T.sRGBEncoding)renderer.outputEncoding=T.sRGBEncoding;renderer.render(scene,camera);}}else renderer.render(scene,camera);if(hooks.onFrame)hooks.onFrame(dt);}
+  function frame(now){raf=requestAnimationFrame(frame);if(COOL&&now-last<30)return;  /* phones: about 30 frames a second */
+    const dt=Math.min(0.033,(now-last)/1000);last=now;frame.steps=(frame.steps||0)+1;if(paused)return;try{step(dt);}catch(e){if(!frame.err){frame.err=1;console.error('game step failed',e);}}if(RS.fx&&RS.fx.mode===fxMode()){try{if(RS.fx.heat)RS.fx.heat.uniforms.time.value=LV.t;RS.fx.composer.render(dt);}catch(e){console.warn(e);RS.fx=null;if(T.sRGBEncoding)renderer.outputEncoding=T.sRGBEncoding;renderer.render(scene,camera);}}else renderer.render(scene,camera);if(hooks.onFrame)hooks.onFrame(dt);}
   const ro=new ResizeObserver(()=>{const w=root.clientWidth,h=root.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);if(RS.fx){RS.fx.composer.setSize(w,h);if(RS.fx.ssao&&RS.fx.ssao.setSize)RS.fx.ssao.setSize(w,h);}camera.aspect=w/h;camera.fov=w<h?75:62;camera.updateProjectionMatrix();});ro.observe(root);
   build();raf=requestAnimationFrame(frame);
   return{
@@ -2010,6 +2015,7 @@ function create(root,spec,hooks){
       if(cmd==='bgrocks'){const out=[];bgRockTargets(out);if(a&&a.hit!=null&&out[a.hit])out[a.hit].hit();return out.slice(0,6).map(o=>({c:[o.c.x,o.c.y,o.c.z],r:o.r}));}
       if(cmd==='clearguards'){for(const e of ADV.guards||[])if(e.alive){e.hp=0;pop(e);}return true;}
       if(cmd==='pickbonus')return pickBonus();
+      if(cmd==='cool'){frame.n=frame.n||0;return{cool:COOL,ssao:RS.ssao,steps:frame.steps||0};}
       if(cmd==='live')return{mode,live:!!LIVE.g,boom:LIVE.boom,kind:LIVE.kind,card:q('.gf-prize').classList.contains('on'),bonus:BON.kind,endT:BON.endT,runT,arrow:q('.gf-coinarr').classList.contains('on'),beam:!!(BEAM.m&&BEAM.m.visible),left:coins.filter(c=>!c.got).map(c=>[c.o.position.x,c.o.position.y,c.o.position.z])};
       if(cmd==='prizecard'){prizeShow();if(PRIZE.g)PRIZE.g.visible=true;prizeBreak(ADV.rocket,a);return PRIZE.kind;}
       if(cmd==='bonus'){if(a&&a.set){S.adv.bonus=a.set;bonusStart();}return{kind:BON.kind,st:BON.st,jet:BON.jet,prize:{on:PRIZE.on,vis:!!(PRIZE.g&&PRIZE.g.visible),kind:PRIZE.kind,card:document.querySelector('.gf-prize')&&document.querySelector('.gf-prize').classList.contains('on')},y:pl.p.y,fy:BON.fy,frac:+levelFrac().toFixed(2),mega:BON.mega,gun:!!(BON.gun&&BON.gun.parent===pl.mesh),coins:[pl.coins,coins.length],missing:coins.filter(c=>!c.got).map(c=>[+c.o.position.x.toFixed(1),+c.o.position.y.toFixed(1),+c.o.position.z.toFixed(1)]),beams:BON.beams.length,hp:pl.hp,alive:enemies.filter(e=>e.alive).length};}

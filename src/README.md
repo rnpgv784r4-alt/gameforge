@@ -22,6 +22,7 @@ Then copy those two files to the repo root.
   python3 src/test/t_tesla.py [out.png]  (Level 4 Tesla orbs + stand-still shock; writes a player-camera preview)
   python3 src/test/t_pvp.py  (PvP arena: 3 iPads through a fake room relay; countdown, hits, first to 3, rematch, power-ups, falls, late joiner, 3-seat rebuild, portal bad guys, invite link)
   python3 src/test/t_voice.py  (voice chat: 2 iPads with fake mics; mic starts off, link connects, sound flows, mute, hang up)
+  python3 src/test/t_cool.py  (phones run cool mode: ~30 fps, no SSAO; iPads keep full speed)
   python3 src/test/t_diff.py    (Easy / Normal / Hard for the adventure)
   python3 src/test/t_sprocket.py (Sprocket-S4 replaces the minor orange robots)
   python3 src/test/t_boss.py     (Level 4 finale: Dread-Eye boss lightning + Orbital drone laser rings)
