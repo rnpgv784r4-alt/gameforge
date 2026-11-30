@@ -77,13 +77,15 @@ try:
     pg.click('#boardBtn');pg.wait_for_timeout(400);pg.click('#bSend');pg.wait_for_timeout(600)
     check('impossible time refused','too fast' in pg.text_content('#bMsg'),pg.text_content('#bMsg'))
     pg.click('#bClose')
-    # a new best on Level 1 (all 4 already done) opens the board right after the level
+    # a new best on Level 1 does NOT pop the board; it only pops after saving the galaxy
     pg.evaluate("()=>localStorage.setItem('gf-adv',JSON.stringify({l1:{t:40,c:15},l2:{t:70,c:28},l3:{t:95,c:30},l4:{t:150,c:20},bd:{normal:{sent:355}}}))")
     pg.evaluate('()=>gfTest.openAdv(1)');pg.wait_for_timeout(600)
     D0=lambda *a:pg.evaluate('a=>gfTest.game().debug(...a)',list(a))
     s1=pg.evaluate('()=>Engine.normalize(Engine.adventure(1))');g1=s1['goal'];pg.evaluate("()=>gfTest.game().debug('clearguards')");D0('tp',g1['x'],g1['y']+0.05,g1['z']);pg.wait_for_timeout(6500)
-    check('new best on Level 1 pops up the board',pg.is_visible('#boardDlg') and pg.is_visible('#bForm'),pg.text_content('#bSub'))
-    pg.click('#bClose');pg.click('.gf-end button');pg.wait_for_timeout(500)
+    check('new best on Level 1 does not pop up the board',not pg.is_visible('#boardDlg'))
+    check('Level 1 card has no leaderboard line','New best' not in pg.text_content('.gf-end p'),pg.text_content('.gf-end p'))
+    pg.locator('.gf-root').screenshot(path='/tmp/endcard.png')
+    pg.click('.gf-end button');pg.wait_for_timeout(500)
     # beating level 4 opens the board automatically
     pg.evaluate("()=>localStorage.setItem('gf-adv',JSON.stringify({l1:{t:40,c:15},l2:{t:70,c:28},l3:{t:95,c:30}}))")
     pg.evaluate('()=>gfTest.openAdv(4)');pg.wait_for_timeout(600)
