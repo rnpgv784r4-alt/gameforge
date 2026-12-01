@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-12-01m';
+window.GF_BUILD='2026-12-01n';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -160,6 +160,43 @@ textarea#idea{width:100%;min-height:120px;border:0;border-radius:18px;padding:14
 .gf-btn{position:absolute;border-radius:50%;border:4px solid rgba(255,255,255,.8);color:#fff;font-family:Nunito,system-ui,sans-serif;font-weight:800;font-size:18px;box-shadow:0 6px 16px rgba(8,20,120,.3);transition:transform .35s cubic-bezier(.34,1.56,.64,1);display:grid;place-items:center;touch-action:none;cursor:pointer}
 .gf-jump{right:max(26px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));width:96px;height:96px;background:rgba(255,210,63,.8);color:#3a2a00}
 .gf-fire{right:max(136px,calc(env(safe-area-inset-right) + 110px));bottom:max(46px,env(safe-area-inset-bottom));width:84px;height:84px;background:rgba(255,90,54,.85)}
+/* PvP special weapons: the Blast button turns into the weapon (icon + ammo) until it runs out */
+.gf-root .gf-fire.gf-wpn{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:0;font-style:normal!important}
+.gf-root .gf-fire.gf-wpn .gf-wi{font-size:34px;line-height:1;transform:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.gf-root .gf-fire.gf-wpn .gf-wa{font:900 15px/1 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.55);border-radius:9px;padding:2px 7px;margin-top:3px;letter-spacing:.02em;text-shadow:none;-webkit-text-stroke:0}
+.gf-root .gf-fire[data-w=laser]{background:radial-gradient(circle at 50% 35%,#ff7a8e,#c4122f 70%)!important;box-shadow:0 0 0 3px #ff3355,0 0 18px rgba(255,51,85,.7)!important}
+.gf-root .gf-fire[data-w=rpg]{background:conic-gradient(#ff2a2a calc(var(--lock,0)*360deg),rgba(40,30,20,.85) 0)!important;box-shadow:0 0 0 3px #ff8a1f!important}
+.gf-root .gf-fire[data-w=rpg].locked{box-shadow:0 0 0 4px #ff2a2a,0 0 22px rgba(255,42,42,.85)!important;animation:gfLockP .5s ease-in-out infinite alternate}
+.gf-root .gf-fire[data-w=flash]{background:radial-gradient(circle at 50% 35%,#ffffff,#b48cff 75%)!important;box-shadow:0 0 0 3px #e6dcff,0 0 16px rgba(180,140,255,.7)!important}
+.gf-root .gf-fire.charging{animation:gfCharge .12s linear infinite}
+@keyframes gfCharge{50%{transform:scale(1.08);filter:brightness(1.6)}}
+@keyframes gfLockP{to{transform:scale(1.07)}}
+/* Rocket lock-on reticle: fills up over 1 s, turns red when ready */
+.gf-lock{position:absolute;left:0;top:0;width:74px;height:74px;margin:-37px 0 0 -37px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:7}
+.gf-lock.on{opacity:1}
+.gf-lock i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ffd23f calc(var(--lock,0)*360deg),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(circle,transparent 58%,#000 60%);mask:radial-gradient(circle,transparent 58%,#000 60%)}
+.gf-lock i::after{content:'';position:absolute;inset:30px;border-radius:50%;background:#fff}
+.gf-lock b{position:absolute;left:50%;top:100%;transform:translateX(-50%);font:900 12px/1 system-ui,sans-serif;color:#ffd23f;letter-spacing:.12em;text-shadow:0 1px 2px #000;margin-top:4px}
+.gf-lock.ready i{background:#ff2a2a;animation:gfLockR .35s ease-in-out infinite alternate}
+.gf-lock.ready b{color:#ff4d4d}
+@keyframes gfLockR{to{transform:scale(.86)}}
+/* incoming Rocket: arrow on the screen edge pointing at it */
+.gf-mwarn{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;opacity:0;z-index:8;transition:opacity .15s}
+.gf-mwarn.on{opacity:1;animation:gfWarn .3s steps(2) infinite}
+.gf-mwarn i{position:absolute;left:-22px;top:-22px;width:44px;height:44px;display:grid;place-items:center;font:900 34px/1 system-ui,sans-serif;font-style:normal;color:#ff2a2a;text-shadow:0 0 10px #ff2a2a,0 2px 0 #000}
+.gf-mwarn b{position:absolute;left:-60px;top:24px;width:120px;text-align:center;font:900 13px/1 system-ui,sans-serif;color:#fff;background:#d21f1f;border-radius:8px;padding:4px 0;letter-spacing:.1em}
+@keyframes gfWarn{50%{opacity:.45}}
+/* Flash grenade: glitchy, blurred screen edges for 3 s (not a white-out) */
+.gf-glitch{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;z-index:6;
+  background:radial-gradient(ellipse at center,transparent 45%,rgba(180,140,255,.28) 72%,rgba(255,255,255,.55) 100%);
+  -webkit-backdrop-filter:blur(3px) saturate(1.6);backdrop-filter:blur(3px) saturate(1.6);
+  -webkit-mask:radial-gradient(ellipse at center,transparent 42%,#000 78%);mask:radial-gradient(ellipse at center,transparent 42%,#000 78%)}
+.gf-glitch.on{opacity:1;animation:gfGlitch .16s steps(2) infinite}
+.gf-glitch::before,.gf-glitch::after{content:'';position:absolute;inset:0;mix-blend-mode:screen}
+.gf-glitch::before{box-shadow:inset 14px 0 0 rgba(255,0,90,.45),inset -14px 0 0 rgba(0,240,255,.45)}
+.gf-glitch::after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.16) 0 2px,transparent 2px 7px);animation:gfScan .3s linear infinite}
+@keyframes gfGlitch{0%{transform:translate(2px,-1px)}50%{transform:translate(-3px,2px);filter:hue-rotate(40deg)}100%{transform:translate(1px,1px)}}
+@keyframes gfScan{to{background-position:0 7px}}
 .gf-btn.down{transform:scale(.92);transition-duration:.06s}
 .gf-dash{right:max(38px,calc(env(safe-area-inset-right) + 38px));bottom:max(140px,calc(env(safe-area-inset-bottom) + 140px));width:72px;height:72px;background:rgba(127,247,255,.85);color:#0b3a4a;font-size:16px}
 .gf-time.low{color:#ff6b81;animation:gflow .5s ease-in-out infinite alternate;transform-origin:left center}
@@ -1258,7 +1295,7 @@ function shopN(o){o=o&&typeof o==='object'?o:{};let ing=arr(o.ingredients,8).map
   return{place:txt(o.place,30,'Smoothie Stand'),item:txt(o.item,20,'Smoothie'),verb:txt(o.verb,10,'Blend'),ingredients:ing,time:Math.round(clamp(o.time,30,300,90)),goal:Math.round(clamp(o.goal,30,2000,150)),counter:hex(o.counter,'#ff6fae')};}
 function advN(a,P,Y,pt){if(!a||typeof a!=='object')return null;const c=a.core;
   return{bonus:one(a.bonus,['none','shield','laser','jet'],'none'),level:Math.round(clamp(a.level,0,9,0)),diff:one(a.diff,['easy','normal','hard'],'normal'),collapseT:clamp(a.collapseT,0.4,3,1.1),stillT:clamp(a.stillT,0.3,6,0.5),coreRate:clamp(a.coreRate,0.6,4,1.7),ringP:clamp(a.ringP,3,12,5.5),ringV:clamp(a.ringV,3,12,6.5),aimT:clamp(a.aimT,0.6,3,1.35),rocket:!!a.rocket,lock:one(a.lock,['none','boss','core','guards'],'none'),fallHurt:!!a.fallHurt,intro:txt(a.intro,140,''),pvp:!!a.pvp,pvpT:clamp(a.pvpT,3,30,10),
-    pads:arr(a.pads,8).map(d=>{d=d||{};return{k:one(d.k,['shield','jet'],'shield'),x:P(d.x),y:Y(d.y),z:P(d.z)};}),seats:arr(a.seats,6).map(pt).filter(Boolean),look:pt(a.look),portal:pt(a.portal),pvpN:Math.round(clamp(a.pvpN,2,6,2)),pvpMap:one(a.pvpMap,['deck','forge','drift'],'deck'),ringR:clamp(a.ringR,0,60,0),doomR:clamp(a.doomR,0,60,0),smash:a.smash===true,volcanoes:Math.round(clamp(a.volcanoes,0,14,0)),deck:clamp(a.deck,8,40,14),
+    pads:arr(a.pads,16).map(d=>{d=d||{};return{k:one(d.k,['shield','jet','laser','rpg','flash'],'shield'),x:P(d.x),y:Y(d.y),z:P(d.z),resp:clamp(d.resp,0,180,0)};}),seats:arr(a.seats,6).map(pt).filter(Boolean),look:pt(a.look),portal:pt(a.portal),pvpN:Math.round(clamp(a.pvpN,2,6,2)),pvpMap:one(a.pvpMap,['deck','forge','drift'],'deck'),ringR:clamp(a.ringR,0,60,0),doomR:clamp(a.doomR,0,60,0),smash:a.smash===true,volcanoes:Math.round(clamp(a.volcanoes,0,14,0)),deck:clamp(a.deck,8,40,14),
     debris:arr(a.debris,12).map(d=>{d=d||{};return{kind:one(d.kind,['fall','drift'],'fall'),x:P(d.x),y:Y(d.y),z:P(d.z),w:clamp(d.w,2,40,8),d:clamp(d.d,2,40,8),every:clamp(d.every,0.4,10,2),axis:one(d.axis,['x','z'],'x'),speed:clamp(d.speed,2,20,7)};}),
     lasers:arr(a.lasers,24).map(l=>{l=l||{};const m=l.move&&typeof l.move==='object'?{axis:one(l.move.axis,['x','z'],'z'),dist:clamp(l.move.dist,0.5,20,3),speed:clamp(l.move.speed,0.1,4,1)}:null;
       return{x:P(l.x),y:Y(l.y),z:P(l.z),len:clamp(l.len,1,30,6),axis:one(l.axis,['x','z'],'x'),on:clamp(l.on,0.3,20,1.5),off:clamp(l.off,0,20,1.5),ph:clamp(l.ph,0,20,0),n:Math.round(clamp(l.n,1,6,4)),hgt:clamp(l.hgt,0.5,8,4),move:m};}),
@@ -2458,7 +2495,9 @@ function create(root,spec,hooks){
       if(shield){item.add(new T.Mesh(GEO.sph(0.62,24,16),new T.MeshStandardMaterial({color:lin('#8fd8ff'),emissive:lin('#2a7fd0'),emissiveIntensity:0.6,transparent:true,opacity:0.45,roughness:0.05,depthWrite:false})));add(GEO.sph(0.2,12,8),glowM('#ffffff',0.9),0,0,0,item,false);}
       else{add(GEO.box(0.52,0.62,0.26),mat('#3b6fd8'),0,0,0,item);add(GEO.box(0.3,0.16,0.28),mat('#ffd23f'),0,0.12,0.01,item);
         for(const sx of[-0.2,0.2]){add(GEO.cyl(0.11,0.13,0.55,12),mat('#c9d2e0'),sx,-0.02,-0.2,item);const c=add(GEO.cone(0.12,0.42,12),glowM('#5fc8ff',0.85),sx,-0.5,-0.2,item,false);c.rotation.x=Math.PI;}}
+      if(WEAPONS[pd.k]){ring.material=glowM(WPN_COL[pd.k],0.5);while(item.children.length)item.remove(item.children[0]);wpnModel(pd.k,item);}
       PVP.pads.push({k:pd.k,g,item,ring,on:true});PVP.grabT[i]=0;});
+    wpnReset();
     // the portal: a spinning purple ring over the middle that drops bad guys
     if(A.portal){const g=new T.Group();g.position.set(A.portal[0],A.portal[1],A.portal[2]);world.add(g);
       const ring=add(new T.TorusGeometry(2.2,0.22,12,40),glowM('#c58cff',0.9),0,0,0,g,false);ring.rotation.x=Math.PI/2;
@@ -2472,6 +2511,111 @@ function create(root,spec,hooks){
     PVP.rocks=A.smash?solids.filter(q=>q.src&&q.kind!=='bounce'&&q.base.y<7):[];  // Asteroid Drift: every asteroid can be blasted apart
     const sb=document.createElement('div');sb.className='gf-pvpbig';root.appendChild(sb);PVP.big=sb;
     PVP.trail=pvpTrail(S.player.color);pvpSeat(0);}
+  // ---------- PvP special weapons: Laser, homing Rocket, Flash grenade (see WEAPONS) ----------
+  // Who decides a hit: the player who might get hit (their own iPad), like the normal rockets. The shooter's
+  // iPad sends what happened ('wpn' events: laser warn/fire, rpg fire/lost/boom, flash throw) and every iPad
+  // draws it; each iPad only ever checks the shots against its own Pip. A laser or rocket hit is lethal
+  // (all hearts) unless a shield is up: then the shield takes it and breaks. A flash slows you for 3 s.
+  const WPN_COL={laser:'#ff3355',rpg:'#ff8a1f',flash:'#e6dcff'};
+  const WPN={k:null,ammo:0,charge:0,dir:null,cd:0,prev:false,lockId:null,lockT:0,nagT:0,missiles:[],nades:[],beams:[],slowT:0,beep:0,yHist:[],prevDash:0,btnHTML:null,el:{}};
+  function wpnModel(k,item){
+    if(k==='laser'){add(GEO.box(0.22,0.26,0.9),mat('#2b2f3a'),0,0,0,item);add(GEO.cyl(0.07,0.07,0.5,10),glowM('#ff3355',0.9),0,0.04,0.55,item,false).rotation.x=Math.PI/2;add(GEO.box(0.1,0.3,0.14),mat('#ff3355'),0,-0.22,-0.15,item);}
+    else if(k==='rpg'){const tb=add(GEO.cyl(0.17,0.17,1.1,14),mat('#556b2f'),0,0,0,item);tb.rotation.x=Math.PI/2;const tip=add(GEO.cone(0.15,0.32,12),mat('#ff8a1f'),0,0,0.68,item);tip.rotation.x=Math.PI/2;add(GEO.box(0.08,0.26,0.1),mat('#2b2f3a'),0,-0.22,0.1,item);}
+    else{add(GEO.sph(0.26,16,12),new T.MeshStandardMaterial({color:lin('#cfd6e0'),metalness:0.7,roughness:0.25}),0,0,0,item);add(GEO.cyl(0.27,0.27,0.07,18),glowM('#e6dcff',0.95),0,0,0,item,false);add(GEO.cyl(0.05,0.05,0.16,8),mat('#2b2f3a'),0,0.3,0,item);}}
+  function wpnUI(){if(WPN.el.lock)return;const mk=(c,h)=>{const d=document.createElement('div');d.className=c;if(h)d.innerHTML=h;root.appendChild(d);return d;};
+    WPN.el.lock=mk('gf-lock','<i></i><b>LOCK</b>');WPN.el.warn=mk('gf-mwarn','<i>➤</i><b>MISSILE!</b>');WPN.el.glitch=mk('gf-glitch');}
+  function wpnBtn(){const b=q('.gf-fire');if(!b)return;if(WPN.btnHTML===null)WPN.btnHTML=b.innerHTML;
+    if(!WPN.k){b.innerHTML=WPN.btnHTML;b.classList.remove('gf-wpn','charging','locked');delete b.dataset.w;b.style.removeProperty('--lock');return;}
+    const W=WEAPONS[WPN.k];b.classList.add('gf-wpn');b.dataset.w=WPN.k;b.innerHTML='<span class="gf-wi">'+W.icon+'</span><span class="gf-wa">×'+WPN.ammo+'</span>';}
+  function wpnGive(k){if(!WEAPONS[k])return;wpnUI();WPN.k=k;WPN.ammo=WEAPONS[k].ammo;WPN.charge=0;WPN.lockT=0;WPN.lockId=null;WPN.cd=0.3;wpnBtn();
+    const gp=pl.p;burst(gp.x,gp.y+1,gp.z,14,WPN_COL[k]);Audio.play('charge',0.6,1.3);
+    toast(k==='laser'?'⚡ LASER! Tap Blast: a red warning beam, then ZAP (3 shots)':k==='rpg'?'🚀 ROCKET! Keep a player in front of you until the target turns red, then Blast':'💥 FLASH GRENADE! Blast to throw it: slows everyone near it',2600);}
+  function wpnDrop(){WPN.k=null;WPN.ammo=0;WPN.charge=0;WPN.lockId=null;WPN.lockT=0;wpnBtn();if(WPN.el.lock)WPN.el.lock.classList.remove('on','ready');}
+  function wpnClear(){for(const b of WPN.beams)wpnBeamGone(b);for(const m of WPN.missiles)world.remove(m.o);for(const n of WPN.nades)world.remove(n.o);WPN.beams=[];WPN.missiles=[];WPN.nades=[];}
+  function wpnReset(){wpnDrop();wpnClear();WPN.slowT=0;WPN.yHist=[];if(WPN.el.glitch)WPN.el.glitch.classList.remove('on');if(WPN.el.warn)WPN.el.warn.classList.remove('on');}
+  const wpnMuzzle=()=>v3(pl.p.x+Math.sin(pl.ry)*0.6,pl.p.y+1.0,pl.p.z+Math.cos(pl.ry)*0.6);
+  // a little aim help (like the blaster): toward the nearest player roughly in front, if nothing is in the way
+  function wpnAim(o,cosMin,range){const f=v3(Math.sin(pl.ry),0,Math.cos(pl.ry));let best=null,bd=1e9;
+    for(const[id,gh]of ghosts){const c=gh.m.position.clone();c.y+=0.9;const to=c.clone().sub(o),d=to.length();if(d>range||d<0.5)continue;const h=v3(to.x,0,to.z).normalize();if(h.dot(f)<cosMin)continue;if(camRay(o,c)<0.97)continue;if(d<bd){bd=d;best={id,c,dir:to.normalize()};}}
+    return best;}
+  function wpnBeam(o,d,len,warn,col){const b=beamObj(warn?'#ff2040':(col||'#ff3355'),warn?0.03:0.09);const a=v3(o[0],o[1],o[2]),e=a.clone().addScaledVector(v3(d[0],d[1],d[2]),len);b.set(a,e);
+    if(warn){b.core.material.opacity=0.0;b.halo.material.opacity=0.35;}WPN.beams.push({b,life:warn?WEAPONS.laser.charge:0.35,max:warn?WEAPONS.laser.charge:0.35,warn});return b;}
+  function wpnBeamGone(x){world.remove(x.b.g);const D=o=>{if(o&&o.dispose)o.dispose();};for(const m of new Set([x.b.core,x.b.halo])){D(m.material);if(!x.flash)D(m.geometry);}}
+  const wpnLen=(o,d,range)=>{const a=v3(o[0],o[1],o[2]);return range*camRay(a,a.clone().addScaledVector(v3(d[0],d[1],d[2]),range));};
+  const wpnScr=v=>{try{const p=v.clone().project(camera);return isFinite(p.x)&&isFinite(p.y)?p:null;}catch(e){return null;}};  // screen spot (null if not available)
+  const R3=v=>[Math.round(v.x*1000)/1000,Math.round(v.y*1000)/1000,Math.round(v.z*1000)/1000];
+  function wpnSend(m){if(hooks.onPvp)hooks.onPvp(Object.assign({t:'wpn'},m));}
+  function wpnMissile(id,o,d,tgt,me,mine,col){const W=WEAPONS.rpg;const m=miniRocket();m.scale.setScalar(1.7);const p=v3(o[0],o[1],o[2]),dir=v3(d[0],d[1],d[2]).normalize();m.position.copy(p);world.add(m);m.lookAt(p.clone().add(dir));
+    WPN.missiles.push({id,o:m,p,v:dir.multiplyScalar(W.speed),tgt,me,mine,lost:false,lostT:0,life:W.life,tr:pvpTrail(col||'#ff8a1f')});Audio.play('whoosh',0.8,0.8);
+    if(me){toast('🚀 A rocket is locked on you! Dash or fly up to shake it!',2200);WPN.beep=0;}}
+  function wpnNade(id,o,v,mine){const g=new T.Group();add(GEO.sph(0.2,12,8),new T.MeshStandardMaterial({color:lin('#cfd6e0'),metalness:0.7,roughness:0.25}),0,0,0,g);add(GEO.cyl(0.21,0.21,0.05,14),glowM('#e6dcff',0.95),0,0,0,g,false);
+    g.position.set(o[0],o[1],o[2]);world.add(g);WPN.nades.push({id,o:g,v:v3(v[0],v[1],v[2]),mine,age:0});Audio.play('whoosh',0.5,1.4);}
+  function shieldBreak(){const c=v3(pl.p.x,pl.p.y+1,pl.p.z);burst(c.x,c.y,c.z,26,'#8fd8ff');boom(c,0.8,6,4,5);Audio.play('crash',0.7,1.5);bonusClear();BON.kind='none';if(S.adv)S.adv.bonus='none';toast('🛡️ Your shield blocked it, and broke!',1800);}
+  // a Laser or Rocket hit MY Pip: lethal unless my shield takes it (spawn protection still counts)
+  function wpnStruck(by,k){if(mode!=='play'||PVP.freeze||pl.inv>0)return false;if(shieldUp()){shieldBreak();return true;}
+    PVP.hitBy=by;PVP.lethal=true;pl.inv=0;burst(pl.p.x,pl.p.y+1,pl.p.z,20,k==='laser'?'#ff3355':'#ff8a1f');hurt(Math.max(1,pl.hp),false,null);PVP.lethal=false;PVP.hitBy=null;return true;}
+  function wpnSlow(){const W=WEAPONS.flash;WPN.slowT=W.slow;wpnUI();WPN.el.glitch.classList.add('on');toast('💥 Flashed! You\'re slowed for 3 seconds',1600);Audio.play('buzzer',0.5,1.6);}
+  // something another player did with a weapon (sent by their iPad, passed on by the page)
+  function wpnRemote(m){if(!PVP.on||!m)return;const n=x=>Number.isFinite(+x)?+x:0,V=a=>Array.isArray(a)&&a.length===3?a.map(n):null;const o=V(m.o),d=V(m.d),id=String(m.id||'').slice(0,16);wpnUI();
+    if(m.k==='laser'&&o&&d){const W=WEAPONS.laser,dl=Math.hypot(...d)||1,dn=d.map(x=>x/dl);
+      if(m.st==='warn'){wpnBeam(o,dn,wpnLen(o,dn,W.range),true);Audio.play('pulsecharge',0.6,1.4);}
+      else if(m.st==='fire'){const len=Math.min(W.range,Math.max(0.5,n(m.len)||W.range));wpnBeam(o,dn,len,false,m.col);Audio.play('laser',0.8,0.8);
+        const c=v3(pl.p.x,pl.p.y+0.9,pl.p.z),a=v3(o[0],o[1],o[2]),dv=v3(dn[0],dn[1],dn[2]),tt=Math.max(0,Math.min(len,c.clone().sub(a).dot(dv)));
+        const miss=a.addScaledVector(dv,tt).distanceTo(c);WPN.last={miss:+miss.toFixed(2),tt:+tt.toFixed(2),len:+len.toFixed(2),inv:+pl.inv.toFixed(2),mode,fr:PVP.freeze};if(miss<W.hitR)wpnStruck(m.by,'laser');}}
+    else if(m.k==='rpg'){if(m.st==='fire'&&o&&d&&!WPN.missiles.some(x=>x.id===id))wpnMissile(id,o,d,String(m.tgt||''),!!m.me,false,m.col);
+      else{const M=WPN.missiles.find(x=>x.id===id);if(!M)return;if(m.st==='lost'){M.lost=true;}else if(m.st==='boom'){const P=V(m.p);if(P)M.p.set(P[0],P[1],P[2]);wpnBoom(M);}}}
+    else if(m.k==='flash'&&m.st==='throw'&&o){const v=V(m.v);if(v)wpnNade(id,o,v,false);}}
+  function wpnBoom(M){const i=WPN.missiles.indexOf(M);if(i<0)return;WPN.missiles.splice(i,1);world.remove(M.o);boom(M.p,1.3,14,10,7);burst(M.p.x,M.p.y,M.p.z,14,'#ff8a1f');Audio.play('crash',0.8,0.9);}
+  // my weapon, every frame while I hold one (fire = Blast held this frame)
+  function wpnUse(dt,fire){const k=WPN.k,W=WEAPONS[k],press=fire&&!WPN.prev,play=mode==='play'&&!PVP.freeze,btn=q('.gf-fire');WPN.cd-=dt;
+    if(k==='laser'){
+      if(WPN.charge>0){WPN.charge-=dt;btn.classList.add('charging');if(!play){WPN.charge=0;btn.classList.remove('charging');return;}
+        if(WPN.charge<=0){btn.classList.remove('charging');const o=wpnMuzzle(),d=WPN.dir,od=R3(o),dd=R3(d),len=wpnLen(od,dd,W.range);
+          wpnBeam(od,dd,len,false,S.player.color);Audio.play('laser',0.9,0.8);wpnSend({k,st:'fire',o:od,d:dd,len:Math.round(len*100)/100});
+          WPN.ammo--;WPN.cd=W.cd;if(WPN.ammo<=0)wpnDrop();else wpnBtn();}}
+      else if(press&&play&&WPN.cd<=0){const o=wpnMuzzle(),t2=wpnAim(o,0.94,W.range);WPN.dir=t2?t2.dir:v3(Math.sin(pl.ry),0,Math.cos(pl.ry));pl.ry=Math.atan2(WPN.dir.x,WPN.dir.z);
+        WPN.charge=W.charge;const od=R3(o),dd=R3(WPN.dir);wpnBeam(od,dd,wpnLen(od,dd,W.range),true);Audio.play('pulsecharge',0.7,1.4);wpnSend({k,st:'warn',o:od,d:dd});}}
+    else if(k==='rpg'){const o=wpnMuzzle(),t2=play?wpnAim(o,W.cone,W.range):null;
+      if(t2&&t2.id===WPN.lockId)WPN.lockT=Math.min(W.lock,WPN.lockT+dt);else{WPN.lockId=t2?t2.id:null;WPN.lockT=0;}
+      const ready=!!t2&&WPN.lockT>=W.lock,L=WPN.el.lock;btn.style.setProperty('--lock',(WPN.lockT/W.lock).toFixed(3));btn.classList.toggle('locked',ready);
+      if(t2){const sp=wpnScr(t2.c)||{x:0,y:0},r=root.getBoundingClientRect();L.style.left=((sp.x+1)/2*r.width)+'px';L.style.top=((1-sp.y)/2*r.height)+'px';L.style.setProperty('--lock',(WPN.lockT/W.lock).toFixed(3));L.classList.add('on');L.classList.toggle('ready',ready);
+        if(ready&&!WPN.wasReady)Audio.play('ding',0.6,1.6);}else L.classList.remove('on','ready');WPN.wasReady=ready;
+      WPN.nagT-=dt;
+      if(press&&play){if(ready){const id=Math.random().toString(36).slice(2,9),od=R3(o),dd=R3(t2.dir);wpnMissile(id,od,dd,t2.id,false,true,S.player.color);wpnSend({k,st:'fire',id,o:od,d:dd,tgt:t2.id});WPN.ammo=0;wpnDrop();}
+        else if(WPN.nagT<=0){WPN.nagT=1.5;Audio.play('tick',0.5,1);toast(t2?'Hold steady… locking on':'Turn toward a player to lock on',1200,1);}}}
+    else if(k==='flash'&&press&&play){const o=wpnMuzzle(),f=v3(Math.sin(pl.ry),0,Math.cos(pl.ry)),v=f.multiplyScalar(W.throwV).add(v3(pl.v.x*0.4,W.up,pl.v.z*0.4)),id=Math.random().toString(36).slice(2,9);
+      wpnNade(id,R3(o),R3(v),true);wpnSend({k,st:'throw',id,o:R3(o),v:R3(v)});WPN.ammo=0;wpnDrop();}}
+  // every frame on every iPad: beams fade, rockets home in, grenades fly; my own Pip checks what hits it
+  function wpnStep(dt){
+    for(let i=WPN.beams.length-1;i>=0;i--){const x=WPN.beams[i];x.life-=dt;const f=Math.max(0,x.life/x.max);
+      if(x.warn){x.b.halo.material.opacity=0.2+0.3*Math.abs(Math.sin(t*22));x.b.width(1+(1-f)*0.6);}else{x.b.core.material.opacity=0.95*f;x.b.halo.material.opacity=0.6*f;x.b.width(0.4+f);}
+      if(x.life<=0){wpnBeamGone(x);WPN.beams.splice(i,1);}}
+    const me=v3(pl.p.x,pl.p.y+0.9,pl.p.z),live=mode==='play'&&!PVP.freeze;
+    // shaking a rocket: a dash, or a big height change in half a second (jetpack, bounce pad, drop)
+    WPN.yHist.push([t,pl.p.y]);while(WPN.yHist.length&&WPN.yHist[0][0]<t-0.5)WPN.yHist.shift();const dy=WPN.yHist.length?Math.abs(pl.p.y-WPN.yHist[0][1]):0;
+    const dashed=pl.dashT>0&&WPN.prevDash<=0;WPN.prevDash=pl.dashT;let warnM=null,wd=1e9;
+    for(let i=WPN.missiles.length-1;i>=0;i--){const M=WPN.missiles[i],W=WEAPONS.rpg;M.life-=dt;
+      if(!M.lost){let tp=null;if(M.me)tp=me;else{const gh=ghosts.get(M.tgt);if(gh){tp=gh.m.position.clone();tp.y+=0.9;}}
+        if(!tp)M.lost=true;else{const want=tp.clone().sub(M.p).normalize(),cur=M.v.clone().normalize(),ang=Math.acos(Math.max(-1,Math.min(1,cur.dot(want))));
+          if(ang>1e-3){const k2=Math.min(1,W.turn*dt/ang);cur.lerp(want,k2).normalize();}M.v.copy(cur).multiplyScalar(W.speed);}}
+      else M.lostT+=dt;
+      M.p.addScaledVector(M.v,dt);M.o.position.copy(M.p);M.o.lookAt(M.p.clone().add(M.v));if(Math.random()<dt*45)trailPuff(M.o,M.tr);
+      if(M.me&&!M.lost&&live){const d2=M.p.distanceTo(me);
+        if(d2<W.shakeR&&(dashed||dy>W.shake)){M.lost=true;wpnSend({k:'rpg',st:'lost',id:M.id});toast('Lock broken! 🎉',1200,1);Audio.play('whoosh',0.8,1.3);}
+        else if(d2<W.hitR){wpnSend({k:'rpg',st:'boom',id:M.id,p:R3(M.p)});wpnBoom(M);wpnStruck(null,'rpg');continue;}
+        if(d2<wd){wd=d2;warnM=M;}}
+      if(M.life<=0||M.lostT>1.4||(M.life<W.life-0.15&&inSolid(M.p))){wpnBoom(M);continue;}}
+    // incoming-rocket warning: an arrow at the screen edge pointing at it, and faster beeps as it gets close
+    const WE=WPN.el.warn;if(WE){if(warnM){const sp=wpnScr(warnM.p)||{x:0,y:-1,z:0};let ax=sp.x,ay=sp.y;if(sp.z>1){ax=-ax;ay=-ay;}const ang=Math.atan2(-ay,ax);
+        const r=root.getBoundingClientRect(),ex=r.width/2+Math.cos(ang)*r.width*0.4,ey=r.height/2+Math.sin(ang)*r.height*0.38;WE.style.left=ex+'px';WE.style.top=ey+'px';WE.firstChild.style.transform='rotate('+ang+'rad)';WE.classList.add('on');
+        WPN.beep-=dt;if(WPN.beep<=0){Audio.play('blip',0.7,1.9);WPN.beep=Math.max(0.1,Math.min(0.6,wd/30));}}else WE.classList.remove('on');}
+    for(let i=WPN.nades.length-1;i>=0;i--){const N=WPN.nades[i],W=WEAPONS.flash;N.age+=dt;N.v.y-=18*dt;const prev=N.o.position.clone();N.o.position.addScaledVector(N.v,dt);N.o.rotation.x+=dt*9;
+      if(N.age>0.08&&inSolid(N.o.position)){N.o.position.copy(prev);N.v.y=Math.abs(N.v.y)*0.35;N.v.x*=0.55;N.v.z*=0.55;}
+      if(N.age>=W.fuse||N.o.position.y<killY){const P=N.o.position;world.remove(N.o);WPN.nades.splice(i,1);
+        const fl=add(GEO.sph(1,16,12),glowM('#ffffff',0.9),P.x,P.y,P.z,world,false);WPN.beams.push({b:{g:fl,core:fl,halo:fl,width(k){fl.scale.setScalar(W.radius*(1.6-k*0.6));}},life:0.35,max:0.35,warn:false,flash:true});
+        boom(P,1,10,6,6);burst(P.x,P.y,P.z,24,'#e6dcff');Audio.play('crash',0.8,1.6);Audio.play('zap',0.6,1.2);
+        if(!N.mine&&live&&P.distanceTo(me)<=W.radius)wpnSlow();}}
+    if(WPN.slowT>0){WPN.slowT-=dt;if(WPN.slowT<=0&&WPN.el.glitch)WPN.el.glitch.classList.remove('on');}}
   // my seat: start pad i of n, facing the middle (seat -1 = waiting on the lookout for the next round)
   function pvpSeat(i){const A=S.adv;PVP.seat=i;const sp=i>=0&&A.seats[i]?A.seats[i]:(A.look||[0,8,-30]);
     PVP.spawn.set(sp[0],sp[1]+0.01,sp[2]);PVP.face=Math.atan2(-sp[0],-sp[2]);
@@ -2481,7 +2625,7 @@ function create(root,spec,hooks){
       if(alt)PVP.spawn.set(alt.base.x,alt.base.y+0.01,alt.base.z);}pl.p.copy(PVP.spawn);pl.safe.copy(PVP.spawn);pl.v.set(0,0,0);pl.ground=null;pl.dashT=0;pl.airDash=false;
     pl.ry=PVP.face;yaw=PVP.face+Math.PI;camSnap();pl.inv=Math.max(pl.inv,1.2);camHold=0;}
   // new round: full hearts, no power-ups, back on my pad, portal bad guys gone
-  function pvpReset(){bonusClear();BON.kind='none';BON.endT=null;if(S.adv)S.adv.bonus='none';pl.hp=S.player.hp;pl.inv=0;runT=0;PVP.atk=null;
+  function pvpReset(){bonusClear();wpnReset();BON.kind='none';BON.endT=null;if(S.adv)S.adv.bonus='none';pl.hp=S.player.hp;pl.inv=0;runT=0;PVP.atk=null;
     for(const r of PVP.rshots)world.remove(r.o);PVP.rshots=[];for(const e of PVP.pool)pvpSleep(e);for(const q of[...PVP.doom,...PVP.rocks]){q.gone=false;q.g.visible=true;q.pvDoom=0;q.pvDoomed=false;q.pvShake=0;q.pvGrow=0;q.g.scale.setScalar(1);q.g.rotation.set(0,0,0);}PVP.erupt=null;pvpPlace();mode='play';q('.gf-end').classList.remove('on');lastHud='';}
   function pvpOps(){return[...ghosts.values()];}
   // rocket smoke trail in the shooter's colour, so you can see who is firing at you
@@ -2515,6 +2659,7 @@ function create(root,spec,hooks){
     if(PVP.bigT>0){PVP.bigT-=dt;if(PVP.bigT<=0)pvpBig('');}
     stepArena(dt);
     const play=mode==='play'&&!PVP.freeze;
+    wpnStep(dt);
     PVP.pads.forEach((P2,i)=>{P2.item.visible=P2.on;P2.item.rotation.y+=dt*1.6;P2.item.position.y=1.35+Math.sin(t*2+i)*0.15;P2.ring.material.opacity=P2.on?0.45+0.2*Math.sin(t*4):0.12;
       PVP.grabT[i]=Math.max(0,(PVP.grabT[i]||0)-dt);
       if(play&&P2.on&&PVP.grabT[i]<=0){const gp=P2.g.position;if(Math.hypot(pl.p.x-gp.x,pl.p.z-gp.z)<1.4&&pl.p.y>gp.y-0.6&&pl.p.y<gp.y+2.4){PVP.grabT[i]=0.6;if(hooks.onPvp)hooks.onPvp({t:'grab',i,k:P2.k});}}});
@@ -2523,7 +2668,7 @@ function create(root,spec,hooks){
     for(const op of pvpOps()){const fx=op.fx|0;
       if(!op.bub){const b=new T.Mesh(GEO.sph(1.15,24,16),new T.MeshStandardMaterial({color:lin('#8fd8ff'),emissive:lin('#2a7fd0'),emissiveIntensity:0.5,transparent:true,opacity:0.22,depthWrite:false}));b.position.y=0.85;op.m.add(b);op.bub=b;
         const j=add(GEO.cone(0.18,0.7,12),glowM('#5fc8ff',0.8),0,-0.1,-0.25,op.m,false);j.rotation.x=Math.PI;op.jet=j;}
-      op.bub.visible=!!(fx&1);op.jet.visible=!!(fx&2);if(fx&2)op.jet.scale.set(1,0.7+Math.random()*0.6,1);}
+      op.bub.visible=!!(fx&1);op.jet.visible=!!(fx&2);if(fx&4&&Math.random()<dt*14){const P=op.m.position;puff(P.x+(Math.random()-.5),P.y+0.4+Math.random()*1.4,P.z+(Math.random()-.5),{v:[0,0.6,0],life:0.5,s:0.12,grow:1.5,c0:[0.85,0.75,1],c1:[0.5,0.3,1],op:0.85,add:true});}if(fx&2)op.jet.scale.set(1,0.7+Math.random()*0.6,1);}
     // host: every bad guy chases the nearest Pip (me or a friend)
     if(!PVP.puppet){const ps=[pl.p,...pvpOps().map(o=>o.m.position)];for(const e of PVP.pool){if(!e.alive||e.pvSleep)continue;let best=null,bd=1e9;for(const q2 of ps){const d=Math.hypot(q2.x-e.pos.x,q2.z-e.pos.z);if(d<bd){bd=d;best=q2;}}e.pvT=best;}}
     for(let i=PVP.rshots.length-1;i>=0;i--){const r=PVP.rshots[i];r.life-=dt;r.o.position.addScaledVector(r.v,dt);let dead=r.life<=0;
@@ -3041,9 +3186,9 @@ function create(root,spec,hooks){
     if(respawn){pl.p.copy(pl.safe);pl.v.set(0,0,0);pl.ground=null;}
     if(n>0&&shieldUp()){shieldHit();return;}
     if(evt)emit(evt);
-    if(n>0&&pl.inv<=0){pl.hp-=n;pl.inv=1.2;if(!evt)emit('hurt');const f=q('.gf-flash');f.style.opacity='0.45';setTimeout(()=>f.style.opacity='0',120);
+    if(n>0&&pl.inv<=0){if(PVP.on)(WPN.hurts=WPN.hurts||[]).push({n,by:PVP.hitBy,fell:!!PVP.fell,lethal:!!PVP.lethal,p:R3(pl.p),t:+runT.toFixed(2)});pl.hp-=n;pl.inv=1.2;if(!evt)emit('hurt');const f=q('.gf-flash');f.style.opacity='0.45';setTimeout(()=>f.style.opacity='0',120);
       if(push){pl.v.x=push.x*9;pl.v.z=push.z*9;pl.v.y=6;}
-      if(PVP.on){if(hooks.onPvp)hooks.onPvp({t:'ouch',by:PVP.hitBy,fall:!!PVP.fell});if(pl.hp<=0){pl.hp=0;burst(pl.p.x,pl.p.y+1,pl.p.z,24,'#ffd23f');boom(v3(pl.p.x,pl.p.y+1,pl.p.z),0.8,6,6,4);PVP.freeze=true;bonusClear();BON.kind='none';pvpSeat(-1);pvpBig("You're out!\nWatch from the lookout");}}else if(pl.hp<=0)end(false,'Out of hearts.');}
+      if(PVP.on){if(hooks.onPvp)hooks.onPvp({t:'ouch',by:PVP.hitBy,fall:!!PVP.fell,lethal:!!PVP.lethal});if(pl.hp<=0){pl.hp=0;wpnReset();burst(pl.p.x,pl.p.y+1,pl.p.z,24,'#ffd23f');boom(v3(pl.p.x,pl.p.y+1,pl.p.z),0.8,6,6,4);PVP.freeze=true;bonusClear();BON.kind='none';pvpSeat(-1);pvpBig("You're out!\nWatch from the lookout");}}else if(pl.hp<=0)end(false,'Out of hearts.');}
   }
   function end(win,why){if(mode!=='play')return;mode=win?'win':'lose';emit(win?'win':'lose');Audio.stopMusic();
     const box=q('.gf-end');box.querySelector('h2').textContent=win?'You did it!':'Oh no!';
@@ -3117,7 +3262,7 @@ function create(root,spec,hooks){
       if(s.pad&&s.pad.scale.y<1)s.pad.scale.y=Math.min(1,s.pad.scale.y+dt*4);
     }
     advPre(dt);if(PVP.on)stepPvp(dt);
-    const P=S.player,spd=3+P.speed*0.7,g=12+P.gravity*3,jv=Math.sqrt(2*g*(0.8+P.jump*0.3));
+    const P=S.player,spd=(3+P.speed*0.7)*(PVP.on&&WPN.slowT>0?WEAPONS.flash.slowK:1),g=12+P.gravity*3,jv=Math.sqrt(2*g*(0.8+P.jump*0.3));
     if(mode==='play'){
       runT+=dt;
       let ix=inp.jx+PAD.lx,iz=inp.jy+PAD.ly;const K=inp.keys;
@@ -3164,7 +3309,7 @@ function create(root,spec,hooks){
       if(pl.p.y<killY&&PVP.on&&PVP.freeze){pvpPlace();}
       else if(pl.p.y<killY&&PVP.on){Audio.play('splash',0.7,1);pl.safe.copy(PVP.spawn);PVP.hitBy=PVP.atk&&t-PVP.atkT<6?PVP.atk:null;PVP.fell=true;hurt(1,true);PVP.hitBy=null;PVP.fell=false;pvpPlace();}
       else if(pl.p.y<killY){if(S.theme.floor==='lava')hurt(1,true,null,'lava');else if(S.adv&&S.adv.fallHurt){Audio.play('splash',0.7,1);hurt(1,true);}else{Audio.play('splash',0.7,1);hurt(0,true);}}
-      pl.inv-=dt;pl.fireCd-=dt;if((inp.fire||PAD.fire)&&pl.fireCd<=0&&!PVP.freeze)fire();
+      pl.inv-=dt;pl.fireCd-=dt;{const fh=!!(inp.fire||PAD.fire);if(PVP.on&&WPN.k){wpnUse(dt,fh);if(!WPN.k)WPN.hold=true;}else if(fh&&!WPN.hold&&pl.fireCd<=0&&!PVP.freeze)fire();if(!fh)WPN.hold=false;WPN.prev=fh;}  // after a weapon's last shot, let go of Blast before the blaster fires again
       for(const h of hazards){const inRect=Math.abs(pl.p.x-h.x)<h.w/2+0.2&&Math.abs(pl.p.z-h.z)<h.d/2+0.2;
         if(h.type==='lava'){if(inRect&&pl.p.y<=h.y+0.3&&pl.p.y>h.y-1.2){pl.safeT=0;hurt(1,true,null,'lava');}}
         else if(h.type==='spikes'){if(inRect&&pl.p.y<h.y+0.6&&pl.p.y>h.y-1){pl.safeT=0;hurt(1,false);pl.v.y=9;}}
@@ -3284,6 +3429,7 @@ function create(root,spec,hooks){
     toast,
     // test hook used by test/t_adv.py (not used by the game itself)
     debug(cmd,a,b,c){if(cmd==='cam')return{yaw,pitch,ry:pl.ry,moveYaw:CAMR.moveYaw,gain:CAMR.gain,arm:CAMR.arm,held:CAMR.held,boost:CAMR.boost,reset:CAMR.reset};
+      if(cmd==='face'){pl.ry=+a||0;return true;}
       if(cmd==='setcam'){yaw=a;if(b!==undefined)pitch=b;CAMR.lastYaw=yaw;CAMR.manualT=0;return true;}
       if(cmd==='tp'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.safe.set(a,b,c);pl.ground=null;return true;}
       if(cmd==='nodes'&&ADV.core){for(const n of ADV.core.nodes)while(n.alive)nodeHit(n);return ADV.core.phase;}
@@ -3336,7 +3482,7 @@ function create(root,spec,hooks){
         debris:(ADV.debris||[]).reduce((n,D)=>n+D.live.length,0),drift:(()=>{for(const D of ADV.debris||[])for(const L of D.live)if(L.k==='drift'&&L.warn>0)return{p:[L.p.x,L.p.y,L.p.z],dir:[L.dir.x,L.dir.z]};return null;})(),lasersOn:(ADV.lasers||[]).filter(L=>L.state==='on').length,collGone:(ADV.coll||[]).filter(x=>x.gone).length,collArmed:(ADV.coll||[]).filter(x=>x.ct>=0).length,
         phaseGone:(ADV.phase||[]).filter(x=>x.gone).length,core:C?{phase:C.phase,hp:C.hp,drop:(ADV.drop||[]).filter(x=>x.gone).length,after:(ADV.after||[]).filter(x=>!x.gone).length}:null,locked:rocketLocked(),tesla:(ADV.fields||[]).filter(F=>F.tf).map(F=>({reach:+F.reach.toFixed(2),lit:(()=>{let n=0;for(let i=0;i<F.tf.col.length;i+=3)if(F.tf.col[i]>0.05)n++;return n;})()})),still:ADV.still?+ADV.still.t.toFixed(2):0,tAmb:!!ADV.tAmb,audio:Audio.ready(),rocketY:ADV.rocket?+ADV.rocket.R.position.y.toFixed(2):null,
         shrinkK:(ADV.shrink||[]).map(x=>+x.k.toFixed(2)),sentry:(ADV.sentries||[]).map(e=>e.las.st),sentryMdl:(ADV.sentries||[]).map(e=>!!e.mdl),sprockets:enemies.filter(e=>e.type==='robot'&&!e.isBoss).map(e=>({mdl:!!e.mdl,anim:e.spr?e.spr.P.cur:null,ts:e.spr&&e.spr.P.acts.Run?+e.spr.P.acts.Run.timeScale.toFixed(2):null,lean:e.spr?+e.spr.lean.toFixed(3):0,sc:e.spr?+e.spr.sc.toFixed(3):0,vis:e.g.visible,hp:e.hp,alive:e.alive,pos:[+e.pos.x.toFixed(2),+e.pos.y.toFixed(2),+e.pos.z.toFixed(2)],ry:+e.g.rotation.y.toFixed(2)})),bossAlive:!!(boss&&boss.alive),endH:q('.gf-end').classList.contains('on')?q('.gf-end h2').textContent:null};},
-    state(){if(shop.on)return{p:null,ry:0,hp:0,c:shop.score,m:mode,t:+runT.toFixed(1)};return{p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],ry:+pl.ry.toFixed(2),hp:pl.hp,c:pl.coins,m:mode,t:+runT.toFixed(1),fx:(BON.sh?1:0)|(BON.jet==='on'&&!pl.ground?2:0)};},
+    state(){if(shop.on)return{p:null,ry:0,hp:0,c:shop.score,m:mode,t:+runT.toFixed(1)};return{p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],ry:+pl.ry.toFixed(2),hp:pl.hp,c:pl.coins,m:mode,t:+runT.toFixed(1),fx:(BON.sh?1:0)|(BON.jet==='on'&&!pl.ground?2:0)|(PVP.on&&WPN.slowT>0?4:0)};},
     // PvP arena controls, used by the page's match code
     pvp(cmd,a){if(!PVP.on)return null;
       if(cmd==='seat'){pvpSeat(a|0);return true;}
@@ -3346,7 +3492,9 @@ function create(root,spec,hooks){
       if(cmd==='big'){pvpBig(a&&a.txt,a&&a.ms);return true;}
       if(cmd==='score'){PVP.score=String(a||'');lastHud='';return true;}
       if(cmd==='pads'){(a||[]).forEach((on,i)=>{const p=PVP.pads[i];if(!p)return;on=!!on;if(p.on!==on){const gp=p.g.position;burst(gp.x,gp.y+1.3,gp.z,on?14:10,p.k==='shield'?'#8fd8ff':'#5fc8ff');if(on)Audio.play('chime',0.6,1.3);}p.on=on;});return true;}
-      if(cmd==='grant'){grantBonus(a,(S.adv&&S.adv.pvpT)||10);return true;}
+      if(cmd==='grant'){if(WEAPONS[a]){wpnGive(a);return true;}grantBonus(a,(S.adv&&S.adv.pvpT)||10);return true;}
+      if(cmd==='wpn'){wpnRemote(a);return true;}
+      if(cmd==='wpninfo')return{hurts:(WPN.hurts||[]).slice(-4),last:WPN.last||null,cd:+WPN.cd.toFixed(2),inv:+pl.inv.toFixed(2),k:WPN.k,ammo:WPN.ammo,charge:+WPN.charge.toFixed(2),lockId:WPN.lockId,lockT:+WPN.lockT.toFixed(2),missiles:WPN.missiles.map(m=>({id:m.id,tgt:m.tgt,me:m.me,lost:m.lost,p:R3(m.p)})),nades:WPN.nades.length,beams:WPN.beams.map(b=>b.warn?'warn':'beam'),slowT:+WPN.slowT.toFixed(2),btn:(q('.gf-fire')||{}).innerHTML||'',glitch:!!(WPN.el.glitch&&WPN.el.glitch.classList.contains('on')),warnOn:!!(WPN.el.warn&&WPN.el.warn.classList.contains('on')),lockOn:!!(WPN.el.lock&&WPN.el.lock.classList.contains('on')),ready:!!(WPN.el.lock&&WPN.el.lock.classList.contains('ready')),shield:shieldUp(),spd:(3+S.player.speed*0.7)*(WPN.slowT>0?WEAPONS.flash.slowK:1)};
       if(cmd==='shot'){if(a&&Array.isArray(a.o)&&Array.isArray(a.d))pvpShot(a.o,a.d,a.by,/^#[0-9a-f]{6}$/i.test(a.col||'')?a.col:'#cfd6e0');return true;}
       if(cmd==='color'){if(/^#[0-9a-f]{6}$/i.test(a||''))setHeroColor(a);return true;}
       if(cmd==='erupt'){pvpErupt();return true;}
@@ -3507,6 +3655,7 @@ function arenaDeck(n){
   put(0,8,-(far+9),4,4,'#2a3350');  // lookout: late joiners watch from here until the next round
   // bad-guy pool (asleep until the portal drops them): 2 of each
   const E=[];for(let k=0;k<6;k++){const ty=['robot','drone','slime'][k%3];E.push({type:ty,x:r2((k-2.5)*1.2),y:0,z:0,hp:ty==='slime'?1:2,speed:2,shoots:false,color:{slime:'#47d16a',drone:'#4dabff',robot:'#ff9f1c'}[ty],size:1,patrol:null});}
+  pads.push(...arenaWeapons('deck',n,{h}));
   const adv={level:0,rocket:false,lock:'none',fallHurt:true,pvp:true,pvpN:n,pvpMap:'deck',pvpT:10,deck,debris:[],lasers:[],fields:[],streams:[],core:null,
     pads,seats,look:[0,8,r2(-(far+9))],portal:[0,9,0]};
   return{title:'PvP Arena',note:'',theme:{sky:'#02030a',ground:'#3a3f4f',floor:'void',light:'night',decor:'crystals',env:'space'},style:'cartoon',camera:'third',kind:'adventure',
@@ -3533,6 +3682,7 @@ function arenaForge(n){
     const gx=Math.cos(b)*rb,gz=Math.sin(b)*rb;lasers.push({x:r2(gx),y:0,z:r2(gz),len:7,axis:Math.abs(Math.cos(b))>Math.abs(Math.sin(b))?'x':'z',on:1.6,off:2.2,ph:i*0.9,n:3,hgt:3,move:null});}
   let far=0;for(const s of seats)far=Math.max(far,Math.hypot(s[0],s[2]));
   put(0,8,-(far+9),4,4,'#3b2e2a');
+  pads.push(...arenaWeapons('forge',n,{}));
   const adv={level:0,rocket:false,lock:'none',fallHurt:true,pvp:true,pvpN:n,pvpMap:'forge',pvpT:10,deck:2*RING,ringR:RING,debris:[],lasers,fields:[],streams:[],core:null,
     pads,seats,look:[0,8,r2(-(far+9))],portal:[0,9,0],
     volcanoes:9};  // how many; buildVolcanoes scatters them far out (same spots on every iPad)
@@ -3557,9 +3707,10 @@ function arenaDrift(n){
   put(13,1.6,0,3.2,3.2,rock[0],{move:{axis:'y',dist:3.2,speed:0.45}});put(-13,1.6,0,3.2,3.2,rock[1],{move:{axis:'y',dist:3.2,speed:0.45}});
   const seats=[],pads=[];
   for(let i=0;i<n;i++){const a=Math.PI+i*2*Math.PI/n;const x=Math.cos(a)*OUT,z=Math.sin(a)*OUT;put(x,0,z,5,5,ARENA_SEAT_COL[i]);seats.push([r2(x),0,r2(z)]);
-    const b=a+Math.PI/n;pads.push({k:i%2?'jet':'shield',x:r2(Math.cos(b)*2.3),y:0,z:r2(Math.sin(b)*2.3)});}  // power-ups ring the centre rock
+    const b=a+Math.PI/n;pads.push({k:i%2?'jet':'shield',x:r2(Math.cos(b)*3),y:0,z:r2(Math.sin(b)*3)});}  // power-ups ring the centre rock (the Rocket sits in the middle)
   let far=0;for(const s of seats)far=Math.max(far,Math.hypot(s[0],s[2]));
   put(0,8,-(far+9),4,4,'#2a3350');
+  pads.push(...arenaWeapons('drift',n,{}));
   const adv={level:0,rocket:false,lock:'none',fallHurt:true,pvp:true,pvpN:n,pvpMap:'drift',pvpT:10,deck:14,doomR:OUT,smash:true,debris:[],lasers:[],fields:[],streams:[],core:null,
     pads,seats,look:[0,8,r2(-(far+9))],portal:[0,10,0]};
   return{title:'Asteroid Drift',note:'',theme:{sky:'#02030a',ground:'#3a3f4f',floor:'void',light:'night',decor:'crystals',env:'space'},style:'cartoon',camera:'third',kind:'adventure',
@@ -3567,8 +3718,29 @@ function arenaDrift(n){
     platforms:P,hazards:[],coins:[],checkpoints:[],enemies:arenaFoes(),boss:null,goal:{x:0,y:0,z:0},win:'pvp',timeLimit:0,music:'synthwave',zones:[],sounds:{},adv};
 }
 const ARENAS={deck:'Space Deck',forge:'Lava Forge',drift:'Asteroid Drift'};
+// ---------- PvP special weapons (picked up from perches like the shield and jetpack) ----------
+// While you hold one, it takes over the Blast button (icon + ammo); when the ammo runs out Blast comes back.
+// resp = seconds until the perch offers it again (an arena perch can override it with its own `resp`).
+const WEAPONS={
+  laser:{name:'Laser',icon:'⚡',ammo:3,resp:40,charge:0.75,range:45,cd:0.6,hitR:0.75},   // 0.75 s red warning beam, then a lethal beam
+  rpg:{name:'Rocket',icon:'🚀',ammo:1,resp:45,lock:1,range:38,cone:0.906,speed:15,turn:1.7,life:7,hitR:1.1,shake:3.2,shakeR:16}, // 1 s lock-on, homing
+  flash:{name:'Flash',icon:'💥',ammo:1,resp:20,throwV:12,up:6.5,fuse:1.2,radius:6.5,slow:3,slowK:0.45}};       // thrown, slows everyone near it but you
+// weapon perches for each arena (fair spots, away from start pads, Tesla gates and the portal drop zone)
+function arenaWeapons(map,n,info){const r2=v=>Math.round(v*100)/100,W=[];
+  if(map==='deck'){// greedy: the spots on the deck with the most room from cover blocks, pink pads, the middle and each other
+    const h=info.h,feat=[[0,0,3]];for(let i=0;i<n;i++){const a=Math.PI+i*2*Math.PI/n;feat.push([Math.cos(a)*3.4,Math.sin(a)*3.4,0.8],[Math.cos(a+Math.PI/n)*(h-1.6),Math.sin(a+Math.PI/n)*(h-1.6),1.1]);}
+    for(const k of['laser','rpg','flash']){let bx=0,bz=0,bv=-1;for(let x=-(h-1.6);x<=h-1.6;x+=0.5)for(let z=-(h-1.6);z<=h-1.6;z+=0.5){let v=1e9;for(const f of feat)v=Math.min(v,Math.hypot(f[0]-x,f[1]-z)-f[2]);if(v>bv+1e-6){bv=v;bx=x;bz=z;}}
+      W.push({k,x:r2(bx),y:0,z:r2(bz)});feat.push([bx,bz,h*0.7]);}}   // (picked spots push the next ones far away, so they spread round the deck)
+  else if(map==='forge'){W.push({k:'rpg',x:0,y:0.6,z:0});   // the little island in the lava pit
+    const gates=[],R=12;for(let i=0;i<n;i++)gates.push(Math.PI+i*2*Math.PI/n+Math.PI/n);
+    const clear=a=>Math.min(...gates.map(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))));
+    let best=0,bv=-1;for(let k=0;k<24;k++){const a=k*Math.PI/12,v=Math.min(clear(a),clear(a+Math.PI));if(v>bv){bv=v;best=a;}}
+    W.push({k:'laser',x:r2(Math.cos(best)*R),y:0,z:r2(Math.sin(best)*R)},{k:'flash',x:r2(Math.cos(best+Math.PI)*R),y:0,z:r2(Math.sin(best+Math.PI)*R)});}
+  else{const R=n>4?10.5:9.5,ang=k=>Math.PI+k*Math.PI/n+Math.PI/(2*n),k2=2*Math.floor(n/2);
+    W.push({k:'rpg',x:0,y:0,z:0},{k:'laser',x:r2(Math.cos(ang(0))*R),y:0.4,z:r2(Math.sin(ang(0))*R)},{k:'flash',x:r2(Math.cos(ang(k2))*R),y:0.4,z:r2(Math.sin(ang(k2))*R)});}
+  return W;}
 function arena(n,map){n=Math.max(2,Math.min(6,Math.round(+n)||2));return map==='forge'?arenaForge(n):map==='drift'?arenaDrift(n):arenaDeck(n);}
-return{create,normalize,demo,adventure,arena,ARENAS,ADV_NAMES,Audio,SFX,EVENTS,EV,MUSIC,AMB};
+return{create,normalize,demo,adventure,arena,ARENAS,WEAPONS,ADV_NAMES,Audio,SFX,EVENTS,EV,MUSIC,AMB};
 })();
 </script>
 <script>
@@ -4140,35 +4312,45 @@ function pvHostStep(){if(!isPv()||!net||!net.host)return;const now=performance.n
   if(ch||now-PV.sent>1000)pvPush();}
 setInterval(pvHostStep,100);
 // a player lost a heart (their own iPad says so). At 0 they're out; when only one player is left standing, they win.
-function pvOuch(victim){if(PV.st!=='play'||!(victim in PV.seats)||!(PV.sc[victim]>0))return;PV.sc[victim]--;
+function pvOuch(victim,lethal){if(PV.st!=='play'||!(victim in PV.seats)||!(PV.sc[victim]>0))return;if(lethal)PV.sc[victim]=0;else PV.sc[victim]--;  // lethal = Laser / Rocket hit
   const ps=pvPresent(),alive=Object.keys(PV.seats).filter(k=>ps.includes(k)&&PV.sc[k]>0);
   if(alive.length<=1)pvRoundOver(alive[0]||victim);pvPush();}
-function pvGrab(who,i){if(PV.st!=='play'||!(who in PV.seats)||!(i>=0&&i<PV.pads.length)||PV.pads[i])return;PV.pads[i]=performance.now()+PV.resp;const k=pvKinds()[i];
+// how long a perch stays empty after a grab: its own `resp`, else the weapon's (Engine.WEAPONS), else 30 s
+function pvResp(i){const pd=(game&&game.spec.adv.pads||[])[i]||{},W=Engine.WEAPONS&&Engine.WEAPONS[pd.k];return pd.resp>0?pd.resp*1000:W?W.resp*1000:PV.resp;}
+function pvGrab(who,i){if(PV.st!=='play'||!(who in PV.seats)||!(i>=0&&i<PV.pads.length)||PV.pads[i])return;PV.pads[i]=performance.now()+pvResp(i);const k=pvKinds()[i];
   if(who==='host')game.pvp('grant',k);else{const c=net.conns.get(who);if(c){try{c.send({t:'pvk',k});}catch(e){}}}pvPush();}
 function pvAgain(){if(net&&net.host){if(PV.st==='over'){pvNext(performance.now());pvPush();}else if(PV.st==='play'){pvStartCount(performance.now());pvPush();}}
   else if(net)pvSend({t:'pvr'});else{pvEnter();}}
 // things that happen in MY game
 function pvEvent(e){if(!isPv()||!e)return;const host=!net||net.host,me2=selfKey()||'host';
   if(e.t==='shot'){const m={t:'pvs',o:e.o,d:e.d,by:me2};pvSend(m);}
-  else if(e.t==='ouch'){if(host)pvOuch('host');else pvSend({t:'pvo'});}
+  else if(e.t==='ouch'){if(host)pvOuch('host',!!e.lethal);else pvSend({t:'pvo',lethal:!!e.lethal});}
+  else if(e.t==='wpn'){const m=pvWpnClean(e);if(m)pvSend(Object.assign(m,{t:'pvw',by:me2}));}
   else if(e.t==='grab'){if(host)pvGrab('host',e.i);else pvSend({t:'pvg',i:e.i});}
   else if(e.t==='ehit'&&!host)pvSend({t:'pve',i:e.i});
   else if(e.t==='rhit'){if(host)pvRock(e.i|0);else pvSend({t:'pvrk',i:e.i|0});}}
 // messages from the other iPads
 function pvMsg(d,from){if(!game||!isPv())return;const host=net&&net.host;
   if(d.t==='pvs'){const by=host?from:String(d.by||'');game.pvp('shot',{o:d.o,d:d.d,by,col:pvCol(by)});if(host)pvSendTo({t:'pvs',o:d.o,d:d.d,by:from},from);}
-  else if(host&&d.t==='pvo')pvOuch(from);
+  else if(host&&d.t==='pvo')pvOuch(from,d.lethal===true);
+  else if(d.t==='pvw'){const by=host?from:String(d.by||'').slice(0,64),m=pvWpnClean(d);if(!m)return;if(host)pvSendTo(Object.assign({},m,{t:'pvw',by}),from);
+    game.pvp('wpn',Object.assign(m,{by,col:pvCol(by),me:m.tgt!=null&&m.tgt===(selfKey()||'host')}));}
   else if(host&&d.t==='pvg')pvGrab(from,d.i|0);
   else if(host&&d.t==='pve')game.pvp('ehit',d.i|0);
   else if(host&&d.t==='pvrk')pvRock(d.i|0);
   else if(host&&d.t==='pvr')pvAgain();
-  else if(!host&&d.t==='pvk'&&(d.k==='shield'||d.k==='jet'))game.pvp('grant',d.k);
+  else if(!host&&d.t==='pvk'&&['shield','jet','laser','rpg','flash'].includes(d.k))game.pvp('grant',d.k);
   else if(!host&&d.t==='pven')game.pvp('eapply',d.e);
   else if(!host&&d.t==='pvev'){if(d.k==='erupt')game.pvp('erupt');else if(['crumble','smash','grow','rhit'].includes(d.k))game.pvp(d.k,d.i|0);}
   else if(!host&&d.t==='pvst'){const seats={},sc={};for(const k in(d.seats||{}))if(Object.keys(seats).length<PV_MAX)seats[String(k).slice(0,64)]=d.seats[k]|0;for(const k in(d.sc||{}))sc[String(k).slice(0,64)]=d.sc[k]|0;
     const tw={};for(const k in(d.tw||{}))if(k in seats)tw[String(k).slice(0,64)]=Math.max(0,Math.min(9,d.tw[k]|0));
     const ord=(Array.isArray(d.ord)?d.ord:[]).filter(x=>PV_ALL.includes(x)).slice(0,3);
-    pvApply({ord,tr:Math.max(0,Math.min(2,d.tr|0)),tw,fin:d.fin===true,map:['deck','forge','drift'].includes(d.map)?d.map:'deck',st:['wait','count','play','over'].includes(d.st)?d.st:'wait',cd:d.cd|0,n:Math.max(2,Math.min(4,d.n|0)),seats,sc,pads:Array.isArray(d.pads)?d.pads.slice(0,4):[],w:String(d.w||''),r:d.r|0});}}
+    pvApply({ord,tr:Math.max(0,Math.min(2,d.tr|0)),tw,fin:d.fin===true,map:['deck','forge','drift'].includes(d.map)?d.map:'deck',st:['wait','count','play','over'].includes(d.st)?d.st:'wait',cd:d.cd|0,n:Math.max(2,Math.min(PV_MAX,d.n|0)),seats,sc,pads:Array.isArray(d.pads)?d.pads.slice(0,16):[],w:String(d.w||''),r:d.r|0});}}
+// special-weapon events between iPads (see the engine's WEAPONS): only known kinds/steps, numbers, short ids
+function pvWpnClean(e){const K={laser:['warn','fire'],rpg:['fire','lost','boom'],flash:['throw']};if(!e||!K[e.k]||!K[e.k].includes(e.st))return null;
+  const V=a=>Array.isArray(a)&&a.length===3&&a.every(x=>Number.isFinite(+x)&&Math.abs(+x)<1e4)?a.map(x=>Math.round(+x*1000)/1000):null;
+  const m={k:e.k,st:e.st};if(e.id!=null)m.id=String(e.id).slice(0,16);for(const f of['o','d','v','p']){if(e[f]!=null){const v=V(e[f]);if(!v)return null;m[f]=v;}}
+  if(e.len!=null)m.len=Math.max(0,Math.min(60,+e.len||0));if(e.tgt!=null)m.tgt=String(e.tgt).slice(0,64);return m;}
 function openPvp(){const go=()=>{if(net)leave('');pvNewMatch();PV.map=PV.order[0];openGame(Engine.normalize(Engine.arena(2,PV.map)),{id:null,mine:false});hostRoom(0);};if(!needName(go))go();}
 $('pvpHost').addEventListener('click',openPvp);
 (function(){const box=$('arenaPick');if(!box)return;

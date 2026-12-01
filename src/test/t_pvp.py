@@ -124,7 +124,7 @@ with sync_playwright() as p:
     A.evaluate("()=>gfPvp.pvAgain()");A.wait_for_timeout(1200)
     ia,ib,ic=I(A),I(B),I(C)
     check('arena rebuilds for 3 players',ia['n']==3 and ib['n']==3 and ic['n']==3,[ia['n'],ib['n'],ic['n']])
-    check('3 seats, 3 power-up perches, 3 bounce pads',sorted([ia['seat'],ib['seat'],ic['seat']])==[0,1,2] and len(ia['pads'])==3 and ia['bounce']==3,[ia['seat'],ib['seat'],ic['seat'],ia['kinds'],ia['bounce']])
+    check('3 seats, 3 power-up perches (+3 weapon perches), 3 bounce pads',sorted([ia['seat'],ib['seat'],ic['seat']])==[0,1,2] and sum(k in('shield','jet') for k in ia['kinds'])==3 and sorted(k for k in ia['kinds'] if k not in('shield','jet'))==['flash','laser','rpg'] and ia['bounce']==3,[ia['seat'],ib['seat'],ic['seat'],ia['kinds'],ia['bounce']])
     cols=sorted([I(A)['col'],I(B)['col'],I(C)['col']]);check('3 players, 3 different pad-colour suits',cols==sorted(['#4dc3ff','#ff9f1c','#47d16a']),cols)
     A.wait_for_timeout(6000);ia,ic=I(A),I(C);check('3-player round starts',not ia['freeze'] and not ic['freeze'],[ia['freeze'],ic['freeze']])
     sc=C.text_content('.gf-coins').upper();check('score line lists all 3',all(n in sc for n in['HOSTY','GUESTY','YOU']),sc)

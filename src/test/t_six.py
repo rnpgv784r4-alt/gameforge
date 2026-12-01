@@ -72,8 +72,8 @@ with sync_playwright() as p:
     ia=I(A);check('the match starts with 5 other Pips',not ia['freeze'] and ia['ops']==5,[ia['freeze'],ia['ops']])
     for m in['forge','drift']:
         for n in(5,6):
-            s=A.evaluate("([n,m])=>{const s=Engine.normalize(Engine.arena(n,m));return[s.adv.seats.length,s.adv.pads.length,s.adv.pvpN]}",[n,m])
-            check(m+' supports %d players'%n,s==[n,n,n],s)
+            s=A.evaluate("([n,m])=>{const s=Engine.normalize(Engine.arena(n,m));return[s.adv.seats.length,s.adv.pads.filter(p=>p.k==='shield'||p.k==='jet').length,s.adv.pvpN,s.adv.pads.filter(p=>p.k!=='shield'&&p.k!=='jet').map(p=>p.k).sort().join()]}",[n,m])
+            check(m+' supports %d players (+ laser, rocket, flash perches)'%n,s==[n,n,n,'flash,laser,rpg'],s)
     check('no page errors',not errs,errs[:3])
     b.close()
 print('ALL PASS' if not fails else 'FAILED: '+', '.join(fails))
