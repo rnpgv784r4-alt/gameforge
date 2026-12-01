@@ -683,7 +683,9 @@ function create(root,spec,hooks){
       if(ok&&t0>0.02&&t0<best)best=t0;}
     return best;}
   // auto-centering (called once per play step with how hard Pip is being pushed)
-  function camAuto(dt,push){CAMR.manualT+=dt;
+  // snap-back speed: quicker everywhere, quickest in battle arenas (CAM_SNAP.pvp)
+  const CAM_SNAP={adv:{f:1.6,idle:0.6,hold:1},pvp:{f:2.4,idle:0.35,hold:0.6}};
+  function camAuto(dt,push){CAMR.manualT+=dt;const SN=PVP.on?CAM_SNAP.pvp:CAM_SNAP.adv,F=SN.f;
     const hs=Math.hypot(pl.v.x,pl.v.z),moving=push>0.15&&hs>1.2,ground=!!pl.ground,manual=!!inp.cam||!!PAD.rx||!!inp.keys.q||!!inp.keys.e;
     if(moving&&!CAMR.wasMoving)CAMR.boost=1;                       // starting to move
     if(ground!==CAMR.wasGround&&(moving||!ground))CAMR.boost=Math.max(CAMR.boost,0.8);  // take off / land
@@ -691,14 +693,14 @@ function create(root,spec,hooks){
     // standing still for over 1 s: swing round behind Pip, whichever way he faces (not during the scenic lift ride)
     // (if the player looked around themselves while standing, keep their view until they move again)
     if(push>0.15||hs>1.2)CAMR.looked=false;else if(manual||camHold>0){if(!CAMR.looked&&CAMR.idleT>1){CAMR.gain=0;CAMR.vel=0;}CAMR.looked=true;}
-    CAMR.idleT=(push>0.15||hs>1.2||CAMR.looked||(ADV.on&&ADV.lifting))?0:(CAMR.idleT||0)+dt;const idle=CAMR.idleT>1;
-    const want=CAMR.reset>0||idle?1:(manual||camHold>0)?0:moving?(CAMR.manualT>0.35?1:0):0;
-    CAMR.gain+=(want-CAMR.gain)*Math.min(1,dt*(want>CAMR.gain?2.2:8));     // ease in slowly, let go fast
+    CAMR.idleT=(push>0.15||hs>1.2||CAMR.looked||(ADV.on&&ADV.lifting))?0:(CAMR.idleT||0)+dt;const idle=CAMR.idleT>SN.idle;
+    const want=CAMR.reset>0||idle?1:(manual||camHold>0)?0:moving?(CAMR.manualT>0.35/F?1:0):0;
+    CAMR.gain+=(want-CAMR.gain)*Math.min(1,dt*(want>CAMR.gain?2.2*F:8));     // ease in slowly, let go fast
     const target=pl.ry+Math.PI,diff=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
     const towardCam=Math.abs(diff)>2.45&&CAMR.reset<=0&&!idle;                     // running at the screen: don't spin round
-    const k=(1.6+3.2*CAMR.boost+(CAMR.reset>0?4:0))*CAMR.gain*(towardCam?0:1);
-    const vm=idle?2.4:3.6,wantVel=Math.max(-vm,Math.min(vm,diff*k));
-    CAMR.vel+=(wantVel-CAMR.vel)*Math.min(1,dt*(idle?3:9));yaw+=CAMR.vel*dt;
+    const k=(1.6*F+3.2*CAMR.boost+(CAMR.reset>0?4:0))*CAMR.gain*(towardCam?0:1);
+    const vm=(idle?2.4:3.6)*F,wantVel=Math.max(-vm,Math.min(vm,diff*k));
+    CAMR.vel+=(wantVel-CAMR.vel)*Math.min(1,dt*(idle?3*F:9*F));yaw+=CAMR.vel*dt;
     if(CAMR.gain>0.5&&!manual)pitch+=(CAM_PITCH-pitch)*Math.min(1,dt*(CAMR.reset>0?4:1.2));}
   const ghosts=new Map();
   const evLast={},evOnce=new Set();
@@ -1303,6 +1305,7 @@ function create(root,spec,hooks){
   const BON={kind:'none',sh:null,st:'off',fade:0,mega:false,gun:null,beams:[]};
   // PvP arena state. The engine only knows "me" and "the other Pip" (the one ghost in the room).
   // The page runs the match (scores, countdown, power-up timers) and talks to the other iPad.
+  const PVP_FALLS=5;   // battle arenas: falls per round before you're out (falls never cost hearts)
   const PVP={erupt:null,doom:[],rocks:[],seatSolid:null,on:false,seat:0,spawn:new T.Vector3(),face:0,freeze:false,puppet:false,pads:[],rshots:[],grabT:[],score:'',big:null,bigT:0,hitBy:null,atk:null,atkT:-99,portal:null,pool:[],flash:0};
   function bonusStart(){bonusClear();BON.endT=null;const k=S.adv&&S.adv.bonus;BON.kind=k||'none';
     if(k==='shield'){const g=new T.Group();const b=new T.Mesh(GEO.sph(1.15,28,20),new T.MeshStandardMaterial({color:lin('#8fd8ff'),emissive:lin('#2a7fd0'),emissiveIntensity:0.5,transparent:true,opacity:0.22,roughness:0.05,metalness:0.1,depthWrite:false}));
@@ -1386,7 +1389,7 @@ function create(root,spec,hooks){
   // The engine knows "me" plus the other Pips (ghosts). The page runs the match: seats, scores, countdown,
   // power-up timers and the portal bad guys (the host's iPad moves them, the others copy what it sends).
   function pvpInit(){
-    PVP.on=false;PVP.pads=[];PVP.rshots=[];PVP.freeze=false;PVP.puppet=false;PVP.score='';PVP.pool=[];PVP.portal=null;if(PVP.big){PVP.big.remove();PVP.big=null;}
+    PVP.on=false;PVP.pads=[];PVP.rshots=[];PVP.freeze=false;PVP.puppet=false;PVP.score='';PVP.pool=[];PVP.portal=null;if(PVP.big){PVP.big.remove();PVP.big=null;}root.classList.remove('gf-pvp');
     const A=S.adv;if(!A||!A.pvp)return;PVP.on=true;PVP.freeze=true;
     // power-up perches: glowing ring with the power-up floating over it
     A.pads.forEach((pd,i)=>{const shield=pd.k==='shield';const g=new T.Group();g.position.set(pd.x,pd.y,pd.z);world.add(g);
@@ -1409,7 +1412,7 @@ function create(root,spec,hooks){
     // Asteroid Drift: the outer asteroids (incl. start pads) that crumble in sudden death
     PVP.doom=A.doomR?solids.filter(q=>q.src&&Math.abs(Math.hypot(q.base.x,q.base.z)-A.doomR)<1.2&&q.base.y<0.5):[];PVP.erupt=null;
     PVP.rocks=A.smash?solids.filter(q=>q.src&&q.kind!=='bounce'&&q.base.y<7):[];  // Asteroid Drift: every asteroid can be blasted apart
-    const sb=document.createElement('div');sb.className='gf-pvpbig';root.appendChild(sb);PVP.big=sb;
+    const sb=document.createElement('div');sb.className='gf-pvpbig';root.appendChild(sb);PVP.big=sb;root.classList.add('gf-pvp');
     PVP.trail=pvpTrail(S.player.color);pvpSeat(0);}
   // ---------- PvP special weapons: Laser, homing Rocket, Flash grenade (see WEAPONS) ----------
   // Who decides a hit: the player who might get hit (their own iPad), like the normal rockets. The shooter's
@@ -1525,7 +1528,7 @@ function create(root,spec,hooks){
       if(alt)PVP.spawn.set(alt.base.x,alt.base.y+0.01,alt.base.z);}pl.p.copy(PVP.spawn);pl.safe.copy(PVP.spawn);pl.v.set(0,0,0);pl.ground=null;pl.dashT=0;pl.airDash=false;
     pl.ry=PVP.face;yaw=PVP.face+Math.PI;camSnap();pl.inv=Math.max(pl.inv,1.2);camHold=0;}
   // new round: full hearts, no power-ups, back on my pad, portal bad guys gone
-  function pvpReset(){bonusClear();wpnReset();BON.kind='none';BON.endT=null;if(S.adv)S.adv.bonus='none';pl.hp=S.player.hp;pl.inv=0;runT=0;PVP.atk=null;
+  function pvpReset(){PVP.falls=0;bonusClear();wpnReset();BON.kind='none';BON.endT=null;if(S.adv)S.adv.bonus='none';pl.hp=S.player.hp;pl.inv=0;runT=0;PVP.atk=null;
     for(const r of PVP.rshots)world.remove(r.o);PVP.rshots=[];for(const e of PVP.pool)pvpSleep(e);for(const q of[...PVP.doom,...PVP.rocks]){q.gone=false;q.g.visible=true;q.pvDoom=0;q.pvDoomed=false;q.pvShake=0;q.pvGrow=0;q.g.scale.setScalar(1);q.g.rotation.set(0,0,0);}PVP.erupt=null;pvpPlace();mode='play';q('.gf-end').classList.remove('on');lastHud='';}
   function pvpOps(){return[...ghosts.values()];}
   // rocket smoke trail in the shooter's colour, so you can see who is firing at you
@@ -1535,7 +1538,8 @@ function create(root,spec,hooks){
   function setHeroColor(hex){if(!hex||hex===S.player.color)return;S.player.color=hex;const vis=pl.mesh.visible,gun=BON.gun&&BON.gun.parent===pl.mesh?BON.gun:null;
     scene.remove(pl.mesh);pl.mesh=makeHero(hex);pl.mesh.visible=vis;scene.add(pl.mesh);if(gun)pl.mesh.add(gun);PVP.trail=pvpTrail(hex);}
   function pvpOp(){for(const g of ghosts.values())return g;return null;}
-  function pvpBig(txt,ms){const b=PVP.big;if(!b)return;b.textContent=txt||'';b.classList.toggle('on',!!txt);PVP.bigT=ms?ms/1000:0;}
+  // big = countdown / Fight! in the middle; small = a banner low on the screen (you're out, waiting, ...)
+  function pvpBig(txt,ms,small){const b=PVP.big;if(!b)return;b.textContent=txt||'';b.classList.toggle('small',!!small);b.classList.toggle('on',!!txt);PVP.bigT=ms?ms/1000:0;}
   function pvpShot(o,d,by,col){// another player's rocket, flying on MY screen: only it can hurt me
     const n=x=>Number.isFinite(+x)?+x:0;const p=v3(n(o[0]),n(o[1]),n(o[2])),dir=v3(n(d[0]),n(d[1]),n(d[2]));if(dir.length()<1e-3)return;dir.normalize();
     const sh=miniRocket();sh.position.copy(p);world.add(sh);sh.lookAt(p.clone().add(dir));
@@ -2059,8 +2063,9 @@ function create(root,spec,hooks){
   const joyEl=q('.gf-joy'),knob=joyEl.firstChild,hint=q('.gf-joyhint');
   function pdown(e){unlock();const r=root.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;
     if(DESK&&e.pointerType==='mouse'){if(e.button===1){camReset();e.preventDefault();}mouseBtns(e);try{canvas.setPointerCapture(e.pointerId);}catch(_){}return;}
-    if(x<r.width*0.45&&inp.joy===null){inp.joy={id:e.pointerId,x,y};joyEl.style.left=x+'px';joyEl.style.top=y+'px';joyEl.style.display='block';hint.style.display='none';}
-    else if(inp.cam===null){inp.cam={id:e.pointerId,x:e.clientX,y:e.clientY};const n=performance.now();if(n-CAMR.lastTap<320)camReset();CAMR.lastTap=n;}
+    // a new touch on the left always takes the stick (heals a stick whose finger-up iOS never sent)
+    if(x<r.width*0.45&&(inp.joy===null||inp.joy.id!==e.pointerId)){inp.joy={id:e.pointerId,x,y};joyEl.style.left=x+'px';joyEl.style.top=y+'px';joyEl.style.display='block';hint.style.display='none';}
+    else if(x>=r.width*0.45){inp.cam={id:e.pointerId,x:e.clientX,y:e.clientY};const n=performance.now();if(n-CAMR.lastTap<320)camReset();CAMR.lastTap=n;}
     try{canvas.setPointerCapture(e.pointerId);}catch(_){}}
   // desktop mouse: hold left = walk toward the pointer, hold right + drag = turn the camera (from e.buttons, so chords work)
   function mouseBtns(e){const r=root.getBoundingClientRect(),b=e.buttons|0;
@@ -2068,9 +2073,18 @@ function create(root,spec,hooks){
     if(b&2){if(!inp.cam)inp.cam={id:e.pointerId,x:e.clientX,y:e.clientY};}else if(inp.cam&&inp.cam.id===e.pointerId)inp.cam=null;
     mouseLit('l',!!(b&1));mouseLit('r',!!(b&2));}
   function pmove(e){if(DESK&&e.pointerType==='mouse'){const c=inp.cam;mouseBtns(e);if(!(c&&inp.cam))return;}if(inp.joy&&e.pointerId===inp.joy.id){const r=root.getBoundingClientRect();let dx=e.clientX-r.left-inp.joy.x,dy=e.clientY-r.top-inp.joy.y;const l=Math.hypot(dx,dy),m=55;if(l>m){dx*=m/l;dy*=m/l;}inp.jx=dx/m;inp.jy=dy/m;knob.style.transform='translate('+dx+'px,'+dy+'px)';}
-    else if(inp.cam&&e.pointerId===inp.cam.id){CAMR.manualT=0;yaw-=(e.clientX-inp.cam.x)*(fp()?0.006:0.008);if(fp())fpPitch=Math.min(0.75,Math.max(-0.75,fpPitch-(e.clientY-inp.cam.y)*0.004));else pitch=Math.min(1.2,Math.max(0.08,pitch+(e.clientY-inp.cam.y)*0.005));inp.cam.x=e.clientX;inp.cam.y=e.clientY;camHold=1.5;}}
-  function pup(e){if(e.pointerType==='mouse'&&DESK){mouseBtns(e);return;}if(inp.joy&&e.pointerId===inp.joy.id){inp.joy=null;inp.jx=inp.jy=0;joyEl.style.display='none';knob.style.transform='';}if(inp.cam&&e.pointerId===inp.cam.id)inp.cam=null;}
-  canvas.addEventListener('pointerdown',pdown);canvas.addEventListener('pointermove',pmove);canvas.addEventListener('pointerup',pup);canvas.addEventListener('pointercancel',pup);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+    else if(inp.cam&&e.pointerId===inp.cam.id){CAMR.manualT=0;yaw-=(e.clientX-inp.cam.x)*(fp()?0.006:0.008);if(fp())fpPitch=Math.min(0.75,Math.max(-0.75,fpPitch-(e.clientY-inp.cam.y)*0.004));else pitch=Math.min(1.2,Math.max(0.08,pitch+(e.clientY-inp.cam.y)*0.005));inp.cam.x=e.clientX;inp.cam.y=e.clientY;camHold=(PVP.on?CAM_SNAP.pvp:CAM_SNAP.adv).hold;}}
+  function joyOff(){inp.joy=null;inp.jx=inp.jy=0;joyEl.style.display='none';knob.style.transform='';}
+  function pup(e){if(e.pointerType==='mouse'&&DESK){mouseBtns(e);return;}if(inp.joy&&e.pointerId===inp.joy.id)joyOff();if(inp.cam&&e.pointerId===inp.cam.id)inp.cam=null;}
+  // Stuck-stick guards: iOS sometimes loses the finger-up (a popup over the game, a swipe from the screen edge,
+  // a notification). Catch finger-ups anywhere on the page, when the game loses the finger, and when no finger is
+  // left on the screen at all; and let go when the app is hidden.
+  function touchesNone(e){if(e.touches&&e.touches.length===0){if(inp.joy)joyOff();inp.cam=null;}}
+  function letGo(){if(inp.joy)joyOff();inp.cam=null;inp.fire=false;inp.jhold=false;}
+  canvas.addEventListener('pointerdown',pdown);canvas.addEventListener('pointermove',pmove);canvas.addEventListener('pointerup',pup);canvas.addEventListener('pointercancel',pup);
+  canvas.addEventListener('lostpointercapture',pup);window.addEventListener('pointerup',pup,true);window.addEventListener('pointercancel',pup,true);
+  window.addEventListener('touchend',touchesNone,true);window.addEventListener('touchcancel',touchesNone,true);
+  window.addEventListener('blur',letGo);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')letGo();});canvas.addEventListener('contextmenu',e=>e.preventDefault());
   function btn(el,down,up){el.addEventListener('pointerdown',e=>{e.preventDefault();unlock();el.classList.add('down');down();});const u=()=>{el.classList.remove('down');if(up)up();};el.addEventListener('pointerup',u);el.addEventListener('pointercancel',u);el.addEventListener('pointerleave',u);}
   btn(q('.gf-jump'),()=>{pl.jumpBuf=0.15;inp.jhold=true;},()=>{inp.jhold=false;});
   btn(q('.gf-fire'),()=>{inp.fire=true;},()=>{inp.fire=false;});
@@ -2207,7 +2221,7 @@ function create(root,spec,hooks){
     if(mode==='play'){
       runT+=dt;
       let ix=inp.jx+PAD.lx,iz=inp.jy+PAD.ly;const K=inp.keys;
-      if(PAD.rx||PAD.ry){CAMR.manualT=0;yaw-=PAD.rx*dt*2.8;if(fp())fpPitch=Math.min(0.75,Math.max(-0.75,fpPitch-PAD.ry*dt*1.8));else pitch=Math.min(1.2,Math.max(0.08,pitch+PAD.ry*dt*1.4));camHold=1.5;}
+      if(PAD.rx||PAD.ry){CAMR.manualT=0;yaw-=PAD.rx*dt*2.8;if(fp())fpPitch=Math.min(0.75,Math.max(-0.75,fpPitch-PAD.ry*dt*1.8));else pitch=Math.min(1.2,Math.max(0.08,pitch+PAD.ry*dt*1.4));camHold=(PVP.on?CAM_SNAP.pvp:CAM_SNAP.adv).hold;}
       if(K.a||K.arrowleft)ix-=1;if((K.d&&!DESK)||K.arrowright)ix+=1;
       if(inp.mwalk){const r=root.getBoundingClientRect();let sx=r.width/2,sy=r.height*0.58;try{const v=pl.p.clone();v.y+=0.6;v.project(camera);if(isFinite(v.x)&&isFinite(v.y)){sx=(v.x+1)/2*r.width;sy=(1-v.y)/2*r.height;}}catch(_){}
         const dx=inp.mwalk.x-sx,dy=inp.mwalk.y-sy,l=Math.hypot(dx,dy);if(l>18){const m=Math.min(1,(l-18)/60);ix+=dx/l*m;iz+=dy/l*m;}}if(K.w||K.arrowup)iz-=1;if(K.s||K.arrowdown)iz+=1;if(K.q){yaw+=dt*2.2;CAMR.manualT=0;}if(K.e){yaw-=dt*2.2;CAMR.manualT=0;}
@@ -2250,7 +2264,12 @@ function create(root,spec,hooks){
           if(Math.hypot(pl.v.x,pl.v.z)>2){pl.stepT-=dt;if(pl.stepT<=0){pl.stepT=0.3;emit('step');}}else pl.stepT=0.05;}}
       else pl.safeT=0;
       if(pl.p.y<killY&&PVP.on&&PVP.freeze){pvpPlace();}
-      else if(pl.p.y<killY&&PVP.on){Audio.play('splash',0.7,1);pl.safe.copy(PVP.spawn);PVP.hitBy=PVP.atk&&t-PVP.atkT<6?PVP.atk:null;PVP.fell=true;hurt(1,true);PVP.hitBy=null;PVP.fell=false;pvpPlace();}
+      else if(pl.p.y<killY&&PVP.on){Audio.play('splash',0.7,1);pl.safe.copy(PVP.spawn);
+        // falling off costs no hearts; the PVP_FALLS-th fall of the round knocks you out
+        PVP.falls=(PVP.falls||0)+1;const left=PVP_FALLS-PVP.falls;
+        if(left<=0){PVP.hitBy=PVP.atk&&t-PVP.atkT<6?PVP.atk:null;PVP.fell=true;PVP.lethal=true;pl.inv=0;hurt(Math.max(1,pl.hp),true);PVP.lethal=false;PVP.hitBy=null;PVP.fell=false;}
+        else{pvpBig(left===1?'Careful! Next fall and you\'re out':'Fell off! '+left+' falls left',1800,true);pl.inv=Math.max(pl.inv,1.2);}
+        pvpPlace();}
       else if(pl.p.y<killY||(ADV.on&&ADV.lost&&!PVP.on)){ADV.lost=false;if(S.theme.floor==='lava')hurt(1,true,null,'lava');else if(S.adv&&S.adv.fallHurt){Audio.play('splash',0.7,1);hurt(1,true);}else{Audio.play('splash',0.7,1);hurt(0,true);}}
       pl.inv-=dt;pl.fireCd-=dt;{const fh=!!(inp.fire||PAD.fire);if(PVP.on&&WPN.k){wpnUse(dt,fh);if(!WPN.k)WPN.hold=true;}else if(fh&&!WPN.hold&&pl.fireCd<=0&&!PVP.freeze)fire();if(!fh)WPN.hold=false;WPN.prev=fh;}  // after a weapon's last shot, let go of Blast before the blaster fires again
       for(const h of hazards){const inRect=Math.abs(pl.p.x-h.x)<h.w/2+0.2&&Math.abs(pl.p.z-h.z)<h.d/2+0.2;
@@ -2375,6 +2394,7 @@ function create(root,spec,hooks){
       if(cmd==='face'){pl.ry=+a||0;CAMR.idleT=0;return true;}
       if(cmd==='setcam'){yaw=a;if(b!==undefined)pitch=b;CAMR.lastYaw=yaw;CAMR.manualT=0;if(!CAMR.looked){CAMR.gain=0;CAMR.vel=0;}CAMR.looked=true;return true;}
       if(cmd==='tp'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.safe.set(a,b,c);pl.ground=null;return true;}
+      if(cmd==='stick')return{on:!!inp.joy,id:inp.joy?inp.joy.id:null,jx:+inp.jx.toFixed(2),jy:+inp.jy.toFixed(2),cam:!!inp.cam};
       if(cmd==='pos'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.ground=null;return true;}
       if(cmd==='nodes'&&ADV.core){for(const n of ADV.core.nodes)while(n.alive)nodeHit(n);return ADV.core.phase;}
       if(cmd==='core'&&ADV.core){while(ADV.core.phase===2)coreHit();return ADV.core.phase;}
@@ -2433,7 +2453,7 @@ function create(root,spec,hooks){
       if(cmd==='puppet'){PVP.puppet=!!a;return true;}
       if(cmd==='freeze'){PVP.freeze=!!a;return true;}
       if(cmd==='reset'){pvpReset();return true;}
-      if(cmd==='big'){pvpBig(a&&a.txt,a&&a.ms);return true;}
+      if(cmd==='big'){pvpBig(a&&a.txt,a&&a.ms,a&&a.small);return true;}
       if(cmd==='score'){PVP.score=String(a||'');lastHud='';return true;}
       if(cmd==='pads'){(a||[]).forEach((on,i)=>{const p=PVP.pads[i];if(!p)return;on=!!on;if(p.on!==on){const gp=p.g.position;burst(gp.x,gp.y+1.3,gp.z,on?14:10,p.k==='shield'?'#8fd8ff':'#5fc8ff');if(on)Audio.play('chime',0.6,1.3);}p.on=on;});return true;}
       if(cmd==='grant'){if(WEAPONS[a]){wpnGive(a);return true;}grantBonus(a,(S.adv&&S.adv.pvpT)||10);return true;}
@@ -2454,7 +2474,7 @@ function create(root,spec,hooks){
       if(cmd==='ehit'){const e=PVP.pool[a|0];if(e&&e.alive&&!e.pvSleep){e.hp--;e.hit=0.3;if(e.hp<=0)pop(e);}return true;}
       if(cmd==='end'){a=a||{};PVP.freeze=true;mode=a.win?'win':'lose';emit(a.win?'win':'lose');const box=q('.gf-end');box.querySelector('h2').textContent=a.h||'';box.querySelector('p').textContent=a.p||'';box.querySelector('button').textContent=a.btn||'Rematch';box.classList.add('on');
         if(a.win)for(let i=0;i<5;i++)setTimeout(()=>burst(pl.p.x+(Math.random()-.5)*6,pl.p.y+3+Math.random()*3,pl.p.z+(Math.random()-.5)*6,30,null),i*180);return true;}
-      if(cmd==='info')return{volc:LV.volc?LV.volc.length:0,flowing:!!(LV.flow&&LV.flow.offset&&LV.flow.offset.y>0),movers:solids.filter(q=>q.src&&q.move&&q.base.y<7).length,rocks:PVP.rocks.map(q=>q.gone?0:1),seat:PVP.seat,n:S.adv.pvpN,freeze:PVP.freeze,puppet:PVP.puppet,hp:pl.hp,p:[pl.p.x,pl.p.y,pl.p.z],pads:PVP.pads.map(p=>p.on),kinds:PVP.pads.map(p=>p.k),bonus:BON.kind,sh:!!BON.sh,jet:BON.jet,endT:BON.endT,runT,rshots:PVP.rshots.length,col:S.player.color,trail:PVP.rshots.map(r=>r.tr[0].map(x=>+x.toFixed(2))),ghostCols:pvpOps().map(g=>g.col),shots:shots.length,big:PVP.big?PVP.big.textContent:'',mode,ops:ghosts.size,
+      if(cmd==='info')return{falls:PVP.falls||0,volc:LV.volc?LV.volc.length:0,flowing:!!(LV.flow&&LV.flow.offset&&LV.flow.offset.y>0),movers:solids.filter(q=>q.src&&q.move&&q.base.y<7).length,rocks:PVP.rocks.map(q=>q.gone?0:1),seat:PVP.seat,n:S.adv.pvpN,freeze:PVP.freeze,puppet:PVP.puppet,hp:pl.hp,p:[pl.p.x,pl.p.y,pl.p.z],pads:PVP.pads.map(p=>p.on),kinds:PVP.pads.map(p=>p.k),bonus:BON.kind,sh:!!BON.sh,jet:BON.jet,endT:BON.endT,runT,rshots:PVP.rshots.length,col:S.player.color,trail:PVP.rshots.map(r=>r.tr[0].map(x=>+x.toFixed(2))),ghostCols:pvpOps().map(g=>g.col),shots:shots.length,big:PVP.big?PVP.big.textContent:'',mode,ops:ghosts.size,
         en:PVP.pool.map(e=>({ty:e.type,on:e.alive&&!e.pvSleep,drop:+(e.pvDrop||0).toFixed(2),hp:e.hp,p:[+e.pos.x.toFixed(2),+e.pos.y.toFixed(2),+e.pos.z.toFixed(2)]})),map:S.adv.pvpMap,erupting:!!(PVP.erupt&&PVP.erupt.act>0),warn:!!(PVP.erupt&&PVP.erupt.warn>0),doom:PVP.doom.map(q=>q.gone?2:q.pvDoom?1:0),lasers:(ADV.lasers||[]).length,gravity:S.player.gravity,ground:pl.ground?+pl.ground.maxY.toFixed(2):null,portal:!!PVP.portal,bounce:solids.filter(x=>x.kind==='bounce').length};
       return null;},
     setGhosts(list){const seen=new Set();for(const g of list){if(!Array.isArray(g.p)||g.p.length<3)continue;seen.add(g.id);let gh=ghosts.get(g.id);

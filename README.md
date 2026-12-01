@@ -8,3 +8,4 @@
 - `src/test/t_weapons.py` — PvP special weapons: Laser (warning beam, dodge, lethal hit, 3 shots), homing Rocket (lock-on, warning, jetpack/dash breaks lock), Flash grenade (slow + glitch, thrower safe), Shield blocks one hit, perch respawn times.
 - `src/test/t_deep.py` — Level 3 "The Deep": float drop off the deck onto the lower tier, normal fall outside it, jump while floating, anti-gravity lift back up (10–15 s), hover at the top, camera pull-back.
 - `src/test/t_bgsound.py` — sound stops when the app goes to the background (home screen / another app) and picks up again on return, on the menu and in a level.
+- `src/test/t_stick.py` — the touch stick never stays stuck: a new left touch takes it over, finger-up anywhere / no fingers left / leaving the app / losing the finger all let go.

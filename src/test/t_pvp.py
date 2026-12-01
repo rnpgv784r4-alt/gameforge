@@ -115,6 +115,11 @@ with sync_playwright() as p:
     if ib['sh']:print('  (shield still up, fall costs nothing yet)')
     B.wait_for_timeout(100);ok=abs(ib['p'][0]-13)<0.6 and ib['p'][1]>-1
     check('falling off puts you back on your pad',ok,ib)
+    hp0=ib['hp'];ib=I(B);bn=B.text_content('.gf-pvpbig')
+    check('a fall costs no hearts, counts 1 of 5, small banner low on screen',ib['hp']==hp0 and ib['falls']==1 and 'falls left' in bn.lower() and B.evaluate("()=>document.querySelector('.gf-pvpbig').classList.contains('small')"),[ib['hp'],ib['falls'],bn])
+    for k in range(3):
+        B.wait_for_timeout(1400);D(B,'tp',30,-60,0);B.wait_for_timeout(700)
+    ib=I(B);check('4 falls: still in, same hearts, last-chance warning',ib['hp']==hp0 and ib['falls']==4 and 'next fall' in B.text_content('.gf-pvpbig').lower(),[ib['hp'],ib['falls'],B.text_content('.gf-pvpbig')])
     B.screenshot(path='/tmp/pvp_guest.png')
     # --- a third player joins mid-match: watches, then the arena grows to 3 seats ---
     C.goto('http://127.0.0.1:8775/index.html');C.wait_for_timeout(900)
@@ -160,9 +165,11 @@ with sync_playwright() as p:
     A.evaluate("()=>{gfPvp.PV.portal=60000}");A.evaluate("()=>gfPvp.pvAgain()");A.wait_for_timeout(1000)
     check('round 3 counts down','ROUND 3 OF 3' in C.text_content('.gf-pvpbig').upper(),C.text_content('.gf-pvpbig'))
     A.wait_for_timeout(6200)
-    for pg in(B,C):
-        for _ in range(4):
-            if I(pg)['hp']>0:zap(pg)
+    for k in range(5):   # GUESTY falls off 5 times: out, without losing a heart before that
+        if I(B)['hp']>0:D(B,'tp',30,-60,0);B.wait_for_timeout(1400)
+    ib=I(B);check('5th fall knocks you out',ib['hp']==0 and ib['seat']==-1 and 'OUT' in B.text_content('.gf-pvpbig').upper(),[ib['hp'],ib['falls'],B.text_content('.gf-pvpbig')])
+    for _ in range(4):
+        if I(C)['hp']>0:zap(C)
     A.wait_for_timeout(700)
     check('after all 3 arenas: HOSTY is the champion',"CHAMPION" in A.text_content('.gf-end h2').upper() and 'HOSTY IS THE CHAMPION' in B.text_content('.gf-end h2').upper() and 'play again' in B.text_content('.gf-end button').lower(),[A.text_content('.gf-end h2'),B.text_content('.gf-end h2'),B.text_content('.gf-end button')])
     A.evaluate("()=>gfPvp.pvAgain()");A.wait_for_timeout(900)
