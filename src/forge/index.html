@@ -1251,13 +1251,17 @@ function create(root,spec,hooks){
     if(moving&&!CAMR.wasMoving)CAMR.boost=1;                       // starting to move
     if(ground!==CAMR.wasGround&&(moving||!ground))CAMR.boost=Math.max(CAMR.boost,0.8);  // take off / land
     CAMR.wasMoving=moving;CAMR.wasGround=ground;CAMR.boost=Math.max(0,CAMR.boost-dt*1.25);CAMR.reset=Math.max(0,CAMR.reset-dt);
-    const want=CAMR.reset>0?1:(manual||camHold>0)?0:moving?(CAMR.manualT>0.35?1:0):0;
+    // standing still for over 1 s: swing round behind Pip, whichever way he faces (not during the scenic lift ride)
+    // (if the player looked around themselves while standing, keep their view until they move again)
+    if(push>0.15||hs>1.2)CAMR.looked=false;else if(manual||camHold>0){if(!CAMR.looked&&CAMR.idleT>1){CAMR.gain=0;CAMR.vel=0;}CAMR.looked=true;}
+    CAMR.idleT=(push>0.15||hs>1.2||CAMR.looked||(ADV.on&&ADV.lifting))?0:(CAMR.idleT||0)+dt;const idle=CAMR.idleT>1;
+    const want=CAMR.reset>0||idle?1:(manual||camHold>0)?0:moving?(CAMR.manualT>0.35?1:0):0;
     CAMR.gain+=(want-CAMR.gain)*Math.min(1,dt*(want>CAMR.gain?2.2:8));     // ease in slowly, let go fast
     const target=pl.ry+Math.PI,diff=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
-    const towardCam=Math.abs(diff)>2.45&&CAMR.reset<=0;                     // running at the screen: don't spin round
+    const towardCam=Math.abs(diff)>2.45&&CAMR.reset<=0&&!idle;                     // running at the screen: don't spin round
     const k=(1.6+3.2*CAMR.boost+(CAMR.reset>0?4:0))*CAMR.gain*(towardCam?0:1);
-    const wantVel=Math.max(-3.6,Math.min(3.6,diff*k));
-    CAMR.vel+=(wantVel-CAMR.vel)*Math.min(1,dt*9);yaw+=CAMR.vel*dt;
+    const vm=idle?2.4:3.6,wantVel=Math.max(-vm,Math.min(vm,diff*k));
+    CAMR.vel+=(wantVel-CAMR.vel)*Math.min(1,dt*(idle?3:9));yaw+=CAMR.vel*dt;
     if(CAMR.gain>0.5&&!manual)pitch+=(CAM_PITCH-pitch)*Math.min(1,dt*(CAMR.reset>0?4:1.2));}
   const ghosts=new Map();
   const evLast={},evOnce=new Set();
@@ -2930,9 +2934,9 @@ function create(root,spec,hooks){
     unlockAudio(){unlock();},
     toast,
     // test hook used by test/t_adv.py (not used by the game itself)
-    debug(cmd,a,b,c){if(cmd==='cam')return{yaw,pitch,ry:pl.ry,moveYaw:CAMR.moveYaw,gain:CAMR.gain,arm:CAMR.arm,held:CAMR.held,boost:CAMR.boost,reset:CAMR.reset};
-      if(cmd==='face'){pl.ry=+a||0;return true;}
-      if(cmd==='setcam'){yaw=a;if(b!==undefined)pitch=b;CAMR.lastYaw=yaw;CAMR.manualT=0;return true;}
+    debug(cmd,a,b,c){if(cmd==='cam')return{idleT:CAMR.idleT||0,yaw,pitch,ry:pl.ry,moveYaw:CAMR.moveYaw,gain:CAMR.gain,arm:CAMR.arm,held:CAMR.held,boost:CAMR.boost,reset:CAMR.reset};
+      if(cmd==='face'){pl.ry=+a||0;CAMR.idleT=0;return true;}
+      if(cmd==='setcam'){yaw=a;if(b!==undefined)pitch=b;CAMR.lastYaw=yaw;CAMR.manualT=0;if(!CAMR.looked){CAMR.gain=0;CAMR.vel=0;}CAMR.looked=true;return true;}
       if(cmd==='tp'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.safe.set(a,b,c);pl.ground=null;return true;}
       if(cmd==='pos'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.ground=null;return true;}
       if(cmd==='nodes'&&ADV.core){for(const n of ADV.core.nodes)while(n.alive)nodeHit(n);return ADV.core.phase;}

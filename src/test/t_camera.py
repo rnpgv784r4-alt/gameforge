@@ -1,7 +1,7 @@
 # Third-person follow camera: auto-centering behind Pip when he moves (and after free look), steady
 # controls while the stick is held (no running in circles), double-tap / R to reset, and the spring arm
 # pulling in when a block is between Pip and the camera.
-import os,math
+import os,time,math
 from playwright.sync_api import sync_playwright
 HERE=os.path.dirname(os.path.abspath(__file__))
 MOCK=os.path.join(HERE,'mock3.js')
@@ -43,6 +43,11 @@ with sync_playwright() as p:
     # running toward the camera: no 180 spin
     D('tp',0,0.05,0);W(200);y0=D('cam')['yaw'];pg.keyboard.down('s');W(1500);c=D('cam');pg.keyboard.up('s')
     check('running at the screen: camera does not spin round',ad(c['yaw'],y0)<0.5,(y0,c))
+    t0=time.time()
+    while time.time()-t0<8 and ad(D('cam')['yaw'],D('cam')['ry']+math.pi)>0.3:W(100)
+    c=D('cam');check('standing still over 1 s: camera swings round behind Pip',ad(c['yaw'],c['ry']+math.pi)<0.3,c)
+    D('face',1.2);W(400);c=D('cam');check('...not before 1 s',ad(c['yaw'],1.2+math.pi)>0.8,c)
+    W(2600);c=D('cam');check('...then behind whatever way he faces',ad(c['yaw'],1.2+math.pi)<0.3,c)
     # reset: R snaps the view behind Pip even when standing
     W(300);D('setcam',D('cam')['yaw']+2.2);W(300);pg.keyboard.press('r');W(1300);c=D('cam')
     check('R resets the view behind Pip',ad(c['yaw'],c['ry']+math.pi)<0.3,c)
