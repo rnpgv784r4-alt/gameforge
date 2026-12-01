@@ -28,5 +28,11 @@ for k,v in [('/*HOME_CSS*/',home_css+ecss+'\n'),('/*EDITOR_CSS*/',ed_css),('/*ED
     assert t.count(k)==1,k;t=t.replace(k,v)
 open(os.path.join(SITE,'index.html'),'w').write(t)
 print('built',len(t))
-open(os.path.join(SITE,'ai-setup.html'),'w').write(open(os.path.join(HERE,'ai_setup_template.html')).read())
+# the setup page shows the worker code to paste into Cloudflare: always the current ai/worker.js
+import html as _h,re as _re
+_a=open(os.path.join(HERE,'ai_setup_template.html')).read()
+_w=open(os.path.join(HERE,'ai','worker.js')).read()
+_a,_n=_re.subn(r'(<textarea id="code"[^>]*>)(.*?)(</textarea>)',lambda m:m.group(1)+_h.escape(_w,quote=False)+m.group(3),_a,count=1,flags=_re.S)
+assert _n==1,'worker textarea'
+open(os.path.join(SITE,'ai-setup.html'),'w').write(_a)
 print('ai-setup built')

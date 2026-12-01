@@ -1029,7 +1029,10 @@ function create(root,spec,hooks){
     GLB.libs=(async()=>(await js('loaders/GLTFLoader.js'))&&(await js('utils/SkeletonUtils.js'))&&!!(T.GLTFLoader&&T.SkeletonUtils&&T.AnimationMixer))();return GLB.libs;}
   function loadGLB(url){if(GLB.c[url])return GLB.c[url];
     GLB.c[url]=(async()=>{if(!(await loadLibs()))return null;const gltf=await new Promise((res,rej)=>new T.GLTFLoader().load(url,res,undefined,rej));
-      for(const c of gltf.animations)if(c.name==='Jump')c.tracks=c.tracks.filter(t=>!/\.position$/.test(t.name));GLB.v[url]=gltf;return gltf;})().catch(e=>{console.warn('model off: '+url,e);return null;});return GLB.c[url];}
+      for(const c of gltf.animations)if(c.name==='Jump')c.tracks=c.tracks.filter(t=>!/\.position$/.test(t.name));
+      // every copy of a model shares these shapes: never free them when a level is rebuilt (playing level 4 again
+      // from the menu freed the boss and drone shapes, and their next copies were invisible on iPhone)
+      try{gltf.scene.traverse(o=>{if(o.geometry)(o.geometry.userData=o.geometry.userData||{}).keep=true;});}catch(e){}GLB.v[url]=gltf;return gltf;})().catch(e=>{console.warn('model off: '+url,e);return null;});return GLB.c[url];}
   function loadPip(){if(PIP.load)return PIP.load;PIP.load=loadGLB('models/pip-comet.glb').then(G=>{if(!G)return false;PIP.gltf=G;PIP.ver++;return true;});return PIP.load;}
   // Cinder Scout (models/cinder-scout.glb): the explorer hero for Lava World. Same rig and clips as Pip
   // (Rig/Torso/Helmet/Port+StarboardArm/Leg; Idle, Run, Jump), so it is driven exactly like Pip.
@@ -2667,7 +2670,7 @@ function create(root,spec,hooks){
   }
   let raf=0,last=performance.now();
   function frame(now){raf=requestAnimationFrame(frame);if(COOL&&now-last<30)return;  /* phones: about 30 frames a second */
-    const dt=Math.min(0.033,(now-last)/1000);last=now;frame.steps=(frame.steps||0)+1;if(paused)return;try{step(dt);}catch(e){if(!frame.err){frame.err=1;console.error('game step failed',e);}}if(RS.fx&&RS.fx.mode===fxMode()){try{if(RS.fx.heat)RS.fx.heat.uniforms.time.value=LV.t;RS.fx.composer.render(dt);}catch(e){console.warn(e);RS.fx=null;if(T.sRGBEncoding)renderer.outputEncoding=T.sRGBEncoding;renderer.render(scene,camera);}}else renderer.render(scene,camera);sampleTop();if(hooks.onFrame)hooks.onFrame(dt);}
+    const dt=Math.min(0.033,(now-last)/1000);last=now;frame.steps=(frame.steps||0)+1;if(paused)return;try{step(dt);}catch(e){if(!frame.err){frame.err=1;console.error('game step failed',e);}}if(RS.fx&&RS.fx.mode===fxMode()){try{if(RS.fx.heat)RS.fx.heat.uniforms.time.value=LV.t;RS.fx.composer.render(dt);}catch(e){console.warn(e);RS.fx=null;if(T.sRGBEncoding)renderer.outputEncoding=T.sRGBEncoding;renderer.render(scene,camera);}}else{try{renderer.render(scene,camera);}catch(e){if(!frame.rerr){frame.rerr=String(e&&e.message||e).slice(0,160);console.error('render failed',e);}}}sampleTop();if(hooks.onFrame)hooks.onFrame(dt);}
   const ro=new ResizeObserver(()=>{const w=root.clientWidth,h=root.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);if(RS.fx){RS.fx.composer.setSize(w,h);if(RS.fx.ssao&&RS.fx.ssao.setSize)RS.fx.ssao.setSize(w,h);}camera.aspect=w/h;camera.fov=w<h?75:62;camera.updateProjectionMatrix();});ro.observe(root);
   build();raf=requestAnimationFrame(frame);
   return{
@@ -2715,6 +2718,15 @@ function create(root,spec,hooks){
       if(cmd==='fencebench'){const t0=performance.now();for(let i=0;i<a;i++)for(const L of ADV.lasers)L.fx.update(1/60);return(performance.now()-t0)/a;}
       if(cmd==='fencegeo'){const L=ADV.lasers[a];L.g.updateMatrixWorld&&L.g.updateMatrixWorld(true);const m=L.fx.group.children[0],g=m.geometry,at=k=>Array.from(g.attributes[k].array);return{world:L.g.matrixWorld?Array.from(L.g.matrixWorld.elements):null,pos:at('position'),prev:at('previous'),next:at('next'),side:at('side'),prog:at('progress'),rib:at('rib'),str:at('strength'),idx:Array.from(g.index.array),time:m.material.uniforms.time.value,
         coronas:L.fx.group.children.slice(1).map(c=>({p:[c.position.x,c.position.y,c.position.z],charge:c.material.uniforms.charge.value,size:c.material.uniforms.size.value,vis:c.visible})),cam:(()=>{camera.updateMatrixWorld&&camera.updateMatrixWorld(true);return{p:[camera.position.x,camera.position.y,camera.position.z],fov:camera.fov,m:camera.matrixWorldInverse?Array.from(camera.matrixWorldInverse.elements):null};})()};}
+      if(cmd==='glbKeep'){const o={};for(const u in GLB.v){let all=true;try{GLB.v[u].scene.traverse(x=>{if(x.geometry&&!(x.geometry.userData&&x.geometry.userData.keep))all=false;});}catch(x){}o[u]=all;}return o;}
+      if(cmd==='vis'){   // what the boss and his drones look like right now (shown in the screen-size check box)
+        const chain=o=>{const bad=[];let x=o;while(x){if(!x.visible)bad.push(x.name||x.type);if(x===scene)break;x=x.parent;}return x===scene?(bad.length?'hidden:'+bad.join('>'):'ok'):'not in scene';};
+        const wsc=o=>{if(!o)return null;o.updateMatrixWorld&&o.updateMatrixWorld(true);const e=o.matrixWorld&&o.matrixWorld.elements;return e?+Math.hypot(e[0],e[1],e[2]).toFixed(3):null;};
+        const meshes=o=>{let n=0,h=0;if(o)o.traverse(m=>{if(m.isMesh){n++;if(!m.visible)h++;}});return n+' ('+h+' hidden)';};
+        const C=ADV.core;const out={render:frame.rerr||'ok',calls:renderer.info&&renderer.info.render?renderer.info.render.calls:null,programs:renderer.info&&renderer.info.programs?renderer.info.programs.length:null};
+        if(C){out.boss={phase:C.phase,mdl:C.mdl,glb:!!GLB.v[BOSS_URL],g:chain(C.g),y:+C.g.position.y.toFixed(1),inner:C.inner?chain(C.inner):'none',scale:wsc(C.inner),meshes:meshes(C.inner),anim:C.P?C.P.cur:null};
+          out.drones=C.drones.map(D=>({mdl:D.mdl,g:chain(D.g),inner:D.inner?chain(D.inner):'none',scale:wsc(D.inner),meshes:meshes(D.inner),anim:D.P?D.P.cur:null}));}
+        return out;}
       if(cmd==='dread'&&ADV.core){const C=ADV.core,A=C.atk,f=v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)];return{mdl:C.mdl,sc:C.sc||0,anim:C.P?C.P.cur:null,phase:C.phase,hp:C.hp,glow:+C.glow.toFixed(2),shieldR:C.shieldR,pupil:C.mats&&C.mats['Pupil | obsidian']?C.mats['Pupil | obsidian'].map(m=>m.emissiveIntensity||0):null,
         atk:{st:A.st,q:A.q,tm:+A.tm.toFixed(2),tgt:f(A.tgt),muzzle:f(coreMuzzle(C))},drones:C.drones.map(D=>({mdl:D.mdl,st:D.st,anim:D.P?D.P.cur:null,next:+D.next.toFixed(2),pos:f(D.g.position),src:f(D.src),origin:!!D.origin})),
         rings:C.lrings.map(g=>({r:+g.r.toFixed(2),max:+g.max.toFixed(2),y:+g.y.toFixed(2),hit:g.hit,src:f(g.src)})),plane:ringPlane(C),ringP:C.ringP,ringV:C.ringV,inv:pl.inv,hpP:pl.hp};}

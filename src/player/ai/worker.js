@@ -51,6 +51,13 @@ export default {
     }
     // Playing together: each room code gets its own little relay that passes messages between the iPads.
     const path = new URL(request.url).pathname;
+    // Join alerts: the public half of this server's push key (made and kept by the server itself, see Room).
+    if (request.method === 'GET' && path === '/vapid') {
+      if (!okOrigin) return reply({ error: 'origin' }, 403);
+      if (!env.ROOMS) return reply({ error: 'setup' }, 501);
+      try { const r = await env.ROOMS.get(env.ROOMS.idFromName('__vapid')).fetch('https://room/__vapid'); return reply(await r.json()); }
+      catch (e) { return reply({ error: 'vapid' }, 500); }
+    }
     if (request.method === 'GET' && path.startsWith('/room/')) {
       if (!okOrigin) return new Response('origin', { status: 403 });
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
@@ -151,7 +158,13 @@ export default {
 };
 
 // One Room per 4-letter code. The host's iPad and up to 7 others connect by WebSocket;
-// the Room just passes their messages along. Nothing is stored.
+// the Room just passes their messages along.
+// Join alerts: if the host leaves the app (or iOS pauses it), the room waits for them instead of closing:
+// 90 seconds, or 10 minutes if they turned on alerts. Friends can still join, and each join sends the host
+// a push notification ("Someone joined room ABCD!") so they can come back and start. The only things kept
+// are the host's room key, their push address and when they left; they are deleted when the room ends.
+// The push signing key is made by the server the first time it's needed and kept in its own Room
+// ("__vapid"), so there is nothing to set up and no secret to paste anywhere.
 // Leaderboard names are 3-letter initials, arcade style: A-Z only, rude combos swapped for a fun one.
 const BAD3 = ['ASS','FUK','FUC','FCK','FUQ','FKU','SEX','KKK','FAG','DIK','DIC','DCK','COK','CUM','KUM','JIZ','TIT','POO','PEE','PIS','WTF','NIG','NGR','GAY','XXX','HOE','KYS','SUK','VAG','NAZ','SHT','STD','POS','SOB','BUM','FAT','UGH','DIE','KIL','GUN'];
 const OK3 = ['ACE','PIP','ZAP','JET','SKY','STAR'.slice(0, 3),'ORB','UFO'];
@@ -161,9 +174,60 @@ function cleanName(v) {
   return n;
 }
 
+const GRACE = 90 * 1000, GRACE_ALERTS = 10 * 60 * 1000;
+const PUSH_HOSTS = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64uText = str => b64u(new TextEncoder().encode(str));
+function cleanSub(x) {
+  try {
+    const u = new URL(String(x && x.endpoint || ''));
+    if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname)) return null;
+    return { endpoint: u.href.slice(0, 1000) };
+  } catch (e) { return null; }
+}
+
 export class Room extends DurableObject {
+  async vapid(withPrivate) {   // only reached from inside this worker (the public /vapid route gets the public half)
+    let k = await this.ctx.storage.get('vapid');
+    if (!k) {
+      const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+      const priv = await crypto.subtle.exportKey('jwk', pair.privateKey);
+      const pub = b64u(await crypto.subtle.exportKey('raw', pair.publicKey));
+      k = { priv, pub };
+      await this.ctx.storage.put('vapid', k);
+    }
+    return withPrivate ? k : { pub: k.pub };
+  }
+  async push(hs) {   // a no-payload Web Push (the app's service worker writes the message), signed with VAPID
+    if (!hs || !hs.sub) return;
+    const now = Date.now();
+    if (hs.lastPush && now - hs.lastPush < 15000) return;   // one buzz per 15 s at most
+    hs.lastPush = now; await this.ctx.storage.put('hs', hs);
+    try {
+      const r = await this.env.ROOMS.get(this.env.ROOMS.idFromName('__vapid')).fetch('https://room/__vapid?priv=1');
+      const k = await r.json();
+      const key = await crypto.subtle.importKey('jwk', k.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+      const site = String(this.env.ALLOWED_ORIGIN || '').split(',')[0].trim() || 'https://example.com';
+      const head = b64uText(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
+      const body = b64uText(JSON.stringify({ aud: new URL(hs.sub.endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: site }));
+      const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(head + '.' + body));
+      const res = await fetch(hs.sub.endpoint, { method: 'POST', headers: { TTL: '600', Urgency: 'high', Topic: 'gfjoin', Authorization: 'vapid t=' + head + '.' + body + '.' + b64u(sig) + ', k=' + k.pub, 'Content-Length': '0' } });
+      if (res.status === 404 || res.status === 410) { hs.sub = null; await this.ctx.storage.put('hs', hs); }
+    } catch (e) {}
+  }
+  async alarm() {   // the host never came back: close the room
+    const hs = await this.ctx.storage.get('hs');
+    if (hs && hs.away && Date.now() - hs.away < (hs.sub ? GRACE_ALERTS : GRACE) - 2000) {
+      await this.ctx.storage.setAlarm(hs.away + (hs.sub ? GRACE_ALERTS : GRACE)); return;
+    }
+    const att = w => { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } };
+    if (this.ctx.getWebSockets().some(w => w.readyState === 1 && att(w).role === 'host')) return;
+    this.ctx.getWebSockets().forEach(w => { try { w.close(4006, 'host left'); } catch (e) {} });
+    await this.ctx.storage.delete('hs');
+  }
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === '/__vapid') return new Response(JSON.stringify(await this.vapid(url.searchParams.get('priv') === '1')));
     const role = url.searchParams.get('role');
     const key = String(url.searchParams.get('key') || '').slice(0, 40);
     const pair = new WebSocketPair();
@@ -171,24 +235,37 @@ export class Room extends DurableObject {
     const live = this.ctx.getWebSockets().filter(w => w.readyState !== 3);
     const att = w => { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } };
     const host = live.find(w => att(w).role === 'host');
+    let hs = await this.ctx.storage.get('hs');
+    const now = Date.now();
+    const waiting = hs && hs.away && now - hs.away < (hs.sub ? GRACE_ALERTS : GRACE);   // host stepped away, room still held
     this.ctx.acceptWebSocket(server);
     const say = obj => { try { server.send(JSON.stringify(obj)); } catch (e) {} };
     if (role === 'host') {
-      if (host && att(host).key !== key) { say({ t: '_taken' }); server.close(4001, 'taken'); }
+      if ((host && att(host).key !== key) || (!host && waiting && hs.key !== key)) { say({ t: '_taken' }); server.close(4001, 'taken'); }
       else {
         if (host) { try { host.serializeAttachment({ role: 'old' }); host.close(4002, 'replaced'); } catch (e) {} }
         server.serializeAttachment({ role: 'host', key });
+        const back = !!(hs && hs.key === key);
+        hs = { key, sub: back ? hs.sub : null, away: 0 };
+        await this.ctx.storage.put('hs', hs);
+        await this.ctx.storage.deleteAlarm();
         say({ t: '_ok' });
+        // friends who joined (or stayed) while the host was away: hand them over again
+        live.filter(w => w.readyState === 1 && att(w).role === 'join').forEach(w => {
+          say({ t: '_joined', from: att(w).id });
+          try { w.send(JSON.stringify({ t: '_back' })); } catch (e) {}
+        });
       }
     } else {
       const joiners = live.filter(w => att(w).role === 'join');
-      if (!host) { say({ t: '_nohost' }); server.close(4004, 'no room'); }
+      if (!host && !waiting) { say({ t: '_nohost' }); server.close(4004, 'no room'); }
       else if (joiners.length >= 7) { say({ t: '_full' }); server.close(4003, 'full'); }
       else {
         const id = crypto.randomUUID().replace(/-/g, '').slice(0, 10);
         server.serializeAttachment({ role: 'join', id });
         say({ t: '_ok', id });
-        try { host.send(JSON.stringify({ t: '_joined', from: id })); } catch (e) {}
+        if (host) { try { host.send(JSON.stringify({ t: '_joined', from: id })); } catch (e) {} }
+        else { say({ t: '_away', alerts: !!hs.sub }); this.ctx.waitUntil(this.push(hs)); }
       }
     }
     return new Response(null, { status: 101, webSocket: client });
@@ -201,6 +278,18 @@ export class Room extends DurableObject {
     const me = att(ws);
     const live = this.ctx.getWebSockets().filter(w => w !== ws && w.readyState === 1);
     if (me.role === 'host') {
+      if (m.t === '_bye') {   // the host closed the room on purpose: no waiting, close it now
+        try { ws.serializeAttachment({ role: 'gone' }); } catch (e) {}
+        live.filter(w => att(w).role === 'join').forEach(w => { try { w.close(4006, 'host left'); } catch (e) {} });
+        this.ctx.waitUntil((async () => { await this.ctx.storage.delete('hs'); await this.ctx.storage.deleteAlarm(); })());
+        return;
+      }
+      if (m.t === '_push') {   // the host turned on join alerts: remember where to send them
+        const sub = cleanSub(m.sub);
+        this.ctx.waitUntil((async () => { const hs = (await this.ctx.storage.get('hs')) || { key: me.key, away: 0 }; if (hs.key !== me.key) return; hs.sub = sub; await this.ctx.storage.put('hs', hs); })());
+        try { ws.send(JSON.stringify({ t: '_pushok', on: !!sub })); } catch (e) {}
+        return;
+      }
       if (m.t === '_kick') { live.filter(w => att(w).role === 'join' && att(w).id === m.to).forEach(w => { try { w.close(4005, 'bye'); } catch (e) {} }); return; }
       const out = JSON.stringify(m.d);
       live.filter(w => att(w).role === 'join' && (m.to === '*' || att(w).id === m.to)).forEach(w => { try { w.send(out); } catch (e) {} });
@@ -214,8 +303,14 @@ export class Room extends DurableObject {
     const me = att(ws);
     try { ws.serializeAttachment({ role: 'gone' }); } catch (e) {}
     const live = this.ctx.getWebSockets().filter(w => w !== ws && w.readyState === 1);
-    if (me.role === 'host') {
-      live.filter(w => att(w).role === 'join').forEach(w => { try { w.close(4006, 'host left'); } catch (e) {} });
+    if (me.role === 'host') {   // keep the room for a while (see GRACE); friends are told the host will be back
+      this.ctx.waitUntil((async () => {
+        const hs = (await this.ctx.storage.get('hs')) || { key: me.key, sub: null };
+        if (hs.key !== me.key || live.some(w => att(w).role === 'host')) return;
+        hs.away = Date.now(); await this.ctx.storage.put('hs', hs);
+        await this.ctx.storage.setAlarm(hs.away + (hs.sub ? GRACE_ALERTS : GRACE));
+        live.filter(w => att(w).role === 'join').forEach(w => { try { w.send(JSON.stringify({ t: '_away', alerts: !!hs.sub })); } catch (e) {} });
+      })());
     } else if (me.role === 'join') {
       const host = live.find(w => att(w).role === 'host');
       if (host) { try { host.send(JSON.stringify({ t: '_left', from: me.id })); } catch (e) {} }

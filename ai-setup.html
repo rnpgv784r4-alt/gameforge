@@ -106,179 +106,323 @@ input[type=url]{width:100%;min-height:48px;border:0;border-radius:14px;box-shado
     </ol>
     <div class="row"><button class="btn" type="button" data-copy-from="code">Copy the code</button><a class="btn alt" href="https://dash.cloudflare.com/?to=/:account/workers/services/edit/gameforge-ai/production" target="_blank" rel="noopener">Open the code editor (new tab)</a><span class="msg" data-msg="code"></span></div>
     <textarea id="code" readonly aria-label="Worker code">// Game Forge AI server (Cloudflare Worker).
-// Turns a kid&#x27;s typed idea into a game for the Game Forge web app, using your Claude API key.
+// Turns a kid's typed idea into a game for the Game Forge web app, using your Claude API key.
 // Setup steps are in AI-SETUP.md.
 // Also runs the rooms for playing together (the Room class at the bottom), when deployed with wrangler.
 
-import { DurableObject } from &#x27;cloudflare:workers&#x27;;
+import { DurableObject } from 'cloudflare:workers';
 
-const RULES = &quot;You design small 3D platform/battle games for kids aged 8-11 from their own words. Reply with ONLY one JSON object, no other text, in exactly this shape:\n{\&quot;title\&quot;:string (max 40 chars, fun),\n \&quot;note\&quot;:string (one short cheerful sentence to the kid about what you made; if you changed anything for safety, say what you did instead),\n \&quot;theme\&quot;:{\&quot;sky\&quot;:\&quot;#rrggbb\&quot;,\&quot;ground\&quot;:\&quot;#rrggbb\&quot;,\&quot;floor\&quot;:\&quot;grass|lava|water|void\&quot;,\&quot;light\&quot;:\&quot;day|sunset|night\&quot;,\&quot;decor\&quot;:\&quot;trees|rocks|crystals|clouds|candy|none\&quot;},\n \&quot;player\&quot;:{\&quot;speed\&quot;:1-10,\&quot;jump\&quot;:1-10,\&quot;gravity\&quot;:1-10,\&quot;hp\&quot;:3-10,\&quot;color\&quot;:\&quot;#rrggbb\&quot;},\n \&quot;blaster\&quot;:{\&quot;kind\&quot;:\&quot;paintball|foam|laser|snowball|bubbles\&quot;,\&quot;color\&quot;:\&quot;#rrggbb\&quot;,\&quot;rate\&quot;:1-10},\n \&quot;platforms\&quot;:[{\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;w\&quot;:n,\&quot;d\&quot;:n,\&quot;h\&quot;:n,\&quot;color\&quot;:\&quot;#rrggbb\&quot;,\&quot;kind\&quot;:\&quot;normal|bounce|crumble\&quot;,\&quot;move\&quot;:null or {\&quot;axis\&quot;:\&quot;x|y|z\&quot;,\&quot;dist\&quot;:1-6,\&quot;speed\&quot;:0.3-2}}],\n \&quot;hazards\&quot;:[{\&quot;type\&quot;:\&quot;lava|spikes|spinner\&quot;,\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;w\&quot;:n,\&quot;d\&quot;:n,\&quot;speed\&quot;:0.5-2}],\n \&quot;coins\&quot;:[[x,y,z]],\n \&quot;enemies\&quot;:[{\&quot;type\&quot;:\&quot;robot|slime|drone|monster|ghost\&quot;,\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;hp\&quot;:1-5,\&quot;speed\&quot;:1-10,\&quot;shoots\&quot;:true|false,\&quot;color\&quot;:\&quot;#rrggbb\&quot;,\&quot;size\&quot;:0.6-2}],\n \&quot;boss\&quot;:null or {\&quot;type\&quot;:\&quot;robot|slime|drone|monster|ghost\&quot;,\&quot;name\&quot;:string,\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;hp\&quot;:8-40,\&quot;speed\&quot;:1-8,\&quot;shoots\&quot;:true|false,\&quot;color\&quot;:\&quot;#rrggbb\&quot;,\&quot;size\&quot;:2-5},\n \&quot;goal\&quot;:{\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n},\n \&quot;win\&quot;:\&quot;goal|boss|coins\&quot;,\n \&quot;checkpoints\&quot;:[[x,y,z]],\n \&quot;timeLimit\&quot;:0 or 30-300,\n \&quot;music\&quot;:\&quot;chiptune|synthwave|spooky|orchestral|none\&quot;,\n \&quot;zones\&quot;:[{\&quot;x\&quot;:n,\&quot;y\&quot;:n,\&quot;z\&quot;:n,\&quot;r\&quot;:3-15,\&quot;sound\&quot;:\&quot;wind|waves|birds|bubbles|lava|spooky|machine\&quot;}],\n \&quot;sounds\&quot;:{} or {\&quot;&lt;event&gt;\&quot;:{\&quot;sound\&quot;:\&quot;&lt;name&gt;\&quot;,\&quot;repeat\&quot;:\&quot;always|half|once\&quot;,\&quot;wobble\&quot;:true|false,\&quot;volume\&quot;:0-1}}}\nWorld rules:\n- Units are meters. A platform&#x27;s y is its TOP surface height; h is its thickness (default 1). The player starts at x=0,z=0 on a 6x6 start pad whose top is y=0 (added for you; do not overlap it). Defaults speed 6, jump 6, gravity 5: the player can jump about 2.5 m up and about 5 m across.\n- Keep x and z within -70..70 and y within -5..40.\n- Every platform must be reachable from the previous one: edge-to-edge horizontal gap at most 3.5 and rise at most 2. Platforms are usually 3-6 wide; arenas 12-20.\n- floor \&quot;grass\&quot;: walkable ground at y=0 (good for battle arenas). \&quot;lava\&quot;: falling costs a heart. \&quot;water\&quot;/\&quot;void\&quot;: falling respawns. Obstacle courses use lava, water or void with a winding path of 18-40 platforms that climbs, curves and includes a few moving platforms.\n- Coins float about 1 above a surface; give 10-30 along the path.\n- Enemies and the boss stand on a platform or the ground: their y is that surface&#x27;s top, and the platform must be big enough (at least 4x4, boss arena at least 12x12). Use 3-12 enemies. Hazards sit on a surface (y = its top); spinners are rotating bars (w = bar length 3-7) on a platform at least as wide.\n- The goal (a flag) stands on the last platform (goal y = its top). win: \&quot;goal\&quot; = reach the flag, \&quot;boss\&quot; = pop the boss, \&quot;coins\&quot; = collect every coin. Use \&quot;boss\&quot; when a boss is the point.\n- Bright, saturated cartoon colors that fit the idea.\n- Platform kinds: \&quot;bounce\&quot; pads launch the player about 6 m up (great for reaching high places); \&quot;crumble\&quot; blocks break half a second after you land and come back after 4 s (never moving). Use a few of each in courses; most platforms stay \&quot;normal\&quot;.\n- Put 1-3 checkpoints on platforms along long courses (checkpoint y = that surface&#x27;s top). Set timeLimit only if the kid asks for a race or timer, else 0.\n- Pick music that fits the mood: chiptune for bright and fun, synthwave for space or neon, spooky for ghosts and night, orchestral for big boss battles. Add 0-3 sound spots (zones) where they fit, like lava near lava or birds in a jungle.\n- \&quot;sounds\&quot; is optional; only fill it if the kid asks for certain sounds. Events: jump, land, dash, step, coin, lava, bounce, break, start, checkpoint, timerlow, win, lose, shoot, pop, hurt. Sounds: boing, hop, blip, coin, chime, zap, laser, pop, splash, sizzle, crash, whoosh, step, thud, ding, fanfare, buzzer, tick, ouch, none.\nAlways kid-safe and cartoony: no blood, gore, dying words, real guns, real people, brands, copyrighted characters, horror, or mean content. Turn those into cartoon versions instead (blasters shoot paintballs, foam darts, lasers, snowballs or bubbles; enemies pop into confetti; invent original characters with fun names). Never refuse: always make a fun, safe game.&quot;;
+const RULES = "You design small 3D games (platform, battle or shop games) for kids aged 8-11 from their own words. Reply with ONLY one JSON object, no other text, in exactly this shape:\n{\"title\":string (max 40 chars, fun),\n \"note\":string (one short cheerful sentence to the kid about what you made; if you changed anything for safety, say what you did instead),\n \"theme\":{\"sky\":\"#rrggbb\",\"ground\":\"#rrggbb\",\"floor\":\"grass|lava|water|void\",\"light\":\"day|sunset|night\",\"decor\":\"trees|rocks|crystals|clouds|candy|city|none\"},\n \"player\":{\"speed\":1-10,\"jump\":1-10,\"gravity\":1-10,\"hp\":3-10,\"color\":\"#rrggbb\"},\n \"blaster\":{\"kind\":\"paintball|foam|laser|snowball|bubbles\",\"color\":\"#rrggbb\",\"rate\":1-10},\n \"platforms\":[{\"x\":n,\"y\":n,\"z\":n,\"w\":n,\"d\":n,\"h\":n,\"color\":\"#rrggbb\",\"kind\":\"normal|bounce|crumble\",\"move\":null or {\"axis\":\"x|y|z\",\"dist\":1-6,\"speed\":0.3-2}}],\n \"hazards\":[{\"type\":\"lava|spikes|spinner\",\"x\":n,\"y\":n,\"z\":n,\"w\":n,\"d\":n,\"speed\":0.5-2}],\n \"coins\":[[x,y,z]],\n \"enemies\":[{\"type\":\"robot|slime|drone|monster|ghost\",\"x\":n,\"y\":n,\"z\":n,\"hp\":1-5,\"speed\":1-10,\"shoots\":true|false,\"color\":\"#rrggbb\",\"size\":0.6-2}],\n \"boss\":null or {\"type\":\"robot|slime|drone|monster|ghost\",\"name\":string,\"x\":n,\"y\":n,\"z\":n,\"hp\":8-40,\"speed\":1-8,\"shoots\":true|false,\"color\":\"#rrggbb\",\"size\":2-5},\n \"goal\":{\"x\":n,\"y\":n,\"z\":n},\n \"win\":\"goal|boss|coins\",\n \"checkpoints\":[[x,y,z]],\n \"timeLimit\":0 or 30-300,\n \"music\":\"chiptune|synthwave|spooky|orchestral|none\",\n \"zones\":[{\"x\":n,\"y\":n,\"z\":n,\"r\":3-15,\"sound\":\"wind|waves|birds|bubbles|lava|spooky|machine\"}],\n \"sounds\":{} or {\"&lt;event&gt;\":{\"sound\":\"&lt;name&gt;\",\"repeat\":\"always|half|once\",\"wobble\":true|false,\"volume\":0-1}}}\nWorld rules:\n- Units are meters. A platform's y is its TOP surface height; h is its thickness (default 1). The player starts at x=0,z=0 on a 6x6 start pad whose top is y=0 (added for you; do not overlap it). Defaults speed 6, jump 6, gravity 5: the player can jump about 2.5 m up and about 5 m across.\n- Keep x and z within -70..70 and y within -5..40.\n- Every platform must be reachable from the previous one: edge-to-edge horizontal gap at most 3.5 and rise at most 2. Platforms are usually 3-6 wide; arenas 12-20.\n- floor \"grass\": walkable ground at y=0 (good for battle arenas). \"lava\": falling costs a heart. \"water\"/\"void\": falling respawns. Obstacle courses use lava, water or void with a winding path of 18-40 platforms that climbs, curves and includes a few moving platforms.\n- Coins float about 1 above a surface; give 10-30 along the path.\n- Enemies and the boss stand on a platform or the ground: their y is that surface's top, and the platform must be big enough (at least 4x4, boss arena at least 12x12). Use 3-12 enemies. Hazards sit on a surface (y = its top); spinners are rotating bars (w = bar length 3-7) on a platform at least as wide.\n- The goal (a flag) stands on the last platform (goal y = its top). win: \"goal\" = reach the flag, \"boss\" = pop the boss, \"coins\" = collect every coin. Use \"boss\" when a boss is the point.\n- Bright, saturated cartoon colors that fit the idea.\n- Platform kinds: \"bounce\" pads launch the player about 6 m up (great for reaching high places); \"crumble\" blocks break half a second after you land and come back after 4 s (never moving). Use a few of each in courses; most platforms stay \"normal\".\n- Put 1-3 checkpoints on platforms along long courses (checkpoint y = that surface's top). Set timeLimit only if the kid asks for a race or timer, else 0.\n- Pick music that fits the mood: chiptune for bright and fun, synthwave for space or neon, spooky for ghosts and night, orchestral for big boss battles. Add 0-3 sound spots (zones) where they fit, like lava near lava or birds in a jungle.\n- \"sounds\" is optional; only fill it if the kid asks for certain sounds. Events: jump, land, dash, step, coin, lava, bounce, break, start, checkpoint, timerlow, win, lose, shoot, pop, hurt. Sounds: boing, hop, blip, coin, chime, zap, laser, pop, splash, sizzle, crash, whoosh, step, thud, ding, fanfare, buzzer, tick, ouch, none.\nGame type: set \"kind\". Use \"adventure\" (the default) for running, jumping, racing, blasting, boss and coin games. Use \"shop\" when the idea is about making, cooking, mixing or selling things to customers (smoothies, pizza, ice cream, burgers, potions, a lemonade stand). For a shop game add \"shop\":{\"place\":string (shop name, max 30 chars),\"item\":string (what you sell, singular),\"verb\":\"Blend|Bake|Mix|Stir|Grill|Scoop|Brew|Freeze\",\"counter\":\"#rrggbb\",\"ingredients\":[{\"name\":string (max 14 chars),\"color\":\"#rrggbb\"}] (4-6 that fit the idea),\"time\":seconds 45-180,\"goal\":points to win 60-400}, and leave platforms, hazards, coins and enemies empty. Each correct order earns 10-20 points. The theme still dresses the scene around the shop.\nArt style: set \"style\" to \"cartoon\" (round and bright, the default), \"blocky\" (everything made of chunky cubes, like a block-building game), \"neon\" (dark world with glowing outlines; great for space, arcade or a night city) or \"retro\" (90s console 3D look with chunky shapes and blurry textures; great for spy or secret-agent missions). Use the style the kid asks for, otherwise the one that fits best.\nCamera: set \"camera\" to \"first\" when the kid asks for first person, FPS or seeing through the hero's eyes; otherwise \"third\".\nFor games set in outer space, set theme.env \"space\", floor \"void\", light \"night\" and keep style \"cartoon\": that gives the realistic space look (asteroid field, nebula, metal decks with glowing edges, astronaut hero).\ntheme.decor \"city\" puts tall buildings around the level; use floor \"grass\" with a gray ground for streets.\nNever turn a non-fighting idea into a fighting game: if the kid describes a shop, cooking or selling game, make a shop game.\nAlways kid-safe and cartoony: no blood, gore, dying words, real guns, real people, brands, copyrighted characters, horror, or mean content. Turn those into cartoon versions instead (blasters shoot paintballs, foam darts, lasers, snowballs or bubbles; enemies pop into confetti; invent original characters with fun names). Never refuse: always make a fun, safe game.";
 
 export default {
   async fetch(request, env) {
-    const origin = request.headers.get(&#x27;Origin&#x27;) || &#x27;&#x27;;
-    const allowed = String(env.ALLOWED_ORIGIN || &#x27;&#x27;).split(&#x27;,&#x27;).map(s =&gt; s.trim()).filter(Boolean);
+    const origin = request.headers.get('Origin') || '';
+    const allowed = String(env.ALLOWED_ORIGIN || '').split(',').map(s =&gt; s.trim()).filter(Boolean);
     const okOrigin = allowed.includes(origin);
     const cors = {
-      &#x27;Access-Control-Allow-Origin&#x27;: okOrigin ? origin : (allowed[0] || &#x27;&#x27;),
-      &#x27;Access-Control-Allow-Methods&#x27;: &#x27;GET, POST, OPTIONS&#x27;,
-      &#x27;Access-Control-Allow-Headers&#x27;: &#x27;Content-Type&#x27;,
-      &#x27;Vary&#x27;: &#x27;Origin&#x27;
+      'Access-Control-Allow-Origin': okOrigin ? origin : (allowed[0] || ''),
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Vary': 'Origin'
     };
-    const reply = (obj, status = 200) =&gt; new Response(JSON.stringify(obj), { status, headers: { ...cors, &#x27;Content-Type&#x27;: &#x27;application/json&#x27; } });
+    const reply = (obj, status = 200) =&gt; new Response(JSON.stringify(obj), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-    if (request.method === &#x27;OPTIONS&#x27;) return new Response(null, { status: 204, headers: cors });
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
     // Playing together: hands out short-lived relay (TURN) details so two iPads can link up
     // even when the Wi-Fi blocks a direct connection. Needs TURN_KEY_ID and TURN_KEY_API_TOKEN.
-    if (request.method === &#x27;GET&#x27; &amp;&amp; new URL(request.url).pathname === &#x27;/ice&#x27;) {
-      if (!okOrigin) return reply({ error: &#x27;origin&#x27; }, 403);
-      if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return reply({ iceServers: null, error: &#x27;noturn&#x27; });
+    if (request.method === 'GET' &amp;&amp; new URL(request.url).pathname === '/ice') {
+      if (!okOrigin) return reply({ error: 'origin' }, 403);
+      if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return reply({ iceServers: null, error: 'noturn' });
       if (env.LIMITS) { // stop anyone from grabbing relay details over and over
-        const k = &#x27;ice:&#x27; + new Date().toISOString().slice(0, 10) + &#x27;:&#x27; + (request.headers.get(&#x27;CF-Connecting-IP&#x27;) || &#x27;unknown&#x27;);
+        const k = 'ice:' + new Date().toISOString().slice(0, 10) + ':' + (request.headers.get('CF-Connecting-IP') || 'unknown');
         const n = Number(await env.LIMITS.get(k) || 0);
-        if (n &gt;= Number(env.DAILY_ROOMS_PER_DEVICE || 60)) return reply({ iceServers: null, error: &#x27;limit&#x27; }, 429);
+        if (n &gt;= Number(env.DAILY_ROOMS_PER_DEVICE || 60)) return reply({ iceServers: null, error: 'limit' }, 429);
         await env.LIMITS.put(k, String(n + 1), { expirationTtl: 172800 });
       }
       try {
-        const r = await fetch(&#x27;https://rtc.live.cloudflare.com/v1/turn/keys/&#x27; + env.TURN_KEY_ID + &#x27;/credentials/generate-ice-servers&#x27;, {
-          method: &#x27;POST&#x27;,
-          headers: { &#x27;Authorization&#x27;: &#x27;Bearer &#x27; + env.TURN_KEY_API_TOKEN, &#x27;Content-Type&#x27;: &#x27;application/json&#x27; },
+        const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + env.TURN_KEY_ID + '/credentials/generate-ice-servers', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + env.TURN_KEY_API_TOKEN, 'Content-Type': 'application/json' },
           body: JSON.stringify({ ttl: 14400 })
         });
-        if (!r.ok) return reply({ iceServers: null, error: &#x27;turn&#x27; });
+        if (!r.ok) return reply({ iceServers: null, error: 'turn' });
         const j = await r.json();
         const list = Array.isArray(j.iceServers) ? j.iceServers : (j.iceServers ? [j.iceServers] : []);
         const ice = list.map(x =&gt; {
-          const urls = (Array.isArray(x.urls) ? x.urls : [x.urls]).filter(u =&gt; typeof u === &#x27;string&#x27; &amp;&amp; !/:53(\?|$)/.test(u));
+          const urls = (Array.isArray(x.urls) ? x.urls : [x.urls]).filter(u =&gt; typeof u === 'string' &amp;&amp; !/:53(\?|$)/.test(u));
           return urls.length ? { ...x, urls } : null;
         }).filter(Boolean);
         return reply({ iceServers: ice });
-      } catch (e) { return reply({ iceServers: null, error: &#x27;turn&#x27; }); }
+      } catch (e) { return reply({ iceServers: null, error: 'turn' }); }
     }
     // Playing together: each room code gets its own little relay that passes messages between the iPads.
     const path = new URL(request.url).pathname;
-    if (request.method === &#x27;GET&#x27; &amp;&amp; path.startsWith(&#x27;/room/&#x27;)) {
-      if (!okOrigin) return new Response(&#x27;origin&#x27;, { status: 403 });
-      if (request.headers.get(&#x27;Upgrade&#x27;) !== &#x27;websocket&#x27;) return new Response(&#x27;websocket only&#x27;, { status: 426 });
-      if (!env.ROOMS) return new Response(&#x27;rooms are not set up&#x27;, { status: 501 });
+    // Join alerts: the public half of this server's push key (made and kept by the server itself, see Room).
+    if (request.method === 'GET' &amp;&amp; path === '/vapid') {
+      if (!okOrigin) return reply({ error: 'origin' }, 403);
+      if (!env.ROOMS) return reply({ error: 'setup' }, 501);
+      try { const r = await env.ROOMS.get(env.ROOMS.idFromName('__vapid')).fetch('https://room/__vapid'); return reply(await r.json()); }
+      catch (e) { return reply({ error: 'vapid' }, 500); }
+    }
+    if (request.method === 'GET' &amp;&amp; path.startsWith('/room/')) {
+      if (!okOrigin) return new Response('origin', { status: 403 });
+      if (request.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
+      if (!env.ROOMS) return new Response('rooms are not set up', { status: 501 });
       const code = path.slice(6).toUpperCase();
-      if (!/^[A-Z]{4}$/.test(code)) return new Response(&#x27;bad code&#x27;, { status: 400 });
+      if (!/^[A-Z]{4}$/.test(code)) return new Response('bad code', { status: 400 });
       if (env.LIMITS) {
-        const k = &#x27;room:&#x27; + new Date().toISOString().slice(0, 10) + &#x27;:&#x27; + (request.headers.get(&#x27;CF-Connecting-IP&#x27;) || &#x27;unknown&#x27;);
+        const k = 'room:' + new Date().toISOString().slice(0, 10) + ':' + (request.headers.get('CF-Connecting-IP') || 'unknown');
         const n = Number(await env.LIMITS.get(k) || 0);
-        if (n &gt;= Number(env.DAILY_ROOMS_PER_DEVICE || 200)) return new Response(&#x27;limit&#x27;, { status: 429 });
+        if (n &gt;= Number(env.DAILY_ROOMS_PER_DEVICE || 200)) return new Response('limit', { status: 429 });
         await env.LIMITS.put(k, String(n + 1), { expirationTtl: 172800 });
       }
       return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
     }
 
-    if (request.method !== &#x27;POST&#x27;) return reply({ error: &#x27;method&#x27; }, 405);
-    if (!okOrigin) return reply({ error: &#x27;origin&#x27; }, 403);
-    if (!env.ANTHROPIC_API_KEY) return reply({ error: &#x27;setup&#x27; }, 500);
+    // Pip's Space Adventure: global top 10 (stored in the LIMITS KV namespace under one key).
+    if (path === '/scores') {
+      if (!okOrigin) return reply({ error: 'origin' }, 403);
+      if (!env.LIMITS) return reply({ error: 'setup' }, 501);
+      const DIFF = ['easy', 'normal', 'hard'];
+      const urlDiff = new URL(request.url).searchParams.get('diff');
+      let body = null;
+      if (request.method === 'POST') { try { body = await request.json(); } catch (e) { return reply({ error: 'bad' }, 400); } }
+      const diff = DIFF.includes(body &amp;&amp; body.diff) ? body.diff : DIFF.includes(urlDiff) ? urlDiff : 'normal';
+      const KEY = 'board:adventure:v1' + (diff === 'normal' ? '' : ':' + diff);
+      let list = [];
+      try { list = JSON.parse(await env.LIMITS.get(KEY) || '[]'); } catch (e) { list = []; }
+      if (!Array.isArray(list)) list = [];
+      const top = () =&gt; list.slice(0, 10).map((r, i) =&gt; ({ rank: i + 1, name: r.name, t: r.t, c: r.c }));
+      if (request.method === 'GET') return reply({ top: top(), count: list.length, diff });
+      if (request.method !== 'POST') return reply({ error: 'method' }, 405);
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      const kIp = 'score:' + new Date().toISOString().slice(0, 10) + ':' + ip;
+      const used = Number(await env.LIMITS.get(kIp) || 0);
+      if (used &gt;= Number(env.DAILY_SCORES_PER_DEVICE || 30)) return reply({ error: 'limit' }, 429);
+      await env.LIMITS.put(kIp, String(used + 1), { expirationTtl: 172800 });
+      // times per level (seconds); reject anything faster than a perfect run could be
+      const lv = Array.isArray(body &amp;&amp; body.levels) ? body.levels.slice(0, 4).map(Number) : [];
+      const floor = [8, 12, 15, 20];
+      if (lv.length !== 4 || lv.some((v, i) =&gt; !isFinite(v) || v &lt; floor[i] || v &gt; 3600)) return reply({ error: 'times' }, 400);
+      const t = Math.round(lv.reduce((a, b) =&gt; a + b, 0) * 10) / 10;
+      const c = Math.max(0, Math.min(400, Math.round(Number(body.coins) || 0)));
+      const name = cleanName(body.name);
+      const id = String((body &amp;&amp; body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 24) || ip;
+      const old = list.find(r =&gt; r.id === id);
+      let mine;
+      if (old) { if (t &lt; old.t || (t === old.t &amp;&amp; c &gt; old.c)) { old.t = t; old.c = c; } old.name = name; mine = old; }
+      else { mine = { id, name, t, c, d: Date.now() }; list.push(mine); }
+      list.sort((a, b) =&gt; a.t - b.t || b.c - a.c || a.d - b.d);
+      list = list.slice(0, 100);
+      await env.LIMITS.put(KEY, JSON.stringify(list));
+      const rank = list.indexOf(mine) + 1;
+      return reply({ top: top(), rank: rank || null, you: { name: mine.name, t: mine.t, c: mine.c }, diff });
+    }
+
+    if (request.method !== 'POST') return reply({ error: 'method' }, 405);
+    if (!okOrigin) return reply({ error: 'origin' }, 403);
+    if (!env.ANTHROPIC_API_KEY) return reply({ error: 'setup' }, 500);
 
     let body;
-    try { body = await request.json(); } catch (e) { return reply({ error: &#x27;bad&#x27; }, 400); }
-    const idea = String((body &amp;&amp; body.idea) || &#x27;&#x27;).replace(/[\u0000-\u001f\u007f]/g, &#x27; &#x27;).trim().slice(0, 500);
-    if (!idea) return reply({ error: &#x27;empty&#x27; }, 400);
+    try { body = await request.json(); } catch (e) { return reply({ error: 'bad' }, 400); }
+    const idea = String((body &amp;&amp; body.idea) || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 500);
+    if (!idea) return reply({ error: 'empty' }, 400);
 
-    // Daily limits, so one device (or everyone together) can&#x27;t run up your bill.
+    // Daily limits, so one device (or everyone together) can't run up your bill.
     const day = new Date().toISOString().slice(0, 10);
-    const ip = request.headers.get(&#x27;CF-Connecting-IP&#x27;) || &#x27;unknown&#x27;;
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
     const perDevice = Number(env.DAILY_LIMIT_PER_DEVICE || 5);
     const total = Number(env.DAILY_LIMIT_TOTAL || 50);
     if (env.LIMITS) {
-      const kIp = &#x27;ip:&#x27; + day + &#x27;:&#x27; + ip, kAll = &#x27;all:&#x27; + day;
+      const kIp = 'ip:' + day + ':' + ip, kAll = 'all:' + day;
       const [a, b] = await Promise.all([env.LIMITS.get(kIp), env.LIMITS.get(kAll)]);
-      if (Number(a || 0) &gt;= perDevice || Number(b || 0) &gt;= total) return reply({ error: &#x27;limit&#x27; }, 429);
+      if (Number(a || 0) &gt;= perDevice || Number(b || 0) &gt;= total) return reply({ error: 'limit' }, 429);
       await Promise.all([
         env.LIMITS.put(kIp, String(Number(a || 0) + 1), { expirationTtl: 172800 }),
         env.LIMITS.put(kAll, String(Number(b || 0) + 1), { expirationTtl: 172800 })
       ]);
     }
 
-    const res = await fetch(&#x27;https://api.anthropic.com/v1/messages&#x27;, {
-      method: &#x27;POST&#x27;,
-      headers: { &#x27;x-api-key&#x27;: env.ANTHROPIC_API_KEY, &#x27;anthropic-version&#x27;: &#x27;2023-06-01&#x27;, &#x27;content-type&#x27;: &#x27;application/json&#x27; },
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: env.MODEL || &#x27;claude-sonnet-5-5&#x27;,
+        model: env.MODEL || 'claude-sonnet-5-5',
         max_tokens: 8000,
-        messages: [{ role: &#x27;user&#x27;, content: RULES + &#x27;\n\nThe kid\&#x27;s idea: &quot;&quot;&quot;&#x27; + idea + &#x27;&quot;&quot;&quot;&#x27; }]
+        messages: [{ role: 'user', content: RULES + '\n\nThe kid\'s idea: """' + idea + '"""' }]
       })
     });
-    if (!res.ok) return reply({ error: &#x27;upstream&#x27; }, 502);
+    if (!res.ok) return reply({ error: 'upstream' }, 502);
     const data = await res.json();
-    const text = (data.content || []).filter(c =&gt; c.type === &#x27;text&#x27;).map(c =&gt; c.text).join(&#x27;&#x27;);
-    const i = text.indexOf(&#x27;{&#x27;), j = text.lastIndexOf(&#x27;}&#x27;);
-    if (i &lt; 0 || j &lt;= i) return reply({ error: &#x27;nojson&#x27; }, 502);
+    const text = (data.content || []).filter(c =&gt; c.type === 'text').map(c =&gt; c.text).join('');
+    const i = text.indexOf('{'), j = text.lastIndexOf('}');
+    if (i &lt; 0 || j &lt;= i) return reply({ error: 'nojson' }, 502);
     let spec;
-    try { spec = JSON.parse(text.slice(i, j + 1)); } catch (e) { return reply({ error: &#x27;nojson&#x27; }, 502); }
+    try { spec = JSON.parse(text.slice(i, j + 1)); } catch (e) { return reply({ error: 'nojson' }, 502); }
     return reply({ spec });
   }
 };
 
-// One Room per 4-letter code. The host&#x27;s iPad and up to 7 others connect by WebSocket;
-// the Room just passes their messages along. Nothing is stored.
+// One Room per 4-letter code. The host's iPad and up to 7 others connect by WebSocket;
+// the Room just passes their messages along.
+// Join alerts: if the host leaves the app (or iOS pauses it), the room waits for them instead of closing:
+// 90 seconds, or 10 minutes if they turned on alerts. Friends can still join, and each join sends the host
+// a push notification ("Someone joined room ABCD!") so they can come back and start. The only things kept
+// are the host's room key, their push address and when they left; they are deleted when the room ends.
+// The push signing key is made by the server the first time it's needed and kept in its own Room
+// ("__vapid"), so there is nothing to set up and no secret to paste anywhere.
+// Leaderboard names are 3-letter initials, arcade style: A-Z only, rude combos swapped for a fun one.
+const BAD3 = ['ASS','FUK','FUC','FCK','FUQ','FKU','SEX','KKK','FAG','DIK','DIC','DCK','COK','CUM','KUM','JIZ','TIT','POO','PEE','PIS','WTF','NIG','NGR','GAY','XXX','HOE','KYS','SUK','VAG','NAZ','SHT','STD','POS','SOB','BUM','FAT','UGH','DIE','KIL','GUN'];
+const OK3 = ['ACE','PIP','ZAP','JET','SKY','STAR'.slice(0, 3),'ORB','UFO'];
+function cleanName(v) {
+  const n = String(v || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+  if (n.length !== 3 || BAD3.includes(n)) return OK3[Math.floor(Math.random() * OK3.length)];
+  return n;
+}
+
+const GRACE = 90 * 1000, GRACE_ALERTS = 10 * 60 * 1000;
+const PUSH_HOSTS = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
+const b64u = buf =&gt; btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64uText = str =&gt; b64u(new TextEncoder().encode(str));
+function cleanSub(x) {
+  try {
+    const u = new URL(String(x &amp;&amp; x.endpoint || ''));
+    if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname)) return null;
+    return { endpoint: u.href.slice(0, 1000) };
+  } catch (e) { return null; }
+}
+
 export class Room extends DurableObject {
+  async vapid(withPrivate) {   // only reached from inside this worker (the public /vapid route gets the public half)
+    let k = await this.ctx.storage.get('vapid');
+    if (!k) {
+      const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+      const priv = await crypto.subtle.exportKey('jwk', pair.privateKey);
+      const pub = b64u(await crypto.subtle.exportKey('raw', pair.publicKey));
+      k = { priv, pub };
+      await this.ctx.storage.put('vapid', k);
+    }
+    return withPrivate ? k : { pub: k.pub };
+  }
+  async push(hs) {   // a no-payload Web Push (the app's service worker writes the message), signed with VAPID
+    if (!hs || !hs.sub) return;
+    const now = Date.now();
+    if (hs.lastPush &amp;&amp; now - hs.lastPush &lt; 15000) return;   // one buzz per 15 s at most
+    hs.lastPush = now; await this.ctx.storage.put('hs', hs);
+    try {
+      const r = await this.env.ROOMS.get(this.env.ROOMS.idFromName('__vapid')).fetch('https://room/__vapid?priv=1');
+      const k = await r.json();
+      const key = await crypto.subtle.importKey('jwk', k.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+      const site = String(this.env.ALLOWED_ORIGIN || '').split(',')[0].trim() || 'https://example.com';
+      const head = b64uText(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
+      const body = b64uText(JSON.stringify({ aud: new URL(hs.sub.endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: site }));
+      const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(head + '.' + body));
+      const res = await fetch(hs.sub.endpoint, { method: 'POST', headers: { TTL: '600', Urgency: 'high', Topic: 'gfjoin', Authorization: 'vapid t=' + head + '.' + body + '.' + b64u(sig) + ', k=' + k.pub, 'Content-Length': '0' } });
+      if (res.status === 404 || res.status === 410) { hs.sub = null; await this.ctx.storage.put('hs', hs); }
+    } catch (e) {}
+  }
+  async alarm() {   // the host never came back: close the room
+    const hs = await this.ctx.storage.get('hs');
+    if (hs &amp;&amp; hs.away &amp;&amp; Date.now() - hs.away &lt; (hs.sub ? GRACE_ALERTS : GRACE) - 2000) {
+      await this.ctx.storage.setAlarm(hs.away + (hs.sub ? GRACE_ALERTS : GRACE)); return;
+    }
+    const att = w =&gt; { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } };
+    if (this.ctx.getWebSockets().some(w =&gt; w.readyState === 1 &amp;&amp; att(w).role === 'host')) return;
+    this.ctx.getWebSockets().forEach(w =&gt; { try { w.close(4006, 'host left'); } catch (e) {} });
+    await this.ctx.storage.delete('hs');
+  }
   async fetch(request) {
     const url = new URL(request.url);
-    const role = url.searchParams.get(&#x27;role&#x27;);
-    const key = String(url.searchParams.get(&#x27;key&#x27;) || &#x27;&#x27;).slice(0, 40);
+    if (url.pathname === '/__vapid') return new Response(JSON.stringify(await this.vapid(url.searchParams.get('priv') === '1')));
+    const role = url.searchParams.get('role');
+    const key = String(url.searchParams.get('key') || '').slice(0, 40);
     const pair = new WebSocketPair();
     const client = pair[0], server = pair[1];
     const live = this.ctx.getWebSockets().filter(w =&gt; w.readyState !== 3);
     const att = w =&gt; { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } };
-    const host = live.find(w =&gt; att(w).role === &#x27;host&#x27;);
+    const host = live.find(w =&gt; att(w).role === 'host');
+    let hs = await this.ctx.storage.get('hs');
+    const now = Date.now();
+    const waiting = hs &amp;&amp; hs.away &amp;&amp; now - hs.away &lt; (hs.sub ? GRACE_ALERTS : GRACE);   // host stepped away, room still held
     this.ctx.acceptWebSocket(server);
     const say = obj =&gt; { try { server.send(JSON.stringify(obj)); } catch (e) {} };
-    if (role === &#x27;host&#x27;) {
-      if (host &amp;&amp; att(host).key !== key) { say({ t: &#x27;_taken&#x27; }); server.close(4001, &#x27;taken&#x27;); }
+    if (role === 'host') {
+      if ((host &amp;&amp; att(host).key !== key) || (!host &amp;&amp; waiting &amp;&amp; hs.key !== key)) { say({ t: '_taken' }); server.close(4001, 'taken'); }
       else {
-        if (host) { try { host.serializeAttachment({ role: &#x27;old&#x27; }); host.close(4002, &#x27;replaced&#x27;); } catch (e) {} }
-        server.serializeAttachment({ role: &#x27;host&#x27;, key });
-        say({ t: &#x27;_ok&#x27; });
+        if (host) { try { host.serializeAttachment({ role: 'old' }); host.close(4002, 'replaced'); } catch (e) {} }
+        server.serializeAttachment({ role: 'host', key });
+        const back = !!(hs &amp;&amp; hs.key === key);
+        hs = { key, sub: back ? hs.sub : null, away: 0 };
+        await this.ctx.storage.put('hs', hs);
+        await this.ctx.storage.deleteAlarm();
+        say({ t: '_ok' });
+        // friends who joined (or stayed) while the host was away: hand them over again
+        live.filter(w =&gt; w.readyState === 1 &amp;&amp; att(w).role === 'join').forEach(w =&gt; {
+          say({ t: '_joined', from: att(w).id });
+          try { w.send(JSON.stringify({ t: '_back' })); } catch (e) {}
+        });
       }
     } else {
-      const joiners = live.filter(w =&gt; att(w).role === &#x27;join&#x27;);
-      if (!host) { say({ t: &#x27;_nohost&#x27; }); server.close(4004, &#x27;no room&#x27;); }
-      else if (joiners.length &gt;= 7) { say({ t: &#x27;_full&#x27; }); server.close(4003, &#x27;full&#x27;); }
+      const joiners = live.filter(w =&gt; att(w).role === 'join');
+      if (!host &amp;&amp; !waiting) { say({ t: '_nohost' }); server.close(4004, 'no room'); }
+      else if (joiners.length &gt;= 7) { say({ t: '_full' }); server.close(4003, 'full'); }
       else {
-        const id = crypto.randomUUID().replace(/-/g, &#x27;&#x27;).slice(0, 10);
-        server.serializeAttachment({ role: &#x27;join&#x27;, id });
-        say({ t: &#x27;_ok&#x27;, id });
-        try { host.send(JSON.stringify({ t: &#x27;_joined&#x27;, from: id })); } catch (e) {}
+        const id = crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+        server.serializeAttachment({ role: 'join', id });
+        say({ t: '_ok', id });
+        if (host) { try { host.send(JSON.stringify({ t: '_joined', from: id })); } catch (e) {} }
+        else { say({ t: '_away', alerts: !!hs.sub }); this.ctx.waitUntil(this.push(hs)); }
       }
     }
     return new Response(null, { status: 101, webSocket: client });
   }
   webSocketMessage(ws, msg) {
-    if (typeof msg !== &#x27;string&#x27; || msg.length &gt; 500000) return;
+    if (typeof msg !== 'string' || msg.length &gt; 500000) return;
     let m; try { m = JSON.parse(msg); } catch (e) { return; }
-    if (!m || typeof m !== &#x27;object&#x27;) return;
+    if (!m || typeof m !== 'object') return;
     const att = w =&gt; { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } };
     const me = att(ws);
     const live = this.ctx.getWebSockets().filter(w =&gt; w !== ws &amp;&amp; w.readyState === 1);
-    if (me.role === &#x27;host&#x27;) {
-      if (m.t === &#x27;_kick&#x27;) { live.filter(w =&gt; att(w).role === &#x27;join&#x27; &amp;&amp; att(w).id === m.to).forEach(w =&gt; { try { w.close(4005, &#x27;bye&#x27;); } catch (e) {} }); return; }
+    if (me.role === 'host') {
+      if (m.t === '_bye') {   // the host closed the room on purpose: no waiting, close it now
+        try { ws.serializeAttachment({ role: 'gone' }); } catch (e) {}
+        live.filter(w =&gt; att(w).role === 'join').forEach(w =&gt; { try { w.close(4006, 'host left'); } catch (e) {} });
+        this.ctx.waitUntil((async () =&gt; { await this.ctx.storage.delete('hs'); await this.ctx.storage.deleteAlarm(); })());
+        return;
+      }
+      if (m.t === '_push') {   // the host turned on join alerts: remember where to send them
+        const sub = cleanSub(m.sub);
+        this.ctx.waitUntil((async () =&gt; { const hs = (await this.ctx.storage.get('hs')) || { key: me.key, away: 0 }; if (hs.key !== me.key) return; hs.sub = sub; await this.ctx.storage.put('hs', hs); })());
+        try { ws.send(JSON.stringify({ t: '_pushok', on: !!sub })); } catch (e) {}
+        return;
+      }
+      if (m.t === '_kick') { live.filter(w =&gt; att(w).role === 'join' &amp;&amp; att(w).id === m.to).forEach(w =&gt; { try { w.close(4005, 'bye'); } catch (e) {} }); return; }
       const out = JSON.stringify(m.d);
-      live.filter(w =&gt; att(w).role === &#x27;join&#x27; &amp;&amp; (m.to === &#x27;*&#x27; || att(w).id === m.to)).forEach(w =&gt; { try { w.send(out); } catch (e) {} });
-    } else if (me.role === &#x27;join&#x27;) {
-      const host = live.find(w =&gt; att(w).role === &#x27;host&#x27;);
+      live.filter(w =&gt; att(w).role === 'join' &amp;&amp; (m.to === '*' || att(w).id === m.to)).forEach(w =&gt; { try { w.send(out); } catch (e) {} });
+    } else if (me.role === 'join') {
+      const host = live.find(w =&gt; att(w).role === 'host');
       if (host) { try { host.send(JSON.stringify({ from: me.id, d: m.d })); } catch (e) {} }
     }
   }
   gone(ws) {
     const att = w =&gt; { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } };
     const me = att(ws);
-    try { ws.serializeAttachment({ role: &#x27;gone&#x27; }); } catch (e) {}
+    try { ws.serializeAttachment({ role: 'gone' }); } catch (e) {}
     const live = this.ctx.getWebSockets().filter(w =&gt; w !== ws &amp;&amp; w.readyState === 1);
-    if (me.role === &#x27;host&#x27;) {
-      live.filter(w =&gt; att(w).role === &#x27;join&#x27;).forEach(w =&gt; { try { w.close(4006, &#x27;host left&#x27;); } catch (e) {} });
-    } else if (me.role === &#x27;join&#x27;) {
-      const host = live.find(w =&gt; att(w).role === &#x27;host&#x27;);
-      if (host) { try { host.send(JSON.stringify({ t: &#x27;_left&#x27;, from: me.id })); } catch (e) {} }
+    if (me.role === 'host') {   // keep the room for a while (see GRACE); friends are told the host will be back
+      this.ctx.waitUntil((async () =&gt; {
+        const hs = (await this.ctx.storage.get('hs')) || { key: me.key, sub: null };
+        if (hs.key !== me.key || live.some(w =&gt; att(w).role === 'host')) return;
+        hs.away = Date.now(); await this.ctx.storage.put('hs', hs);
+        await this.ctx.storage.setAlarm(hs.away + (hs.sub ? GRACE_ALERTS : GRACE));
+        live.filter(w =&gt; att(w).role === 'join').forEach(w =&gt; { try { w.send(JSON.stringify({ t: '_away', alerts: !!hs.sub })); } catch (e) {} });
+      })());
+    } else if (me.role === 'join') {
+      const host = live.find(w =&gt; att(w).role === 'host');
+      if (host) { try { host.send(JSON.stringify({ t: '_left', from: me.id })); } catch (e) {} }
     }
-    try { ws.close(1000, &#x27;bye&#x27;); } catch (e) {}
+    try { ws.close(1000, 'bye'); } catch (e) {}
   }
   webSocketClose(ws) { this.gone(ws); }
   webSocketError(ws) { this.gone(ws); }
