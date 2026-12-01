@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-12-01l';
+window.GF_BUILD='2026-12-01m';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -807,7 +807,7 @@ function advEnd(r){if(!current||!current.adv||!r.win)return null;const n=current
   if(n<4)return{h:'Level '+n+' complete!',p:'Time '+r.time.toFixed(1)+'s · '+r.coins+' coins.'+nb+' Next stop: '+Engine.ADV_NAMES[n]+'!',btn:'Fly to Level '+(n+1)};
   let tc=0;for(let i=1;i<=4;i++)tc+=(pr[lk(i,d)]||{c:0}).c;
   return{h:'You saved the galaxy!'+(d==='normal'?'':' ('+DNAME[d]+')'),p:'Pip blasted the Dread-Eye boss and flew home a hero! '+r.time.toFixed(1)+'s · '+tc+' coins across the whole adventure.',btn:'Back to the menu'};}
-window.gfTest={game:()=>game,openAdv:(n,d)=>openAdv(n,d),board:d=>openBoard(d)};
+window.gfTest={game:()=>game,openAdv:(n,d)=>openAdv(n,d),board:d=>openBoard(d),play:s=>openGame(Engine.normalize(s),{id:null,mine:false})};
 // ---------- Galaxy Top 10 (global leaderboard on the site owner's server, see rooms.json) ----------
 const initials=()=>{const w=String(me.nm||'').toUpperCase().replace(/[^A-Z ]/g,'').trim().split(/\s+/).filter(Boolean);let s=w.length>=3?w.slice(0,3).map(x=>x[0]).join(''):w.join('');s=(s+'PIP').slice(0,3);return s;};
 function advTotals(d){const pr=advLoad();const L=[1,2,3,4].map(i=>pr[lk(i,d)]);if(L.some(x=>!x||!x.t))return null;const lv=L.map(x=>Math.round(x.t*10)/10);return{lv,t:lv.reduce((a,b)=>a+b,0),c:L.reduce((a,x)=>a+(x.c||0),0)};}
