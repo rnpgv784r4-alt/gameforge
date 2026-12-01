@@ -741,7 +741,7 @@ const Audio=(function(){
 })();
 
 // ================= spec =================
-function enemyN(e,boss){e=e||{};const pa=e.patrol&&typeof e.patrol==='object'?{axis:one(e.patrol.axis,['x','z'],'x'),dist:clamp(e.patrol.dist,0.5,20,3),speed:clamp(e.patrol.speed,0.2,4,1)}:null;return{patrol:pa,attack:one(e.attack,['shots','laser'],'shots'),type:one(e.type,TYPES,boss?'robot':'slime'),name:txt(e.name,30,boss?'Big Boss':''),x:clamp(e.x,-300,300,0),y:clamp(e.y,-10,80,0),z:clamp(e.z,-300,300,0),hp:Math.round(boss?clamp(e.hp,5,40,15):clamp(e.hp,1,5,2)),speed:clamp(e.speed,1,10,3),shoots:!!e.shoots,color:hex(e.color,boss?'#7a4dff':'#47d16a'),size:boss?clamp(e.size,2,5,3):clamp(e.size,0.6,2,1)};}
+function enemyN(e,boss){e=e||{};const pa=e.patrol&&typeof e.patrol==='object'?{axis:one(e.patrol.axis,['x','z'],'x'),dist:clamp(e.patrol.dist,0.5,20,3),speed:clamp(e.patrol.speed,0.2,4,1)}:null;return{patrol:pa,attack:one(e.attack,['shots','laser'],'shots'),type:one(e.type,TYPES,boss?'robot':'slime'),name:txt(e.name,30,boss?'Big Boss':''),x:clamp(e.x,-300,300,0),y:clamp(e.y,-60,80,0),z:clamp(e.z,-300,300,0),hp:Math.round(boss?clamp(e.hp,5,40,15):clamp(e.hp,1,5,2)),speed:clamp(e.speed,1,10,3),shoots:!!e.shoots,color:hex(e.color,boss?'#7a4dff':'#47d16a'),size:boss?clamp(e.size,2,5,3):clamp(e.size,0.6,2,1)};}
 function soundsN(o){const out={};if(!o||typeof o!=='object')return out;for(const k of Object.keys(EV)){const v=o[k];if(!v)continue;const s=typeof v==='string'?{sound:v}:v;if(typeof s!=='object')continue;
   out[k]={sound:one(s.sound||s.s,Object.keys(SFX),EV[k].def),repeat:one(s.repeat||s.r,['always','half','once'],'always'),wobble:!!(s.wobble||s.w),volume:clamp(s.volume!=null?s.volume:s.v,0,1,QUIET[k]||0.8)};}return out;}
 const STYLES=['cartoon','blocky','neon','retro'];
@@ -755,13 +755,16 @@ function advN(a,P,Y,pt){if(!a||typeof a!=='object')return null;const c=a.core;
     debris:arr(a.debris,12).map(d=>{d=d||{};return{kind:one(d.kind,['fall','drift'],'fall'),x:P(d.x),y:Y(d.y),z:P(d.z),w:clamp(d.w,2,40,8),d:clamp(d.d,2,40,8),every:clamp(d.every,0.4,10,2),axis:one(d.axis,['x','z'],'x'),speed:clamp(d.speed,2,20,7)};}),
     lasers:arr(a.lasers,24).map(l=>{l=l||{};const m=l.move&&typeof l.move==='object'?{axis:one(l.move.axis,['x','z'],'z'),dist:clamp(l.move.dist,0.5,20,3),speed:clamp(l.move.speed,0.1,4,1)}:null;
       return{x:P(l.x),y:Y(l.y),z:P(l.z),len:clamp(l.len,1,30,6),axis:one(l.axis,['x','z'],'x'),on:clamp(l.on,0.3,20,1.5),off:clamp(l.off,0,20,1.5),ph:clamp(l.ph,0,20,0),n:Math.round(clamp(l.n,1,6,4)),hgt:clamp(l.hgt,0.5,8,4),move:m};}),
-    fields:arr(a.fields,12).map(f=>{f=f||{};return{type:one(f.type,['lowg','well'],'lowg'),x:P(f.x),y:Y(f.y),z:P(f.z),r:clamp(f.r,1,30,6),h:clamp(f.h,1,40,10),pull:clamp(f.pull,0,30,7),g:clamp(f.g,0.1,1,0.35)};}),
+    fields:arr(a.fields,12).map(f=>{f=f||{};return{type:one(f.type,['lowg','well'],'lowg'),x:P(f.x),y:Y(f.y),z:P(f.z),r:clamp(f.r,1,30,6),h:clamp(f.h,1,40,10),down:clamp(f.down,0,70,0),pull:clamp(f.pull,0,30,7),g:clamp(f.g,0.1,1,0.35)};}),
     streams:arr(a.streams,12).map(L=>{L=L||{};return{x:P(L.x),y:Y(L.y),z:P(L.z),axis:one(L.axis,['x','z'],'x'),len:clamp(L.len,6,60,30),speed:clamp(L.speed,-12,12,3),n:Math.round(clamp(L.n,1,12,4)),size:clamp(L.size,1.2,6,2.6)};}),
+    deep:(()=>{const d=a.deep;if(!d||typeof d!=='object')return null;const L=d.lift&&typeof d.lift==='object'?d.lift:{};
+      return{x0:P(d.x0),x1:P(d.x1),z0:P(d.z0),z1:P(d.z1),top:Y(d.top),y:Y(d.y),fall:clamp(d.fall,1,12,4.2),guide:clamp(d.guide,0,30,10),
+        lift:{x:P(L.x),z:P(L.z),r:clamp(L.r,1,8,3),top:Y(L.top),speed:clamp(L.speed,1,10,3.6)}};})(),
     core:c&&typeof c==='object'?{x:P(c.x),y:Y(c.y),z:P(c.z),hp:Math.round(clamp(c.hp,5,60,18)),nodes:arr(c.nodes,6).map(pt).filter(Boolean),beams:Math.round(clamp(c.beams,0,4,2)),beamY:Y(c.beamY),beamR:clamp(c.beamR,4,40,16),beamSpeed:clamp(c.beamSpeed,0.1,3,0.7),safe:pt(c.safe),name:txt(c.name,30,'Dread-Eye')}:null};}
 function normalize(r){
   r=r&&typeof r==='object'?r:{};
   const th=r.theme||{},pl=r.player||{},bl=r.blaster||{},tu=r.tune||{};
-  const P=n=>clamp(n,-300,300,0),Y=n=>clamp(n,-10,80,0);
+  const P=n=>clamp(n,-300,300,0),Y=n=>clamp(n,-60,80,0);
   const pt=c=>Array.isArray(c)?[P(c[0]),Y(c[1]),P(c[2])]:(c&&typeof c==='object'?[P(c.x),Y(c.y),P(c.z)]:null);
   const s={title:txt(r.title,40,'My Game'),note:txt(r.note,220,''),
     theme:{sky:hex(th.sky,'#7ec8ff'),ground:hex(th.ground,'#5cc45a'),floor:one(th.floor,['grass','lava','water','void'],'grass'),light:one(th.light,['day','sunset','night'],'day'),decor:one(th.decor,['trees','rocks','crystals','clouds','candy','city','none'],'trees'),env:one(th.env,['plain','space'],th.floor==='void'&&th.decor==='crystals'&&th.light==='night'?'space':'plain')},
@@ -2248,10 +2251,47 @@ function create(root,spec,hooks){
     F.halo.material.opacity=0.3+0.08*Math.sin(t*9+F.z)+(F.bolt>0?0.25:0);
     while(o<P.length){P[o]=0;Cc[o]=0;o++;}
     F.tf.mesh.geometry.attributes.position.needsUpdate=true;F.tf.mesh.geometry.attributes.color.needsUpdate=true;}
+  // ================= The Deep: float drop + anti-gravity lift (level 3) =================
+  // Zones (all from S.adv.deep):
+  //   box  x0..x1 / z0..z1, from the lower tier (y) up to the deck (top): falling inside it = slow float down
+  //   lift a column (x,z,r) from the lower tier to lift.top: rides you up at lift.speed, then hovers at the top
+  // Outside the box, a fall past top-14 counts as falling off (like before). Under the lower tier too.
+  function buildDeep(D){const L=D.lift,H=L.top-D.y;const g=new T.Group();g.position.set(L.x,D.y,L.z);world.add(g);
+    const core=add(new T.CylinderGeometry(L.r,L.r,H,32,1,true),glowM('#9ef0ff',0.12),0,H/2,0,g,false);core.material.side=T.DoubleSide;
+    const pad=add(new T.RingGeometry(L.r-0.5,L.r+0.15,40),glowM('#bff6ff',0.85),0,0.06,0,g,false);pad.rotation.x=-Math.PI/2;
+    const hoops=[];for(let i=0;i<7;i++){const h=add(new T.TorusGeometry(L.r*0.92,0.06,6,40),glowM('#c9f7ff',0.6),0,i*H/7,0,g,false);h.rotation.x=Math.PI/2;hoops.push(h);}
+    // drifting-down motes over the whole box: shows where you can float
+    const motes=[];const fg=new T.Group();world.add(fg);for(let i=0;i<70;i++){const o=add(GEO.sph(0.07,5,3),glowM('#bfe9ff',0.7),D.x0+Math.random()*(D.x1-D.x0),D.y+Math.random()*(D.top-D.y),D.z0+Math.random()*(D.z1-D.z0),fg,false);motes.push(o);}
+    ADV.deep={...D,g,hoops,motes,H};}
+  function inDeepBox(D,p){return p.x>D.x0&&p.x<D.x1&&p.z>D.z0&&p.z<D.z1;}
+  function inLift(D,p){const L=D.lift;return Math.hypot(p.x-L.x,p.z-L.z)<L.r&&p.y>D.y-1&&p.y<L.top+1.2;}
+  // runs after gravity, before moving: float, lift, falling-off check. Jump and dash still work (they set v first).
+  function deepStep(dt,gNow){const D=ADV.deep;ADV.lifting=false;ADV.floating=false;ADV.lost=false;if(!D)return;const p=pl.p,v=pl.v,L=D.lift;
+    if(pl.ground)ADV.lastGY=p.y;
+    const box=inDeepBox(D,p),lift=inLift(D,p);
+    if(lift){ADV.lifting=true;
+      // smooth start, steady climb, eases to a hover at the top
+      const k=Math.max(0,Math.min(1,(L.top-p.y)/3)),want=L.speed*k;v.y+=(want-v.y)*Math.min(1,dt*(v.y<want?1.6:2.6));
+      const dx=L.x-p.x,dz=L.z-p.z,d=Math.hypot(dx,dz);if(k>0.5&&d>L.r*0.7){const f=(d-L.r*0.7)*6*dt/d;v.x+=dx*f;v.z+=dz*f;}
+      if(!ADV.tip.lift)tip('lift','Anti-gravity lift! Float up and enjoy the view. At the top, steer onto a platform.',99999);}
+    else if(box&&!pl.ground&&p.y>D.y+0.4&&p.y<ADV.lastGY-0.8&&v.y<-D.fall){ADV.floating=true;
+      v.y+=gNow*dt;v.y+=(-D.fall-v.y)*Math.min(1,dt*3);   // most of gravity is cancelled: a slow, smooth sink
+      // guide toward the nearest lower platform if nothing is underneath
+      let best=null,bd=1e9;for(const s of solids){if(s.maxY>D.y+3||s.maxY<D.y-1||s.gone)continue;const cx=Math.min(s.maxX-0.8,Math.max(s.minX+0.8,p.x)),cz=Math.min(s.maxZ-0.8,Math.max(s.minZ+0.8,p.z));const dd=Math.hypot(cx-p.x,cz-p.z);if(dd<bd){bd=dd;best=[cx,cz];}}
+      if(best&&bd>0.3){v.x+=(best[0]-p.x)/bd*D.guide*dt;v.z+=(best[1]-p.z)/bd*D.guide*dt;}
+      if(!ADV.tip.float)tip('float','Floating down to The Deep! Extra coins and bad guys down there. The glowing column lifts you back up.',99999);}
+    else if(box&&!pl.ground&&p.y>D.y+0.4&&p.y<ADV.lastGY-0.8)ADV.floating=v.y<0;
+    if(!pl.ground&&((!box&&!lift&&p.y<D.top-14)||p.y<D.y-8))ADV.lost=true;
+    if((ADV.floating||ADV.lifting)&&Math.random()<dt*10)puff(p.x+(Math.random()-.5)*0.8,p.y+0.3,p.z+(Math.random()-.5)*0.8,{v:[0,ADV.lifting?0.8:1.4,0],life:0.7,s:0.06,grow:1.5,c0:[0.75,0.96,1],c1:[0.3,0.76,1],op:0.7,add:true});}
+  function deepAnim(dt){const D=ADV.deep;if(!D)return;
+    for(const h of D.hoops){h.position.y+=dt*D.lift.speed*0.9;if(h.position.y>D.H)h.position.y=0;h.material.opacity=0.6*Math.min(1,h.position.y/2,(D.H-h.position.y)/2);}
+    for(const o of D.motes){o.position.y-=dt*1.1;if(o.position.y<D.y)o.position.y=D.top;}
+    // camera pulls back for the scenic ride; a slow orbit while you just float
+    const want=ADV.lifting?1.55:ADV.floating?1.3:1;ADV.camK+=(want-ADV.camK)*Math.min(1,dt*0.9);}
   function buildAdv(){
     if(ADV.tAmb){ADV.tAmb.stop();ADV.tAmb=null;}
     for(const L of ADV.lasers||[])if(L.fx)L.fx.dispose();
-    const A=S.adv;ADV.on=!!A;ADV.debris=[];ADV.lasers=[];ADV.fields=[];ADV.rocks=[];ADV.phase=[];ADV.coll=[];ADV.shrink=[];ADV.after=[];ADV.drop=[];ADV.core=null;ADV.rocket=null;ADV.launch=0;ADV.tip={};ADV.sentries=[];ADV.gMul=1;ADV.emit=[];
+    const A=S.adv;ADV.on=!!A;ADV.debris=[];ADV.lasers=[];ADV.fields=[];ADV.rocks=[];ADV.phase=[];ADV.coll=[];ADV.shrink=[];ADV.after=[];ADV.drop=[];ADV.core=null;ADV.rocket=null;ADV.launch=0;ADV.tip={};ADV.sentries=[];ADV.gMul=1;ADV.emit=[];ADV.deep=null;ADV.camK=1;ADV.lifting=false;ADV.floating=false;ADV.lost=false;ADV.lastGY=0;
     if(!A)return;
     ADV.geo={ring:new T.RingGeometry(0.2,1.5,32),trail:new T.ConeGeometry(0.55,4.5,10,1,true),glow:new T.SphereGeometry(1.25,14,10)};
     let lo=0;for(const s of solids)lo=Math.min(lo,s.minY);if(S.theme.floor==='void')killY=lo-14;
@@ -2286,11 +2326,13 @@ function create(root,spec,hooks){
       ADV.lasers.push({...l,g,beams,lamps,tops,sparks,fx,cx,H,state:'off',zt:0});}
     // fields: low gravity columns and gravity wells
     for(const f of A.fields){const g=new T.Group();g.position.set(f.x,f.y,f.z);world.add(g);const F={...f,obj:g,parts:[]};
-      if(f.type==='lowg'){const col=add(new T.CylinderGeometry(f.r,f.r,f.h,40,1,true),glowM('#4dc3ff',0.09),0,f.h/2-1,0,g,false);col.material.side=T.DoubleSide;
+      if(f.type==='lowg'){const dn=f.down||0,H=f.h+dn;const col=add(new T.CylinderGeometry(f.r,f.r,H,40,1,true),glowM('#4dc3ff',0.09),0,(f.h-dn)/2-1,0,g,false);col.material.side=T.DoubleSide;
         const ring=add(new T.RingGeometry(f.r-0.25,f.r,48),glowM('#7fe0ff',0.6),0,-0.95,0,g,false);ring.rotation.x=-Math.PI/2;
-        for(let i=0;i<22;i++){const a=Math.random()*6.28,rr=Math.random()*f.r*0.9;const o=add(GEO.sph(0.09,6,4),glowM('#bfefff',0.9),Math.cos(a)*rr,Math.random()*f.h-1,Math.sin(a)*rr,g,false);F.parts.push(o);}}
+        if(dn){const r2=add(new T.RingGeometry(f.r-0.25,f.r,48),glowM('#7fe0ff',0.45),0,-dn+0.08,0,g,false);r2.rotation.x=-Math.PI/2;}
+        F.lo=-1-dn;for(let i=0;i<Math.round(22*H/f.h);i++){const a=Math.random()*6.28,rr=Math.random()*f.r*0.9;const o=add(GEO.sph(0.09,6,4),glowM('#bfefff',0.9),Math.cos(a)*rr,F.lo+Math.random()*H,Math.sin(a)*rr,g,false);F.parts.push(o);}}
       else buildTesla(F,g);
       ADV.fields.push(F);}
+    if(A.deep)buildDeep(A.deep);
     // sentries (tracking-laser bosses)
     for(const e of enemies)if(e.attack==='laser'){e.las={st:'cool',tm:2.2,dir:v3(0,0,1),beam:beamObj('#ff2448',0.06)};e.las.beam.g.visible=false;ADV.sentries.push(e);
       const url='models/sentry-x9.glb';if(GLB.v[url])skinSentry(e,GLB.v[url]);else loadGLB(url).then(G=>{if(G&&e.alive&&e.g.parent&&!e.mdl)skinSentry(e,G);});}
@@ -2351,6 +2393,7 @@ function create(root,spec,hooks){
     for(const F of ADV.fields){const dx=F.x-pl.p.x,dz=F.z-pl.p.z,d=Math.hypot(dx,dz);
       if(F.type==='lowg'){if(d<F.r&&pl.p.y>F.y-2&&pl.p.y<F.y+F.h){ADV.gMul=Math.min(ADV.gMul,F.g);inLow=true;}}
       else if(mode==='play'&&d<F.r&&Math.abs(pl.p.y-F.y)<7){const f=F.pull*(0.45+0.55*(1-d/F.r))*(pl.ground?0.45:1);const l=d||1;pl.v.x+=dx/l*f*dt-dz/l*f*0.35*dt;pl.v.z+=dz/l*f*dt+dx/l*f*0.35*dt;if(!ADV.tip.well)tip('well','A gravity well! Steer away from its pull.',99999);}}
+    if(ADV.deep&&inLift(ADV.deep,pl.p))ADV.gMul=0;   // the lift does the work (deepStep)
     if(inLow&&!ADV.tip.low)tip('low','Low gravity! Your jumps go big and floaty.',99999);
   }
   function landed(s){if(s.kind==='collapse'&&s.ct<0&&!s.gone){s.ct=S.adv.collapseT;for(const o of ADV.coll)if(o!==s&&o.grp===s.grp&&o.row<s.row&&o.ct<0&&!o.gone)o.ct=0.35+Math.random()*0.15;if(!ADV.tip.coll)tip('coll','The floor is crumbling! Keep moving!',99999);}}
@@ -2391,12 +2434,13 @@ function create(root,spec,hooks){
     if(!ADV.still)ADV.still={x:pl.p.x,z:pl.p.z,t:0};{const S2=ADV.still;if(mode!=='play'||!pl.ground||Math.hypot(pl.p.x-S2.x,pl.p.z-S2.z)>0.8){S2.x=pl.p.x;S2.z=pl.p.z;S2.t=0;}else S2.t+=dt;
       let best=null,bd=1e9;for(const F of ADV.fields)if(F.type==='well'){const d=Math.hypot(pl.p.x-F.x,pl.p.z-F.z);if(d<F.r&&Math.abs(pl.p.y-F.y)<7&&d<bd){bd=d;best=F;}}ADV.hunter=best;}
     // fields animation
-    for(const F of ADV.fields){if(F.type==='lowg'){for(const o of F.parts){o.position.y+=dt*1.2;if(o.position.y>F.h-1)o.position.y=-1;}}
+    deepAnim(dt);
+    for(const F of ADV.fields){if(F.type==='lowg'){const lo=F.lo==null?-1:F.lo;for(const o of F.parts){o.position.y+=dt*1.2;if(o.position.y>F.h-1)o.position.y=lo;}}
       else stepTesla(F,dt);}
     // patrols are moved in the enemy loop; sentry tracking laser
     for(const e of ADV.sentries){const B=e.las;if(!e.alive){B.beam.g.visible=false;continue;}const eyeP=v3(e.pos.x,e.pos.y+(e.eyeY||e.r*1.5),e.pos.z);const tgt=v3(pl.p.x,pl.p.y+0.9,pl.p.z);const want=tgt.clone().sub(eyeP).normalize();
       if(!play){B.beam.g.visible=false;continue;}B.tm-=dt;
-      if(B.st==='cool'){B.beam.g.visible=false;if(B.tm<=0&&eyeP.distanceTo(tgt)<30){B.st='aim';B.tm=S.adv.aimT;B.dir.copy(want);}}
+      if(B.st==='cool'){B.beam.g.visible=false;if(B.tm<=0&&eyeP.distanceTo(tgt)<30&&!(ADV.deep&&(ADV.lifting||Math.abs(tgt.y-eyeP.y)>12))){B.st='aim';B.tm=S.adv.aimT;B.dir.copy(want);}}
       else if(B.st==='aim'){B.dir.lerp(want,Math.min(1,dt*2.4)).normalize();B.beam.g.visible=true;B.beam.width(0.35+0.25*(Math.floor(t*14)%2));B.beam.halo.visible=false;B.beam.set(eyeP,eyeP.clone().addScaledVector(B.dir,40));if(B.tm<=0){B.st='fire';B.tm=0.5;emit('shoot');}}
       else if(B.st==='fire'){B.beam.halo.visible=true;B.beam.width(1.6);const end=eyeP.clone().addScaledVector(B.dir,40);B.beam.set(eyeP,end);if(bodyNear(eyeP,end,0.75)){hurt(1,false,{x:B.dir.x,z:B.dir.z});}if(B.tm<=0){B.st='cool';B.tm=1.6+Math.random()*0.8;}}}
     // the Core
@@ -2742,6 +2786,7 @@ function create(root,spec,hooks){
       if(fp())pl.ry=Math.atan2(fx,fz);
       else if(ml>0.1&&pl.dashT<=0)pl.ry=lerpA(pl.ry,Math.atan2(mx,mz),Math.min(1,12*dt));
       camHold-=dt;if(!fp())camAuto(dt,ml);
+      if(ADV.on&&ADV.lifting&&ml<0.1&&camHold<=0&&!fp()){yaw+=dt*0.16;CAMR.lastYaw=yaw;}
       if(pl.ground&&pl.ground.dx!==undefined){pl.p.x+=pl.ground.dx;pl.p.y+=pl.ground.dy;pl.p.z+=pl.ground.dz;}
       pl.jumpBuf-=dt;pl.coy-=dt;
       if(pl.jumpBuf>0&&pl.coy>0){pl.v.y=jv;pl.jumpBuf=0;pl.coy=0;pl.airJumps=0;emit('jump');}
@@ -2751,6 +2796,7 @@ function create(root,spec,hooks){
       if(pl.ground)BON.fy=pl.p.y;else if(BON.jet==='on'&&pl.airJumps>=1&&pl.dashT<=0){const held=inp.jhold||inp.keys[' ']||PAD.jump;
         if(held){const alt=pl.p.y-(BON.fy==null?pl.p.y:BON.fy),want=alt<2.6?4.5:alt<2.9?0:-1.5;pl.v.y+=(want-pl.v.y)*Math.min(1,dt*7);JET.t=Math.max(JET.t,0.22);if(Math.random()<dt*3)Audio.play('whoosh',0.25,2.2);}
         else pl.v.y=Math.max(pl.v.y,-2.4);}
+      if(ADV.on&&ADV.deep)deepStep(dt,g*(pl.dashT>0?0.3:1)*ADV.gMul);
       const wasG=!!pl.ground,vy0=pl.v.y;pl.ground=null;
       moveAxis('x',pl.v.x*dt);moveAxis('z',pl.v.z*dt);moveAxis('y',pl.v.y*dt);
       if(S.theme.floor==='grass'&&pl.p.y<0){pl.p.y=0;if(pl.v.y<0)pl.v.y=0;pl.ground=GROUND;}
@@ -2764,7 +2810,7 @@ function create(root,spec,hooks){
       else pl.safeT=0;
       if(pl.p.y<killY&&PVP.on&&PVP.freeze){pvpPlace();}
       else if(pl.p.y<killY&&PVP.on){Audio.play('splash',0.7,1);pl.safe.copy(PVP.spawn);PVP.hitBy=PVP.atk&&t-PVP.atkT<6?PVP.atk:null;PVP.fell=true;hurt(1,true);PVP.hitBy=null;PVP.fell=false;pvpPlace();}
-      else if(pl.p.y<killY){if(S.theme.floor==='lava')hurt(1,true,null,'lava');else if(S.adv&&S.adv.fallHurt){Audio.play('splash',0.7,1);hurt(1,true);}else{Audio.play('splash',0.7,1);hurt(0,true);}}
+      else if(pl.p.y<killY||(ADV.on&&ADV.lost&&!PVP.on)){ADV.lost=false;if(S.theme.floor==='lava')hurt(1,true,null,'lava');else if(S.adv&&S.adv.fallHurt){Audio.play('splash',0.7,1);hurt(1,true);}else{Audio.play('splash',0.7,1);hurt(0,true);}}
       pl.inv-=dt;pl.fireCd-=dt;{const fh=!!(inp.fire||PAD.fire);if(PVP.on&&WPN.k){wpnUse(dt,fh);if(!WPN.k)WPN.hold=true;}else if(fh&&!WPN.hold&&pl.fireCd<=0&&!PVP.freeze)fire();if(!fh)WPN.hold=false;WPN.prev=fh;}  // after a weapon's last shot, let go of Blast before the blaster fires again
       for(const h of hazards){const inRect=Math.abs(pl.p.x-h.x)<h.w/2+0.2&&Math.abs(pl.p.z-h.z)<h.d/2+0.2;
         if(h.type==='lava'){if(inRect&&pl.p.y<=h.y+0.3&&pl.p.y>h.y-1.2){pl.safeT=0;hurt(1,true,null,'lava');}}
@@ -2780,7 +2826,7 @@ function create(root,spec,hooks){
     const es=S.tune.enemySpeed;
     if(ORB.fx&&ORB.fx.m.parent===world)ORB.fx.begin();
     for(const e of enemies){if(!e.alive||e.pvSleep)continue;e.ph+=dt;if(e.pvDrop){stepDrop(e,dt);continue;}
-      const tq=(PVP.on&&e.pvT)||pl.p,to=new T.Vector3(tq.x-e.pos.x,0,tq.z-e.pos.z);const d=to.length();const tl=PVP.on?new T.Vector3(pl.p.x-e.pos.x,0,pl.p.z-e.pos.z):to,dl=tl.length();const sp=(0.6+e.speed*0.35)*es*(e.isBoss?0.8:1);
+      const tq=(PVP.on&&e.pvT)||pl.p,to=new T.Vector3(tq.x-e.pos.x,0,tq.z-e.pos.z);const d=ADV.deep&&(ADV.lifting||Math.abs(tq.y-e.pos.y)>10)?99:to.length();const tl=PVP.on?new T.Vector3(pl.p.x-e.pos.x,0,pl.p.z-e.pos.z):to,dl=tl.length();const sp=(0.6+e.speed*0.35)*es*(e.isBoss?0.8:1);
       if(e.pvNet){e.pos.x+=(e.pvNet.x-e.pos.x)*Math.min(1,dt*8);e.pos.z+=(e.pvNet.z-e.pos.z)*Math.min(1,dt*8);}
       else if(e.patrol){const k=Math.sin(t*e.patrol.speed*es+(e.ph0||(e.ph0=e.ph)))*e.patrol.dist;e.pos.x=e.home.x+(e.patrol.axis==='x'?k:0);e.pos.z=e.home.z+(e.patrol.axis==='z'?k:0);}
       else{let tx=e.home.x,tz=e.home.z;if(d<16&&mode==='play'&&!(PVP.on&&PVP.freeze)){tx=tq.x;tz=tq.z;}
@@ -2843,7 +2889,7 @@ function create(root,spec,hooks){
       tg.x+=(want.x-tg.x)*(1-Math.exp(-14*dt));tg.z+=(want.z-tg.z)*(1-Math.exp(-14*dt));
       tg.y+=(want.y-tg.y)*(1-Math.exp(-(pl.ground?9:3.2)*dt));tg.y=Math.min(want.y+0.9,Math.max(want.y-1.6,tg.y));
       const dir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
-      const f=camRay(tg,tg.clone().addScaledVector(dir,CAM_DIST+0.4)),armWant=Math.max(1.8,(CAM_DIST+0.4)*f-0.4);
+      const CD=CAM_DIST*(ADV.on&&ADV.camK?ADV.camK:1),f=camRay(tg,tg.clone().addScaledVector(dir,CD+0.4)),armWant=Math.max(1.8,(CD+0.4)*f-0.4);
       CAMR.arm+=(armWant-CAMR.arm)*Math.min(1,dt*(armWant<CAMR.arm?25:3.5));
       const cp=tg.clone().addScaledVector(dir,CAMR.arm);
       camera.position.lerp(cp,1-Math.exp(-(armWant<CAMR.arm+0.5?18:10)*dt));camera.lookAt(tg);}
@@ -2888,6 +2934,7 @@ function create(root,spec,hooks){
       if(cmd==='face'){pl.ry=+a||0;return true;}
       if(cmd==='setcam'){yaw=a;if(b!==undefined)pitch=b;CAMR.lastYaw=yaw;CAMR.manualT=0;return true;}
       if(cmd==='tp'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.safe.set(a,b,c);pl.ground=null;return true;}
+      if(cmd==='pos'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.ground=null;return true;}
       if(cmd==='nodes'&&ADV.core){for(const n of ADV.core.nodes)while(n.alive)nodeHit(n);return ADV.core.phase;}
       if(cmd==='core'&&ADV.core){while(ADV.core.phase===2)coreHit();return ADV.core.phase;}
       if(cmd==='boss'&&boss&&boss.alive){pop(boss);return true;}
@@ -2934,7 +2981,7 @@ function create(root,spec,hooks){
       if(cmd==='inv'){pl.inv=a;return true;}
       if(cmd==='hitfoe'){const e=enemies.filter(x=>x.alive&&!x.isBoss)[a|0];if(!e)return false;e.hp--;e.hit=0.3;if(e.hp<=0)pop(e);return true;}
       if(cmd==='tfgeo'){const out=[];for(const F of ADV.fields||[])if(F.tf&&F.tf.mesh.visible)out.push({c:[F.x,F.y,F.z],pos:Array.from(F.tf.pos),col:Array.from(F.tf.col),core:F.core.scale.x});return{wells:out,cam:[camera.position.x,camera.position.y,camera.position.z],tg:[pl.p.x,pl.p.y+1.3,pl.p.z],pip:[pl.p.x,pl.p.y,pl.p.z]};}
-      const C=ADV.core;return{mode,hp:pl.hp,ground:pl.ground?pl.ground.kind:null,gMul:ADV.gMul,v:[+pl.v.x.toFixed(2),+pl.v.y.toFixed(2),+pl.v.z.toFixed(2)],p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],
+      const C=ADV.core;return{deep:ADV.deep?{lift:ADV.lifting,float:ADV.floating,camK:+ADV.camK.toFixed(2),coins:pl.coins,t:+runT.toFixed(2),safe:[+pl.safe.x.toFixed(1),+pl.safe.y.toFixed(1),+pl.safe.z.toFixed(1)]}:null,mode,hp:pl.hp,ground:pl.ground?pl.ground.kind:null,gMul:ADV.gMul,v:[+pl.v.x.toFixed(2),+pl.v.y.toFixed(2),+pl.v.z.toFixed(2)],p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],
         debris:(ADV.debris||[]).reduce((n,D)=>n+D.live.length,0),drift:(()=>{for(const D of ADV.debris||[])for(const L of D.live)if(L.k==='drift'&&L.warn>0)return{p:[L.p.x,L.p.y,L.p.z],dir:[L.dir.x,L.dir.z]};return null;})(),lasersOn:(ADV.lasers||[]).filter(L=>L.state==='on').length,collGone:(ADV.coll||[]).filter(x=>x.gone).length,collArmed:(ADV.coll||[]).filter(x=>x.ct>=0).length,
         phaseGone:(ADV.phase||[]).filter(x=>x.gone).length,core:C?{phase:C.phase,hp:C.hp,drop:(ADV.drop||[]).filter(x=>x.gone).length,after:(ADV.after||[]).filter(x=>!x.gone).length}:null,locked:rocketLocked(),tesla:(ADV.fields||[]).filter(F=>F.tf).map(F=>({reach:+F.reach.toFixed(2),lit:(()=>{let n=0;for(let i=0;i<F.tf.col.length;i+=3)if(F.tf.col[i]>0.05)n++;return n;})()})),still:ADV.still?+ADV.still.t.toFixed(2):0,tAmb:!!ADV.tAmb,audio:Audio.ready(),rocketY:ADV.rocket?+ADV.rocket.R.position.y.toFixed(2):null,
         shrinkK:(ADV.shrink||[]).map(x=>+x.k.toFixed(2)),sentry:(ADV.sentries||[]).map(e=>e.las.st),sentryMdl:(ADV.sentries||[]).map(e=>!!e.mdl),sprockets:enemies.filter(e=>e.type==='robot'&&!e.isBoss).map(e=>({mdl:!!e.mdl,anim:e.spr?e.spr.P.cur:null,ts:e.spr&&e.spr.P.acts.Run?+e.spr.P.acts.Run.timeScale.toFixed(2):null,lean:e.spr?+e.spr.lean.toFixed(3):0,sc:e.spr?+e.spr.sc.toFixed(3):0,vis:e.g.visible,hp:e.hp,alive:e.alive,pos:[+e.pos.x.toFixed(2),+e.pos.y.toFixed(2),+e.pos.z.toFixed(2)],ry:+e.g.rotation.y.toFixed(2)})),bossAlive:!!(boss&&boss.alive),endH:q('.gf-end').classList.contains('on')?q('.gf-end h2').textContent:null};},
@@ -3046,7 +3093,31 @@ function adventure(n,diff){
     const c1=go(0,0,3,8,8);cp(c1);
     const sw=go(0,0,2,5,20,{coin:false});coinRow(sw,5);adv.lasers.push({x:sw.x,y:sw.y,z:sw.z,len:5,axis:'x',on:1,off:0,n:1,hgt:0.75,move:{axis:'z',dist:8,speed:0.9}});
     const la=go(0,0,3,8,8);
-    const lb=go(0,6,12,8,8);adv.fields.push({type:'lowg',x:la.x,y:la.y,z:r2((la.z+lb.z)/2),r:11,h:16,g:0.33});
+    const lb=go(0,6,12,8,8);
+    // ---- The Deep: a lower tier far below the low-gravity gap ----
+    // Step or jump off the deck anywhere over the Deep box and you float down slowly onto it; miss the box and
+    // you fall like usual. The low-gravity column reaches all the way down: ride it back up (about 13 s).
+    const DEEP={depth:34,fall:4.2,lift:{r:3,speed:3.6,over:2.5}};   // depth below the deck, float speed (m/s), lift radius / speed / height over the top deck
+    const fx=la.x,fz=r2((la.z+lb.z)/2),ly=r2(la.y-DEEP.depth);
+    adv.fields.push({type:'lowg',x:fx,y:la.y,z:fz,r:11,h:16,g:0.33,down:DEEP.depth});
+    const dk='#5f6b80';
+    const d1=put(fx,ly,fz+30,18,16,{c:dk});            // landing deck (under the sweeper corridor)
+    const pL=put(fx-11,r2(ly+1),fz+16,6,6,{c:'#c58cff'}),pR=put(fx+9.5,r2(ly+1),fz+16,6,6,{c:'#c58cff'});   // side pods
+    const br3=put(fx,ly,fz+14,4,12,{c:dk});            // bridge
+    const d2=put(fx,ly,fz,14,14,{c:dk});               // lift base: the column rises from its middle
+    const pB=put(fx,r2(ly+1.5),fz-14,7,7,{c:'#ffd23f'}); // treasure pod behind the lift
+    // coins: rings you walk / jump through, a row on the bridge, a spiral up the lift
+    const ring=(x,y,z,R,k,ax)=>{for(let i=0;i<k;i++){const a=i/k*Math.PI*2;C.push(ax==='z'?[r2(x+Math.cos(a)*R),r2(y+1.7+Math.sin(a)*R),r2(z)]:[r2(x),r2(y+1.7+Math.sin(a)*R),r2(z+Math.cos(a)*R)]);}};
+    ring(d1.x-4,d1.y,d1.z,1.4,8,'z');ring(d1.x+4,d1.y,d1.z-3,1.4,8,'z');ring(pL.x,pL.y,pL.z,1.3,6,'x');ring(pR.x,pR.y,pR.z,1.3,6,'x');
+    coinRow(br3,4);ring(pB.x,pB.y,pB.z,1.5,10,'z');
+    const top=r2(lb.y+DEEP.lift.over);for(let i=0;i<12;i++){const a=i*0.9,yy=ly+4+i*((top-4-(ly+4))/11);C.push([r2(fx+Math.cos(a)*1.6),r2(yy),r2(fz+Math.sin(a)*1.6)]);}
+    // bad guys: Sprocket packs, shooting drones and a small Sentry guarding the treasure pod
+    foe(d1,'robot',{hp:3,speed:3,patrol:{axis:'x',dist:5,speed:1.2},dz:3});foe(d1,'robot',{hp:3,speed:3,patrol:{axis:'x',dist:5,speed:1},dz:-3});
+    foe(d1,'drone',{hp:2,speed:2,shoots:true,dx:-6,dz:-5});
+    foe(pR,'drone',{hp:2,speed:2,shoots:true});foe(br3,'robot',{hp:3,speed:3,patrol:{axis:'z',dist:4,speed:1.3}});
+    foe(d2,'robot',{hp:3,speed:3,patrol:{axis:'z',dist:4.5,speed:1.1},dx:-5});foe(d2,'robot',{hp:3,speed:3,patrol:{axis:'z',dist:4.5,speed:1.3},dx:5});
+    E.push({type:'robot',x:pB.x,y:pB.y,z:r2(pB.z-2.2),hp:5,speed:0,shoots:false,attack:'laser',color:'#ff2448',size:1.3,patrol:null});
+    adv.deep={x0:r2(fx-14.5),x1:r2(fx+13),z0:r2(fz-18),z1:r2(fz+39),top:la.y,y:ly,fall:DEEP.fall,guide:10,lift:{x:fx,z:fz,r:DEEP.lift.r,top,speed:DEEP.lift.speed}};
     for(let i=1;i<=4;i++)C.push([la.x,r2(la.y+1.5+i*1.4),r2(la.z-1.5-i*2.6)]);
     const k2=go(0,0,3,6,16,{coin:false});coinRow(k2,4);
     adv.lasers.push({x:k2.x,y:k2.y,z:r2(k2.z+5),len:6,axis:'x',on:1.2,off:1.3,ph:0,n:4,hgt:4.6});
