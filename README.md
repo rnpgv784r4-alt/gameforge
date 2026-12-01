@@ -7,3 +7,4 @@
 - `src/test/t_camera.py` — follow camera: re-centers behind Pip when he moves (also after free look), steady controls while a direction is held, no spin when running at the screen, R / double-tap reset, swings behind Pip after standing still 1 s, spring arm pulls in behind walls.
 - `src/test/t_weapons.py` — PvP special weapons: Laser (warning beam, dodge, lethal hit, 3 shots), homing Rocket (lock-on, warning, jetpack/dash breaks lock), Flash grenade (slow + glitch, thrower safe), Shield blocks one hit, perch respawn times.
 - `src/test/t_deep.py` — Level 3 "The Deep": float drop off the deck onto the lower tier, normal fall outside it, jump while floating, anti-gravity lift back up (10–15 s), hover at the top, camera pull-back.
+- `src/test/t_bgsound.py` — sound stops when the app goes to the background (home screen / another app) and picks up again on return, on the menu and in a level.
