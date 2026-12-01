@@ -160,9 +160,11 @@ with sync_playwright() as p:
         if I(C)['hp']>0:zap(C)
     A.wait_for_timeout(600)
     check('THIRD out too: HOSTY wins round 2 (2 trophies)',A.is_visible('.gf-end') and 'YOU WIN' in A.text_content('.gf-end h2').upper() and 'YOU 2' in A.text_content('.gf-end p').upper(),[A.text_content('.gf-end h2'),A.text_content('.gf-end p')])
+    check('round over: lookout banner cleared, touch buttons step aside',not B.evaluate("()=>document.querySelector('.gf-pvpbig').classList.contains('on')") and not B.is_visible('.gf-jump'),B.text_content('.gf-pvpbig'))
     check('everyone else sees HOSTY wins',all('HOSTY WINS' in pg.text_content('.gf-end h2').upper() for pg in(B,C)),[B.text_content('.gf-end h2'),C.text_content('.gf-end h2')])
     # --- round 3 of 3: the winner of the match is the champion ---
     A.evaluate("()=>{gfPvp.PV.portal=60000}");A.evaluate("()=>gfPvp.pvAgain()");A.wait_for_timeout(1000)
+    check('next round: touch buttons are back',C.is_visible('.gf-jump'))
     check('round 3 counts down','ROUND 3 OF 3' in C.text_content('.gf-pvpbig').upper(),C.text_content('.gf-pvpbig'))
     A.wait_for_timeout(6200)
     for k in range(5):   # GUESTY falls off 5 times: out, without losing a heart before that

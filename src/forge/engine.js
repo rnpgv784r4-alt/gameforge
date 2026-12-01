@@ -1528,8 +1528,8 @@ function create(root,spec,hooks){
       if(alt)PVP.spawn.set(alt.base.x,alt.base.y+0.01,alt.base.z);}pl.p.copy(PVP.spawn);pl.safe.copy(PVP.spawn);pl.v.set(0,0,0);pl.ground=null;pl.dashT=0;pl.airDash=false;
     pl.ry=PVP.face;yaw=PVP.face+Math.PI;camSnap();pl.inv=Math.max(pl.inv,1.2);camHold=0;}
   // new round: full hearts, no power-ups, back on my pad, portal bad guys gone
-  function pvpReset(){PVP.falls=0;bonusClear();wpnReset();BON.kind='none';BON.endT=null;if(S.adv)S.adv.bonus='none';pl.hp=S.player.hp;pl.inv=0;runT=0;PVP.atk=null;
-    for(const r of PVP.rshots)world.remove(r.o);PVP.rshots=[];for(const e of PVP.pool)pvpSleep(e);for(const q of[...PVP.doom,...PVP.rocks]){q.gone=false;q.g.visible=true;q.pvDoom=0;q.pvDoomed=false;q.pvShake=0;q.pvGrow=0;q.g.scale.setScalar(1);q.g.rotation.set(0,0,0);}PVP.erupt=null;pvpPlace();mode='play';q('.gf-end').classList.remove('on');lastHud='';}
+  function pvpReset(){PVP.falls=0;root.classList.remove('gf-ended');bonusClear();wpnReset();BON.kind='none';BON.endT=null;if(S.adv)S.adv.bonus='none';pl.hp=S.player.hp;pl.inv=0;runT=0;PVP.atk=null;
+    for(const r of PVP.rshots)world.remove(r.o);PVP.rshots=[];for(const e of PVP.pool)pvpSleep(e);for(const q of[...PVP.doom,...PVP.rocks]){q.gone=false;q.g.visible=true;q.pvDoom=0;q.pvDoomed=false;q.pvShake=0;q.pvGrow=0;q.g.scale.setScalar(1);q.g.rotation.set(0,0,0);}PVP.erupt=null;pvpPlace();mode='play';q('.gf-end').classList.remove('on');root.classList.remove('gf-ended');lastHud='';}
   function pvpOps(){return[...ghosts.values()];}
   // rocket smoke trail in the shooter's colour, so you can see who is firing at you
   function pvpTrail(hex){const h=/^#[0-9a-f]{6}$/i.test(hex||'')?hex:'#ffffff',c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);return[c,c.map(v=>v*0.45)];}
@@ -2054,7 +2054,7 @@ function create(root,spec,hooks){
     pl.v.set(0,0,0);pl.hp=S.player.hp;pl.inv=0;pl.ry=Math.PI;yaw=0;camSnap();mode='play';pl.dashT=0;pl.airDash=false;
     for(const s of solids){if(s.kind==='crumble'){s.gone=false;s.g.visible=true;s.crumbleT=-1;}}
     resetShop();advReset(fromCp);if(PVP.on)pvpPlace();
-    q('.gf-end').classList.remove('on');lastHud='';
+    q('.gf-end').classList.remove('on');root.classList.remove('gf-ended');lastHud='';
     if(started){Audio.startMusic(S.music);emit('start');}
   }
 
@@ -2143,7 +2143,7 @@ function create(root,spec,hooks){
     if(evt)emit(evt);
     if(n>0&&pl.inv<=0){if(PVP.on)(WPN.hurts=WPN.hurts||[]).push({n,by:PVP.hitBy,fell:!!PVP.fell,lethal:!!PVP.lethal,p:R3(pl.p),t:+runT.toFixed(2)});pl.hp-=n;pl.inv=1.2;if(!evt)emit('hurt');const f=q('.gf-flash');f.style.opacity='0.45';setTimeout(()=>f.style.opacity='0',120);
       if(push){pl.v.x=push.x*9;pl.v.z=push.z*9;pl.v.y=6;}
-      if(PVP.on){if(hooks.onPvp)hooks.onPvp({t:'ouch',by:PVP.hitBy,fall:!!PVP.fell,lethal:!!PVP.lethal});if(pl.hp<=0){pl.hp=0;wpnReset();burst(pl.p.x,pl.p.y+1,pl.p.z,24,'#ffd23f');boom(v3(pl.p.x,pl.p.y+1,pl.p.z),0.8,6,6,4);PVP.freeze=true;bonusClear();BON.kind='none';pvpSeat(-1);pvpBig("You're out!\nWatch from the lookout");}}else if(pl.hp<=0)end(false,'Out of hearts.');}
+      if(PVP.on){if(hooks.onPvp)hooks.onPvp({t:'ouch',by:PVP.hitBy,fall:!!PVP.fell,lethal:!!PVP.lethal});if(pl.hp<=0){pl.hp=0;wpnReset();burst(pl.p.x,pl.p.y+1,pl.p.z,24,'#ffd23f');boom(v3(pl.p.x,pl.p.y+1,pl.p.z),0.8,6,6,4);PVP.freeze=true;bonusClear();BON.kind='none';pvpSeat(-1);pvpBig("You're out! Watch from the lookout",0,true);}}else if(pl.hp<=0)end(false,'Out of hearts.');}
   }
   function end(win,why){if(mode!=='play')return;mode=win?'win':'lose';emit(win?'win':'lose');Audio.stopMusic();
     const box=q('.gf-end');box.querySelector('h2').textContent=win?'You did it!':'Oh no!';
@@ -2472,7 +2472,7 @@ function create(root,spec,hooks){
       if(cmd==='esnap')return pvpSnap();
       if(cmd==='eapply'){pvpApply(a);return true;}
       if(cmd==='ehit'){const e=PVP.pool[a|0];if(e&&e.alive&&!e.pvSleep){e.hp--;e.hit=0.3;if(e.hp<=0)pop(e);}return true;}
-      if(cmd==='end'){a=a||{};PVP.freeze=true;mode=a.win?'win':'lose';emit(a.win?'win':'lose');const box=q('.gf-end');box.querySelector('h2').textContent=a.h||'';box.querySelector('p').textContent=a.p||'';box.querySelector('button').textContent=a.btn||'Rematch';box.classList.add('on');
+      if(cmd==='end'){a=a||{};PVP.freeze=true;pvpBig('');root.classList.add('gf-ended');mode=a.win?'win':'lose';emit(a.win?'win':'lose');const box=q('.gf-end');box.querySelector('h2').textContent=a.h||'';box.querySelector('p').textContent=a.p||'';box.querySelector('button').textContent=a.btn||'Rematch';box.classList.add('on');
         if(a.win)for(let i=0;i<5;i++)setTimeout(()=>burst(pl.p.x+(Math.random()-.5)*6,pl.p.y+3+Math.random()*3,pl.p.z+(Math.random()-.5)*6,30,null),i*180);return true;}
       if(cmd==='info')return{falls:PVP.falls||0,volc:LV.volc?LV.volc.length:0,flowing:!!(LV.flow&&LV.flow.offset&&LV.flow.offset.y>0),movers:solids.filter(q=>q.src&&q.move&&q.base.y<7).length,rocks:PVP.rocks.map(q=>q.gone?0:1),seat:PVP.seat,n:S.adv.pvpN,freeze:PVP.freeze,puppet:PVP.puppet,hp:pl.hp,p:[pl.p.x,pl.p.y,pl.p.z],pads:PVP.pads.map(p=>p.on),kinds:PVP.pads.map(p=>p.k),bonus:BON.kind,sh:!!BON.sh,jet:BON.jet,endT:BON.endT,runT,rshots:PVP.rshots.length,col:S.player.color,trail:PVP.rshots.map(r=>r.tr[0].map(x=>+x.toFixed(2))),ghostCols:pvpOps().map(g=>g.col),shots:shots.length,big:PVP.big?PVP.big.textContent:'',mode,ops:ghosts.size,
         en:PVP.pool.map(e=>({ty:e.type,on:e.alive&&!e.pvSleep,drop:+(e.pvDrop||0).toFixed(2),hp:e.hp,p:[+e.pos.x.toFixed(2),+e.pos.y.toFixed(2),+e.pos.z.toFixed(2)]})),map:S.adv.pvpMap,erupting:!!(PVP.erupt&&PVP.erupt.act>0),warn:!!(PVP.erupt&&PVP.erupt.warn>0),doom:PVP.doom.map(q=>q.gone?2:q.pvDoom?1:0),lasers:(ADV.lasers||[]).length,gravity:S.player.gravity,ground:pl.ground?+pl.ground.maxY.toFixed(2):null,portal:!!PVP.portal,bounce:solids.filter(x=>x.kind==='bounce').length};
