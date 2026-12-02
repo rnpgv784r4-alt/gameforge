@@ -4,6 +4,7 @@
 Runs on every upload (see .github/workflows/check.yml) and can be run by hand:
     python3 check.py            all checks (needs Node and Playwright for the code + browser checks)
     python3 check.py --quick    skip the real-browser check
+    python3 check.py --only outdated [--weekly]   just the out-of-date check (--weekly = Monday rules)
 
 Every result is printed in plain English with what it means and why it matters.
 It never prints a secret: only the file name and what kind of key it looks like.
@@ -264,10 +265,180 @@ def check_browser():
     if problems: bad('Real browser: the game had problems', '\n'.join(problems), why)
     else: ok('Real browser: the game opens and level 1 starts on iPhone and iPad sizes', '\n'.join(notes), why)
 
+# ---------------------------------------------------------------- 8. out-of-date check
+# Looks up the newest versions online and compares them with what GameForge uses:
+#   - the ready-made GitHub job steps (actions/checkout, setup-python, setup-node)
+#   - the Node and Python versions the jobs run on (end-of-life dates)
+#   - the Python packages the jobs install (Playwright, the test browser)
+#   - the game's own libraries loaded from the web (three.js for 3D, PeerJS for playing together)
+#   - the Cloudflare server's "compatibility date"
+# On your own uploads anything out of date is only a warning. On the Monday run (or --weekly) something
+# seriously out of date (a whole version behind, or past end-of-life) fails the run, so GitHub emails you.
+# No internet: it says it couldn't look things up and never fails.
+# Testing without internet: CHECK_NET=offline, or CHECK_NET=<file.json> mapping each web address to its answer;
+# CHECK_TODAY=YYYY-MM-DD pretends it's that day.
+import datetime, urllib.request, urllib.error
+
+WEEKLY = '--weekly' in sys.argv or os.environ.get('GITHUB_EVENT_NAME') == 'schedule'
+
+# Kept on purpose at an old version. Listed every run as a note, never a failure.
+KNOWN_PINS = {
+    'three': 'The whole game (3D world, models, effects) is built and tested on three.js r128. '
+             'Moving to a newer three.js is a big job of its own, not a quick update.',
+}
+
+class Offline(Exception): pass
+_mock = None
+def net_json(url):
+    """Fetch a web address and read it as data. Honors CHECK_NET for testing."""
+    global _mock
+    mode = os.environ.get('CHECK_NET', '')
+    if mode == 'offline': raise Offline('no internet (test)')
+    if mode:
+        if _mock is None:
+            with open(mode, encoding='utf-8') as fh: _mock = json.load(fh)
+        if url not in _mock: raise Offline('not reachable (test): ' + url)
+        v = _mock[url]
+        if isinstance(v, dict) and '__error' in v: raise Offline(f'error {v["__error"]} (test)')
+        return v
+    req = urllib.request.Request(url, headers={'User-Agent': 'gameforge-health-check', 'Accept': 'application/json'})
+    tok = os.environ.get('GITHUB_TOKEN')
+    if tok and url.startswith('https://api.github.com/'): req.add_header('Authorization', 'Bearer ' + tok)
+    try:
+        with urllib.request.urlopen(req, timeout=12) as r: return json.loads(r.read().decode('utf-8'))
+    except Exception as e:
+        raise Offline(str(e)[:120])
+
+def today():
+    t = os.environ.get('CHECK_TODAY')
+    return datetime.date.fromisoformat(t) if t else datetime.date.today()
+
+def vparts(v):
+    """'v4.2.1' / 'r128' / '1.5.4' -> (4, 2, 1). Unknown -> ()."""
+    m = re.match(r'^[vr]?(\d+)(?:\.(\d+))?(?:\.(\d+))?', str(v).strip())
+    return tuple(int(x) for x in m.groups() if x is not None) if m else ()
+
+def workflow_texts():
+    out = {}
+    for f in FILES:
+        if f.startswith('.github/workflows/') and f.endswith(('.yml', '.yaml')):
+            out[f] = read(f)
+    return out
+
+def check_outdated():
+    why = ('Old building blocks stop getting fixes, and sooner or later GitHub or the browsers drop them, '
+           'which can suddenly break the checks or the game. Catching it early makes it a small, calm update.')
+    rows = []          # (level, text)  level: ok / behind / stale / soon / pinned / unknown / note
+    looked, failed = 0, 0
+    wf = workflow_texts()
+
+    def look(url):
+        nonlocal looked, failed
+        looked += 1
+        try: return net_json(url)
+        except Offline: failed += 1; return None
+
+    # 1. ready-made job steps
+    seen = set()
+    for f, t in wf.items():
+        for m in re.finditer(r'uses:\s*([\w.-]+)/([\w.-]+)@([\w.\-]+)', t):
+            o, r_, v = m.groups()
+            if (o, r_, v) in seen: continue
+            seen.add((o, r_, v))
+            name = f'{o}/{r_}'
+            d = look(f'https://api.github.com/repos/{o}/{r_}/releases/latest')
+            if not d or 'tag_name' not in d: rows.append(('unknown', f'{name}@{v}: could not look up the newest version')); continue
+            cur, new = vparts(v), vparts(d['tag_name'])
+            if not cur or not new: rows.append(('unknown', f'{name}@{v}: newest is {d["tag_name"]}')); continue
+            if new[0] > cur[0]: rows.append(('stale', f'{name}@{v}: a newer main version exists ({d["tag_name"]}). Fix: change @{v} to @v{new[0]} in {f}'))
+            else: rows.append(('ok', f'{name}@{v}: up to date (newest {d["tag_name"]})'))
+
+    # 2. Node and Python versions the jobs run on
+    for key, prod, label in (('node-version', 'nodejs', 'Node'), ('python-version', 'python', 'Python')):
+        vers = sorted({m.group(1) for t in wf.values() for m in re.finditer(key + r":\s*['\"]?([\d.]+)", t)})
+        if not vers: continue
+        d = look(f'https://endoflife.date/api/{prod}.json')
+        for v in vers:
+            cyc = v if prod == 'python' else v.split('.')[0]
+            if prod == 'python': cyc = '.'.join(v.split('.')[:2])
+            row = next((c for c in (d or []) if str(c.get('cycle')) == cyc), None)
+            if not d: rows.append(('unknown', f'{label} {v}: could not look up its end-of-life date')); continue
+            if not row: rows.append(('unknown', f'{label} {v}: not in the end-of-life list')); continue
+            eol = row.get('eol')
+            if eol in (False, None): rows.append(('ok', f'{label} {v}: supported')); continue
+            if eol is True: rows.append(('stale', f'{label} {v}: past its end-of-life. Fix: use a newer {label} in the workflow file')); continue
+            end = datetime.date.fromisoformat(eol); left = (end - today()).days
+            if left < 0: rows.append(('stale', f'{label} {v}: past its end-of-life ({eol}). Fix: use a newer {label} in the workflow file'))
+            elif left <= 120: rows.append(('soon', f'{label} {v}: end-of-life on {eol} ({left} days). Plan to move to a newer {label}'))
+            else: rows.append(('ok', f'{label} {v}: supported until {eol}'))
+
+    # 3. Python packages the jobs install
+    for t in wf.values():
+        for m in re.finditer(r'pip install\s+([^\n]+)', t):
+            for spec in m.group(1).split():
+                mm = re.match(r'^([A-Za-z0-9_.\-]+)(==|~=|>=)([\d.]+)$', spec.strip('\'"'))
+                if not mm: continue
+                pkg, op, v = mm.groups()
+                d = look(f'https://pypi.org/pypi/{pkg}/json')
+                new = d and d.get('info', {}).get('version')
+                if not new: rows.append(('unknown', f'{pkg} {v}: could not look up the newest version')); continue
+                c, n = vparts(v), vparts(new)
+                if n[:1] > c[:1] or (n[:1] == c[:1] and len(n) > 1 and len(c) > 1 and n[1] - c[1] >= 6):
+                    rows.append(('stale', f'{pkg} {v}: well behind (newest {new}). Fix: change the version in the workflow file'))
+                elif n > c and (n[:2] != c[:2]): rows.append(('behind', f'{pkg} {v}: a newer version exists ({new})'))
+                else: rows.append(('ok', f'{pkg} {v}: up to date (newest {new})'))
+
+    # 4. the game's libraries loaded from the web
+    page = read('index.html') if 'index.html' in FILES else ''
+    libs = {}
+    for m in re.finditer(r'(?:unpkg\.com|cdn\.jsdelivr\.net/npm)/([a-z0-9.\-]+)@([\d.]+)', page): libs.setdefault(m.group(1), m.group(2))
+    m = re.search(r'three\.js/r(\d+)/', page)
+    if m: libs.setdefault('three', '0.%s.0' % m.group(1))
+    for pkg, v in sorted(libs.items()):
+        d = look(f'https://registry.npmjs.org/{pkg}/latest')
+        new = d and d.get('version')
+        if pkg in KNOWN_PINS:
+            rows.append(('pinned', f'{pkg} {v}: kept on purpose' + (f' (newest {new})' if new else '') + '. ' + KNOWN_PINS[pkg])); continue
+        if not new: rows.append(('unknown', f'{pkg} {v}: could not look up the newest version')); continue
+        c, n = vparts(v), vparts(new)
+        if n[:1] > c[:1]: rows.append(('stale', f'{pkg} {v}: a newer main version exists ({new}). Updating it needs testing on the iPads first'))
+        elif n[:2] > c[:2]: rows.append(('behind', f'{pkg} {v}: a newer version exists ({new})'))   # small fixes (last number) don't count
+        else: rows.append(('ok', f'{pkg} {v}: up to date'))
+
+    # 5. Cloudflare server compatibility date (a note only)
+    for f in FILES:
+        if f.endswith(('wrangler.jsonc', 'wrangler.json', 'wrangler.toml')):
+            m = re.search(r'compatibility_date["\s:=]+["\'](\d{4}-\d{2}-\d{2})', read(f))
+            if m:
+                age = (today() - datetime.date.fromisoformat(m.group(1))).days
+                rows.append(('note' if age > 540 else 'ok', f'Cloudflare server compatibility date {m.group(1)}' +
+                             (f' is {age // 30} months old. Worth moving forward next time the server code is updated' if age > 540 else ': fine')))
+    # 6. package lists
+    lists = [f for f in FILES if os.path.basename(f) in ('requirements.txt', 'package.json', 'pyproject.toml') and not f.startswith('node_modules')]
+    if lists: rows.append(('note', 'Package lists found: ' + ', '.join(lists) + '. This check does not read them yet; ask for it to be extended'))
+
+    if looked and failed == looked:
+        skip('Out of date: could not look up versions (no internet?)', 'Nothing was checked this time. This never fails the run.', why); return
+    icon = {'ok': '✓', 'behind': '•', 'stale': '✗', 'soon': '⏰', 'pinned': '📌', 'unknown': '?', 'note': 'ℹ'}
+    order = ['stale', 'soon', 'behind', 'unknown', 'pinned', 'note', 'ok']
+    rows.sort(key=lambda r: order.index(r[0]))
+    detail = '\n'.join(f'{icon[l]} {t}' for l, t in rows)
+    if failed: detail += f'\n({failed} of {looked} lookups did not answer; those are marked ?)'
+    stale = [r for r in rows if r[0] == 'stale']; softer = [r for r in rows if r[0] in ('soon', 'behind')]
+    when = 'Monday check' if WEEKLY else 'this upload'
+    if stale and WEEKLY: bad(f'Out of date: {len(stale)} thing(s) need updating', detail, why)
+    elif stale: warn(f'Out of date: {len(stale)} thing(s) need updating (a warning on uploads; fails the Monday check)', detail, why)
+    elif softer: warn('Out of date: small updates available', detail, why)
+    else: ok('Out of date: everything is current', detail, why)
+
 # ---------------------------------------------------------------- report
 def main():
     os.chdir(ROOT)
-    for step in (check_secrets, check_code, check_built, check_version, check_sizes, check_data, check_assets, check_browser):
+    steps = (check_secrets, check_code, check_built, check_version, check_sizes, check_data, check_assets, check_browser, check_outdated)
+    if '--only' in sys.argv:   # e.g. --only outdated
+        want = sys.argv[sys.argv.index('--only') + 1]
+        steps = [f for f in steps if want in f.__name__]
+    for step in steps:
         try: step()
         except Exception as e: bad(f'{step.__name__}: the check itself failed', str(e))
     icon = {'ok': '✅', 'warn': '⚠️ ', 'bad': '❌', 'skip': '⏭️ '}

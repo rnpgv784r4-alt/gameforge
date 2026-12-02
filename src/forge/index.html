@@ -1279,8 +1279,8 @@ function create(root,spec,hooks){
     return best;}
   // auto-centering (called once per play step with how hard Pip is being pushed)
   // snap-back speed: quicker everywhere, quickest in battle arenas (CAM_SNAP.pvp)
-  const CAM_SNAP={adv:{f:1.6,idle:0.6,hold:1},pvp:{f:2.4,idle:0.35,hold:0.6}};
-  function camAuto(dt,push){CAMR.manualT+=dt;const SN=PVP.on?CAM_SNAP.pvp:CAM_SNAP.adv,F=SN.f;
+  const CAM_SNAP={adv:{f:2.4,idle:0.35,hold:0.6},pvp:{f:2.4,idle:0.35,hold:0.6}};
+  function camAuto(dt,push,head){CAMR.manualT+=dt;const SN=PVP.on?CAM_SNAP.pvp:CAM_SNAP.adv,F=SN.f;
     const hs=Math.hypot(pl.v.x,pl.v.z),moving=push>0.15&&hs>1.2,ground=!!pl.ground,manual=!!inp.cam||!!PAD.rx||!!inp.keys.q||!!inp.keys.e;
     if(moving&&!CAMR.wasMoving)CAMR.boost=1;                       // starting to move
     if(ground!==CAMR.wasGround&&(moving||!ground))CAMR.boost=Math.max(CAMR.boost,0.8);  // take off / land
@@ -1289,10 +1289,14 @@ function create(root,spec,hooks){
     // (if the player looked around themselves while standing, keep their view until they move again)
     if(push>0.15||hs>1.2)CAMR.looked=false;else if(manual||camHold>0){if(!CAMR.looked&&CAMR.idleT>1){CAMR.gain=0;CAMR.vel=0;}CAMR.looked=true;}
     CAMR.idleT=(push>0.15||hs>1.2||CAMR.looked||(ADV.on&&ADV.lifting))?0:(CAMR.idleT||0)+dt;const idle=CAMR.idleT>SN.idle;
+    if(CAMR.wasIdle&&!idle&&push>0.15&&CAMR.reset<=0){CAMR.gain=0;CAMR.vel=0;}   // starting to move ends the idle swing at once (no spin when you then run at the screen)
+    CAMR.wasIdle=idle;
     const want=CAMR.reset>0||idle?1:(manual||camHold>0)?0:moving?(CAMR.manualT>0.35/F?1:0):0;
     CAMR.gain+=(want-CAMR.gain)*Math.min(1,dt*(want>CAMR.gain?2.2*F:8));     // ease in slowly, let go fast
     const target=pl.ry+Math.PI,diff=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
-    const towardCam=Math.abs(diff)>2.45&&CAMR.reset<=0&&!idle;                     // running at the screen: don't spin round
+    // running at the screen: judged by where the stick points (Pip may still be turning), so no spin round
+    const hd=head==null?diff:Math.atan2(Math.sin(head+Math.PI-yaw),Math.cos(head+Math.PI-yaw));
+    const towardCam=(Math.abs(diff)>2.45||Math.abs(hd)>2.45)&&CAMR.reset<=0&&!idle;                     // running at the screen: don't spin round
     const k=(1.6*F+3.2*CAMR.boost+(CAMR.reset>0?4:0))*CAMR.gain*(towardCam?0:1);
     const vm=(idle?2.4:3.6)*F,wantVel=Math.max(-vm,Math.min(vm,diff*k));
     CAMR.vel+=(wantVel-CAMR.vel)*Math.min(1,dt*(idle?3*F:9*F));yaw+=CAMR.vel*dt;
@@ -2835,7 +2839,7 @@ function create(root,spec,hooks){
       else{const ctl=Math.min(1,(pl.ground?(pl.slick?1.1:14):6)*dt);/* slime slick: keeps momentum, very little braking */pl.v.x+=(mx*spd-pl.v.x)*ctl;pl.v.z+=(mz*spd-pl.v.z)*ctl;}
       if(fp())pl.ry=Math.atan2(fx,fz);
       else if(ml>0.1&&pl.dashT<=0)pl.ry=lerpA(pl.ry,Math.atan2(mx,mz),Math.min(1,12*dt));
-      camHold-=dt;if(!fp())camAuto(dt,ml);
+      camHold-=dt;if(!fp())camAuto(dt,ml,ml>0.1?Math.atan2(mx,mz):null);
       if(ADV.on&&ADV.lifting&&ml<0.1&&camHold<=0&&!fp()){yaw+=dt*0.16;CAMR.lastYaw=yaw;}
       if(pl.ground&&pl.ground.dx!==undefined){pl.p.x+=pl.ground.dx;pl.p.y+=pl.ground.dy;pl.p.z+=pl.ground.dz;}
       pl.jumpBuf-=dt;pl.coy-=dt;

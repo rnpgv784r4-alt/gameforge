@@ -41,12 +41,12 @@ with sync_playwright() as p:
     check('...while the camera swings round behind him',ad(c1['yaw'],c1['ry']+math.pi)<ad(c0['yaw'],h0+math.pi)-0.6,(c0,c1))
     W(300);c=D('cam');check('letting go re-syncs the controls to the camera',not c['held'] and ad(c['moveYaw'],c['yaw'])<0.02,c)
     # running toward the camera: no 180 spin
-    D('tp',0,0.05,0);W(200);y0=D('cam')['yaw'];pg.keyboard.down('s');W(1500);c=D('cam');pg.keyboard.up('s')
+    D('tp',0,0.05,0);W(1500);y0=D('cam')['yaw'];pg.keyboard.down('s');W(1500);c=D('cam');pg.keyboard.up('s')
     check('running at the screen: camera does not spin round',ad(c['yaw'],y0)<0.5,(y0,c))
     t0=time.time()
     while time.time()-t0<8 and ad(D('cam')['yaw'],D('cam')['ry']+math.pi)>0.3:W(100)
-    c=D('cam');check('standing still over 1 s: camera swings round behind Pip',ad(c['yaw'],c['ry']+math.pi)<0.3,c)
-    D('face',1.2);W(400);c=D('cam');check('...not before 1 s',ad(c['yaw'],1.2+math.pi)>0.8,c)
+    c=D('cam');check('standing still a moment: camera swings round behind Pip',ad(c['yaw'],c['ry']+math.pi)<0.3,c)
+    D('face',1.2);W(120);c=D('cam');check('...waits a moment first',ad(c['yaw'],1.2+math.pi)>0.8,c)
     W(2600);c=D('cam');check('...then behind whatever way he faces',ad(c['yaw'],1.2+math.pi)<0.3,c)
     # reset: R snaps the view behind Pip even when standing
     W(300);D('setcam',D('cam')['yaw']+2.2);W(300);pg.keyboard.press('r');W(1300);c=D('cam')

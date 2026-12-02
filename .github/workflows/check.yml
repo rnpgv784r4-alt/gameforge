@@ -1,6 +1,7 @@
 # GameForge health check: runs check.py on every upload (push) to main or staging, and can be run by hand
 # from the Actions tab ("Run workflow"), plus every Monday around 7:15 am Chicago time even if nothing changed
-# (catches outside problems, like the 3D library or font sites going down). The report shows on the run's Summary page.
+# (catches outside problems, like the 3D library or font sites going down). On the Monday run, something
+# seriously out of date (see the "Out of date" section) fails the run so GitHub emails you; on uploads it's a warning. The report shows on the run's Summary page.
 name: GameForge health check
 on:
   push:
@@ -18,16 +19,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: '24'
       - name: Install the test browser
         run: |
-          pip install playwright==1.49.1
+          pip install playwright~=1.65.0
           python -m playwright install --with-deps chromium
       - name: Run the health check
+        env:
+          # lets the out-of-date check ask GitHub for the newest versions without hitting the visitor limit
+          GITHUB_TOKEN: ${{ github.token }}
         run: python check.py
