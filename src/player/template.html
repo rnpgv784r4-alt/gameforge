@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-12-01s';
+window.GF_BUILD='2026-12-01u';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -548,6 +548,23 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 /* iOS 26 home-screen app: fill the whole height (see topTint) */
 @media (display-mode: standalone){html,body{height:100lvh}#play,#menu{bottom:auto!important;height:100lvh!important}}
 
+/* ❄ December snow over the top of the home screen (header + logo). Never touches taps (pointer-events:none),
+   only moves with transform/opacity (GPU), fades out by ~45% of the screen height, hidden while a game runs. */
+#snow{position:fixed;left:0;right:0;top:0;height:46vh;z-index:45;pointer-events:none;overflow:hidden;contain:strict}
+#snow[hidden],#menu.off~#snow{display:none}
+#snow i{position:absolute;top:-40px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;
+  background:radial-gradient(circle,#fff 0 45%,rgba(255,255,255,.55) 62%,rgba(255,255,255,0) 72%);
+  opacity:0;will-change:transform,opacity;animation:gfSnow var(--d) linear var(--w) infinite}
+#snow i.f{background:none;width:auto;height:auto;color:#fff;font:400 var(--s)/1 system-ui,sans-serif;text-shadow:0 0 6px rgba(200,230,255,.8)}
+@keyframes gfSnow{
+  0%{transform:translate3d(0,0,0) rotate(0) scale(1);opacity:0}
+  10%{opacity:var(--o)}
+  25%{transform:translate3d(var(--dx),11.5vh,0) rotate(60deg) scale(var(--m1))}
+  50%{transform:translate3d(calc(var(--dx)*-.6),23vh,0) rotate(140deg) scale(var(--m2));opacity:var(--o)}
+  75%{transform:translate3d(var(--dx),34.5vh,0) rotate(220deg) scale(var(--m3))}
+  100%{transform:translate3d(calc(var(--dx)*-.3),46vh,0) rotate(300deg) scale(var(--e));opacity:0}}
+@media (prefers-reduced-motion:reduce){#snow{display:none}}
+
 #roomDlg .alertbtn{width:100%;margin-top:10px}
 #roomDlg .alerthint{margin:8px 0 0;font-size:14px}
 
@@ -678,6 +695,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
  </div>
  <nav class="tabs" id="tabs" aria-label="Sections"><button type="button" data-t="play"><i>🕹️</i><span>Play</span></button><button type="button" data-t="build"><i>🛠️</i><span>Build</span></button><button type="button" data-t="mine"><i>🏆</i><span>My games</span></button><button type="button" data-t="rooms"><i>💬</i><span>Rooms</span></button></nav>
 </div>
+<div id="snow" hidden aria-hidden="true"></div>
 
 <dialog id="whoDlg">
   <h2>Who's playing?</h2>
@@ -1544,6 +1562,17 @@ $('joinClose').addEventListener('click',()=>{if(net&&!net.host&&!net.got)leave('
 })();
 if('serviceWorker'in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 }
+// ❄ December snow on the home screen. SNOW: 'auto' = on in December by the device's date, 'on' / 'off' = always.
+// ?snow=1 or ?snow=0 in the address overrides it for that visit (for checking).
+const SNOW='auto';
+(function(){const el=document.getElementById('snow');if(!el)return;let q=null;try{q=new URLSearchParams(location.search).get('snow');}catch(e){}
+ const on=q==='1'||(q!=='0'&&(SNOW==='on'||(SNOW==='auto'&&new Date().getMonth()===11)));if(!on)return;
+ const N=matchMedia('(max-width:600px)').matches?20:28;let h='';   // few flakes: cheap to draw, never slows taps
+ for(let k=0;k<N;k++){const big=Math.random()<.18,sz=(big?12+Math.random()*8:3+Math.random()*4)*2.6,d=9+Math.random()*8;
+  // big at the top, then each flake shrinks at its own random pace (ends at 20-65% of its size)
+  const e=.2+Math.random()*.45,c=[Math.random(),Math.random(),Math.random()].sort().reverse(),m=c.map(x=>(e+(1-e)*x).toFixed(2));
+  h+='<i'+(big?' class="f"':'')+' style="--x:'+(Math.random()*100).toFixed(1)+'%;--s:'+sz.toFixed(1)+'px;--d:'+d.toFixed(1)+'s;--w:-'+(Math.random()*d).toFixed(1)+'s;--dx:'+Math.round(Math.random()*36-18)+'px;--m1:'+m[0]+';--m2:'+m[1]+';--m3:'+m[2]+';--e:'+e.toFixed(2)+';--o:'+(.55+Math.random()*.4).toFixed(2)+'">'+(big?'❄':'')+'</i>';}
+ el.innerHTML=h;el.hidden=false;})();
 </script>
 </body>
 </html>
