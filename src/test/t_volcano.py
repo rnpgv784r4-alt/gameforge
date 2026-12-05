@@ -1,5 +1,5 @@
-# Lava Leap's giant erupting volcano (models/volcano.glb): placed past the flag along the climb, huge,
-# EruptionLoop playing, lava materials glow and flow, a fog-free smoke column you have to look up to see.
+# Twilight lava worlds: Lava Leap's spire monolith, the Lava Forge arena's erupting volcano (models/volcano.glb),
+# kid lava games with their own sky and centrepiece; spire ring, mist, cracks; platforms untouched.
 # Run: python3 src/test/t_volcano.py   (fake three.js and a fake model loader)
 import os, math, json, struct
 from playwright.sync_api import sync_playwright
@@ -34,39 +34,45 @@ with sync_playwright() as p:
     br=p.chromium.launch();ctx=br.new_context(viewport={'width':1180,'height':820});ctx.route('**/*',route);ctx.add_init_script("localStorage.setItem('gf-nm','Tester');")
     pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(SITE);pg.wait_for_timeout(500)
+    D=lambda *a:pg.evaluate('a=>gfTest.game().debug(...a)',list(a))
     s=pg.evaluate('()=>Engine.normalize(Engine.demo())');L=s['landmark'];G=s['goal'];P0=s['platforms'][0]
-    check('Lava Leap has the volcano',L and L['model']=='volcano' and L['scale']==10,L)
+    check('Lava Leap: the spire monolith centrepiece',L and L['model']=='spires',L)
     dg=math.hypot(L['x']-G['x'],L['z']-G['z']);ds=math.hypot(L['x']-P0['x'],L['z']-P0['z']);dsg=math.hypot(G['x']-P0['x'],G['z']-P0['z'])
     check('it stands past the flag, straight on along the climb',80<dg<100 and ds>dsg+80,(dg,ds,dsg))
     pg.evaluate('()=>gfTest.play(Engine.demo())');pg.wait_for_timeout(1500)
-    D=lambda *a:pg.evaluate('a=>gfTest.game().debug(...a)',list(a))
-    i=D('info');ld=i.get('land')
-    check('the volcano loads into the level, 10x scale',ld and ld['scale']==10,i.get('land'))
+    i=D('info');tw=i['twi'];ld=i['land']
+    check('Lava Leap: cyan twilight, bluish mist instead of orange haze',tw['pal']=='cyan' and tw['fog'] and tw['fog']!='ff9a5a',tw)
+    check('Lava Leap: a towering spire (about 88 m) with a lavafall and glowing cracks',tw['kind']=='spires' and tw['height']>80 and ld,tw)
+    check('a ring of distant spires in the mist, some cracked with lava',tw['spires']>=8 and tw['cracks']>=2 and tw['mists']>=10,tw)
+    check('status ok in the 5-tap check box',i['landSt']=='ok' and str(D('vis').get('volcano','')).startswith('ok'),D('vis').get('volcano'))
+    lp=pg.evaluate('()=>Engine.normalize(Engine.demo()).platforms')
+    check('Lava Leap platforms unchanged',lp==s['platforms'] and len(lp)==len(s['platforms']))
+    # battle arena: the erupting volcano model under a violet sky
+    pg.evaluate("()=>gfTest.play(Engine.arena(4,'forge'))");pg.wait_for_timeout(1500);i=D('info');ld=i['land']
+    check('Lava Forge: violet twilight with a spire ring',i['twi']['pal']=='violet' and i['twi']['spires']>=12,i['twi'])
+    check('Lava Forge: your erupting volcano, 10x scale',ld and ld['scale']==10 and i['twi']['kind']=='volcano',ld)
     if ld:
-        check('crater is about 60 m up',50<ld['top']-L['y']<65,ld)
+        A=pg.evaluate("()=>Engine.normalize(Engine.arena(4,'forge'))")['platforms']
+        dmin=min(math.hypot(p_['x']-ld['x'],p_['z']-ld['z']) for p_ in A)
+        check('...out past the arena, clear of every platform',dmin>80,dmin)
         vo=pg.evaluate('()=>window.__vo');check('EruptionLoop is playing',vo['plays']>=1 and vo['updates']>5,vo)
         t0=ld['lavaT'];pg.wait_for_timeout(800);ld2=D('info')['land']
-        check('lava keeps flowing (its glow bands move)',ld2['lavaT']>t0,(t0,ld2['lavaT']))
+        check('its lava keeps flowing',ld2['lavaT']>t0,(t0,ld2['lavaT']))
         check('a smoke column rises far above the crater',ld2['smoke']>=30 and ld2['smokeTop']>ld2['top']+40,ld2)
-        up=math.degrees(math.atan2(ld2['smokeTop']-G['y'],math.hypot(ld2['x']-G['x'],ld2['z']-G['z'])))
-        check(f'standing at the flag you look up {up:.0f} degrees to see the smoke',up>35,up)
-    check('status shows ok in the 5-tap check box',D('info')['landSt']=='ok' and 'volcano ok' in str(D('vis').get('volcano','')) or D('vis').get('volcano','').startswith('ok'),D('vis').get('volcano'))
-    # every Lava Volcano game gets one (no landmark in the spec): past the flag, clear of the platforms
-    sp={'title':'Kid lava game','theme':{'floor':'lava','sky':'#ffb07a','ground':'#5b3a29','light':'sunset'},'player':{},
-        'platforms':[{'x':0,'y':0,'z':0,'w':6,'d':6},{'x':0,'y':1,'z':-10,'w':4,'d':4},{'x':6,'y':2,'z':-20,'w':4,'d':4}],'goal':{'x':6,'y':2,'z':-20},'win':'goal'}
-    pg.evaluate('s=>gfTest.play(s)',sp);pg.wait_for_timeout(1500);i=D('info')
-    check('a kid-made lava game gets the volcano too',i['land'] is not None and i['landSt']=='ok',i.get('landSt'))
-    if i['land']:
-        dmin=min(math.hypot(p_['x']-i['land']['x'],p_['z']-i['land']['z']) for p_ in sp['platforms'])
-        check('...past its flag, clear of every platform',dmin>80 and i['land']['z']<-60,(dmin,i['land']))
-    pg.evaluate("()=>gfTest.play(Engine.arena(4,'forge'))");pg.wait_for_timeout(1500);i=D('info')
-    check('the Lava Forge battle arena gets it too',i['land'] is not None,i.get('landSt'))
-    if i['land']:
-        A=pg.evaluate("()=>Engine.normalize(Engine.arena(4,'forge'))")['platforms']
-        dmin=min(math.hypot(p_['x']-i['land']['x'],p_['z']-i['land']['z']) for p_ in A)
-        check('...out past the arena, clear of every platform',dmin>80,dmin)
+    # kid-made lava games: each gets its own mix (sky palette, centrepiece), always clear of the platforms
+    seen_p,seen_k=set(),set()
+    for t in ['Kid lava game','Hot Hop','Magma Mayhem','Fire Steps','Lava Dash','Ember Run']:
+        sp={'title':t,'theme':{'floor':'lava','sky':'#ffb07a','ground':'#5b3a29','light':'sunset'},'player':{},
+            'platforms':[{'x':0,'y':0,'z':0,'w':6,'d':6},{'x':0,'y':1,'z':-10,'w':4,'d':4},{'x':6,'y':2,'z':-20,'w':4,'d':4}],'goal':{'x':6,'y':2,'z':-20},'win':'goal'}
+        pg.evaluate('s=>gfTest.play(s)',sp);pg.wait_for_timeout(1100);i=D('info');tw=i['twi']
+        seen_p.add(tw['pal']);seen_k.add(tw['kind'])
+        if i['land']:
+            dmin=min(math.hypot(p_['x']-i['land']['x'],p_['z']-i['land']['z']) for p_ in sp['platforms'])
+            if dmin<80:check(f'{t}: centrepiece clear of platforms',False,dmin)
+    check('kid games: different twilight skies',len(seen_p)>=2,seen_p)
+    check('kid games: both centrepieces show up (spire or volcano)',seen_k>={'spires','volcano'},seen_k)
     pg.evaluate("()=>gfTest.play(Engine.arena(4,'deck'))");pg.wait_for_timeout(1200)
-    check('no volcano where there is no lava',D('info')['land'] is None)
+    check('no volcano or spires where there is no lava',D('info')['land'] is None)
     check('no page errors',not errs,errs[:3])
     br.close()
 os.remove(FAKE)
