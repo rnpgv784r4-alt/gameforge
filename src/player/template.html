@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-12-05a';
+window.GF_BUILD='2026-12-05b';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -1092,7 +1092,7 @@ function topTint(c){if(!/^#[0-9a-f]{6}$/i.test(c||''))return;document.documentEl
    'screen '+screen.width+' x '+screen.height,'inner '+innerWidth+' x '+innerHeight,'visual '+(vv?Math.round(vv.width)+' x '+Math.round(vv.height)+' @'+Math.round(vv.offsetTop):'-'),
    'html client '+document.documentElement.clientHeight,'100lvh '+probe.offsetHeight,'safe top '+cs.paddingTop+' bottom '+cs.paddingBottom,
    'status meta '+((document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]')||{}).content||'none'),
-   ...(game&&game.debug?(()=>{try{const v=game.debug('vis');return['game '+(game.spec&&game.spec.title||'')+' · render '+v.render+' · calls '+v.calls+' · programs '+v.programs].concat(v.boss?['boss '+JSON.stringify(v.boss)]:[]).concat((v.drones||[]).map((d,i)=>'drone'+i+' '+JSON.stringify(d)));}catch(e){return['game: '+e.message];}})():[]),'(tap 5x on the logo again to close)'].join('\n');
+   ...(game&&game.debug?(()=>{try{const v=game.debug('vis');return['game '+(game.spec&&game.spec.title||'')+' · render '+v.render+' · calls '+v.calls+' · programs '+v.programs].concat(v.volcano?['volcano '+v.volcano]:[]).concat(v.boss?['boss '+JSON.stringify(v.boss)]:[]).concat((v.drones||[]).map((d,i)=>'drone'+i+' '+JSON.stringify(d)));}catch(e){return['game: '+e.message];}})():[]),'(tap 5x on the logo again to close)'].join('\n');
   probe.remove();document.body.appendChild(box);};
  document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('.logo')))return;const now=Date.now();n=now-tm<600?n+1:1;tm=now;if(n>=5){n=0;show();}},true);}
 function openMenu(){closeEditor();$('menu').classList.remove('off');$('bar').hidden=true;if(game)game.pause(true);renderShelf();renderAdv();paintResume();if(window.gfSpin)gfSpin();topTint('#1b2648');menuMusic();}

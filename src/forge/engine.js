@@ -399,7 +399,7 @@ function create(root,spec,hooks){
       LV.bubbles.push({b,ring,t:rnd()*3,len:1.6+rnd()*1.4,r:0.4+rnd()*0.7});}
     // PvP Lava Forge: volcanoes rising out of the lava all around, with lava running down them
     if(S.adv&&S.adv.volcanoes){try{buildVolcanoes(W,baseY,S.adv.volcanoes);}catch(e){console.warn('volcanoes off',e);}}
-    LV.land=null;if(S.landmark)buildLandmark(W,S.landmark);
+    LV.land=null;LV.landSt=null;{const L=S.landmark||autoVolcano();if(L)buildLandmark(W,L);}
     // distant volcano with a glowing crater and lava streams
     const vg=new T.Group();if(S.adv&&S.adv.volcanoes)vg.visible=false;vg.position.set(-110,-6,-150);W.add(vg);
     add(GEO.cone(60,70,24),mat('#3a2a26'),0,35,0,vg);add(GEO.cyl(14,16,4,20),mat('#ff7a1a',true),0,69,0,vg,false);
@@ -439,7 +439,17 @@ function create(root,spec,hooks){
   // stays visible from the start, its lava glows and runs down in bands (a small shader tweak on the lava materials),
   // and a column of smoke rolls up out of the crater, so you have to look up to see the top.
   const LANDMARK_URL={volcano:'models/volcano.glb'},CRATER=[0.3,5.7,-0.3];
-  function buildLandmark(W,L){loadGLB(LANDMARK_URL[L.model]).then(G=>{if(!G||!W.parent)return;try{
+  // every Lava Volcano game gets the giant volcano: past the flag if there is one (straight on from the start),
+  // otherwise out beyond the far side of the level; always pushed back until it's clear of every platform
+  function autoVolcano(){const P=S.platforms||[];if(!P.length&&!S.goal)return null;
+    let cx=0,cz=0;for(const p of P){cx+=p.x;cz+=p.z;}if(P.length){cx/=P.length;cz/=P.length;}
+    const s0=P[0]||{x:0,z:0},g=S.goal&&!(S.adv&&S.adv.pvp)?S.goal:null;let dx,dz,bx,bz;
+    if(g){dx=g.x-s0.x;dz=g.z-s0.z;bx=g.x;bz=g.z;}else{dx=0;dz=-1;bx=cx;bz=cz;}
+    const d=Math.hypot(dx,dz)||1;dx/=d;dz/=d;
+    const clear=D=>{const x=bx+dx*D,z=bz+dz*D;let m=1e9;for(const p of P)m=Math.min(m,Math.hypot(p.x-x,p.z-z)-Math.max(p.w||4,p.d||4)/2);return m;};
+    let D=60;while(clear(D)<84&&D<320)D+=6;
+    return{model:'volcano',x:+(bx+dx*D).toFixed(1),y:-4.6,z:+(bz+dz*D).toFixed(1),scale:10,rot:+Math.atan2(dx,dz).toFixed(2)};}
+  function buildLandmark(W,L){LV.landSt='loading';loadGLB(LANDMARK_URL[L.model]).then(G=>{if(!G){LV.landSt='off: model did not load';try{toast('🌋 The volcano could not load ('+LV.landSt+')',4000,true);}catch(e){}return;}if(!W.parent){LV.landSt='off: level changed';return;}try{
       const inner=T.SkeletonUtils.clone(G.scene);inner.scale.setScalar(L.scale);inner.position.set(L.x,L.y,L.z);inner.rotation.y=L.rot;
       const haze=new T.Color(scene.fog?scene.fog.color:'#ffb07a'),mats=new Map(),lavaU={value:0};
       inner.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;o.castShadow=false;o.receiveShadow=false;
@@ -460,8 +470,8 @@ function create(root,spec,hooks){
       const geo=new T.SphereGeometry(1,8,6),smoke=[];
       for(let i=0;i<34;i++){const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:'#3a3436',transparent:true,depthWrite:false,fog:false}));m.frustumCulled=false;W.add(m);
         const q={m,life:12+Math.random()*4,age:0,ox:0,oz:0};q.age=Math.random()*q.life;smoke.push(q);smokeSpawn(q,L.scale,true);}
-      LV.land={inner,mixer,lavaU,x:cx,z:cz,top,s:L.scale,smoke};
-    }catch(e){console.warn('landmark off',e);}});}
+      LV.land={inner,mixer,lavaU,x:cx,z:cz,top,s:L.scale,smoke};LV.landSt='ok';
+    }catch(e){LV.landSt='off: '+(e&&e.message||e);console.warn('landmark off',e);try{toast('🌋 The volcano could not load ('+LV.landSt+')',4000,true);}catch(_){}}});}
   function smokeSpawn(q,S,keepAge){if(!keepAge)q.age=0;q.ox=(Math.random()-.5)*1.2*S;q.oz=(Math.random()-.5)*1.2*S;q.spin=(Math.random()-.5)*0.6;}
   function stepLandmark(dt){const L=LV.land;L.mixer.update(dt);L.lavaU.value+=dt;const S=L.s;
     for(const q of L.smoke){q.age+=dt;if(q.age>=q.life)smokeSpawn(q,S);const k=q.age/q.life,m=q.m;
@@ -819,6 +829,7 @@ function create(root,spec,hooks){
     look();const th=S.theme;const rnd=rng(S.title);
     const groundM=(c,glow)=>{const s=sty();if(s!=='blocky'&&s!=='retro')return mat(c,glow);const t=tex(s).clone();t.needsUpdate=true;t.repeat.set(s==='blocky'?160:60,s==='blocky'?160:60);const m=newMat(c,glow);m.map=t;return m;};
     const grid=y=>{if(sty()==='neon'&&T.GridHelper){const gh=new T.GridHelper(500,125,'#ff2fd6','#22e3ff');gh.position.y=y;world.add(gh);}};
+    LV.land=null;LV.landSt=null;   // the giant volcano belongs to the level being replaced
     if(th.floor==='grass'){const g=add(new T.PlaneGeometry(500,500),groundM(th.ground),0,-0.02,0,world);g.rotation.x=-Math.PI/2;g.castShadow=false;killY=-25;grid(0.01);}
     else if(th.floor==='lava'&&lavaFx()&&T.ShaderMaterial){const g=add(new T.PlaneGeometry(500,500),lavaMaterial(),0,-4,0,world,false);g.rotation.x=-Math.PI/2;killY=-3.2;try{buildLava(-4);}catch(e){console.warn('lava extras off',e);}}
     else if(th.floor==='lava'||th.floor==='water'){const g=add(new T.PlaneGeometry(500,500),groundM(th.floor==='lava'?'#ff5a1f':'#2f8fff',th.floor==='lava'),0,-4,0,world,false);g.rotation.x=-Math.PI/2;g.receiveShadow=true;killY=-3.2;grid(-3.98);}
@@ -2477,6 +2488,7 @@ function create(root,spec,hooks){
         const wsc=o=>{if(!o)return null;o.updateMatrixWorld&&o.updateMatrixWorld(true);const e=o.matrixWorld&&o.matrixWorld.elements;return e?+Math.hypot(e[0],e[1],e[2]).toFixed(3):null;};
         const meshes=o=>{let n=0,h=0;if(o)o.traverse(m=>{if(m.isMesh){n++;if(!m.visible)h++;}});return n+' ('+h+' hidden)';};
         const C=ADV.core;const out={render:frame.rerr||'ok',calls:renderer.info&&renderer.info.render?renderer.info.render.calls:null,programs:renderer.info&&renderer.info.programs?renderer.info.programs.length:null};
+        if(LV.landSt)out.volcano=LV.landSt+(LV.land?' · '+chain(LV.land.inner)+' · at '+Math.round(LV.land.x)+','+Math.round(LV.land.z)+' top '+Math.round(LV.land.top):'');
         if(C){out.boss={phase:C.phase,mdl:C.mdl,glb:!!GLB.v[BOSS_URL],g:chain(C.g),y:+C.g.position.y.toFixed(1),inner:C.inner?chain(C.inner):'none',scale:wsc(C.inner),meshes:meshes(C.inner),anim:C.P?C.P.cur:null};
           out.drones=C.drones.map(D=>({mdl:D.mdl,g:chain(D.g),inner:D.inner?chain(D.inner):'none',scale:wsc(D.inner),meshes:meshes(D.inner),anim:D.P?D.P.cur:null}));}
         return out;}
@@ -2487,7 +2499,7 @@ function create(root,spec,hooks){
       if(cmd==='inv'){pl.inv=a;return true;}
       if(cmd==='hitfoe'){const e=enemies.filter(x=>x.alive&&!x.isBoss)[a|0];if(!e)return false;e.hp--;e.hit=0.3;if(e.hp<=0)pop(e);return true;}
       if(cmd==='tfgeo'){const out=[];for(const F of ADV.fields||[])if(F.tf&&F.tf.mesh.visible)out.push({c:[F.x,F.y,F.z],pos:Array.from(F.tf.pos),col:Array.from(F.tf.col),core:F.core.scale.x});return{wells:out,cam:[camera.position.x,camera.position.y,camera.position.z],tg:[pl.p.x,pl.p.y+1.3,pl.p.z],pip:[pl.p.x,pl.p.y,pl.p.z]};}
-      const C=ADV.core;return{land:LV.land?{x:+LV.land.x.toFixed(1),z:+LV.land.z.toFixed(1),top:+LV.land.top.toFixed(1),smoke:LV.land.smoke.length,smokeTop:+Math.max(...LV.land.smoke.map(q=>q.m.position.y)).toFixed(1),lavaT:+LV.land.lavaU.value.toFixed(2),scale:LV.land.inner.scale.x}:null,deep:ADV.deep?{lift:ADV.lifting,float:ADV.floating,camK:+ADV.camK.toFixed(2),coins:pl.coins,t:+runT.toFixed(2),safe:[+pl.safe.x.toFixed(1),+pl.safe.y.toFixed(1),+pl.safe.z.toFixed(1)]}:null,mode,hp:pl.hp,ground:pl.ground?pl.ground.kind:null,gMul:ADV.gMul,v:[+pl.v.x.toFixed(2),+pl.v.y.toFixed(2),+pl.v.z.toFixed(2)],p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],
+      const C=ADV.core;return{landSt:LV.landSt,land:LV.land?{x:+LV.land.x.toFixed(1),z:+LV.land.z.toFixed(1),top:+LV.land.top.toFixed(1),smoke:LV.land.smoke.length,smokeTop:+Math.max(...LV.land.smoke.map(q=>q.m.position.y)).toFixed(1),lavaT:+LV.land.lavaU.value.toFixed(2),scale:LV.land.inner.scale.x}:null,deep:ADV.deep?{lift:ADV.lifting,float:ADV.floating,camK:+ADV.camK.toFixed(2),coins:pl.coins,t:+runT.toFixed(2),safe:[+pl.safe.x.toFixed(1),+pl.safe.y.toFixed(1),+pl.safe.z.toFixed(1)]}:null,mode,hp:pl.hp,ground:pl.ground?pl.ground.kind:null,gMul:ADV.gMul,v:[+pl.v.x.toFixed(2),+pl.v.y.toFixed(2),+pl.v.z.toFixed(2)],p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],
         debris:(ADV.debris||[]).reduce((n,D)=>n+D.live.length,0),drift:(()=>{for(const D of ADV.debris||[])for(const L of D.live)if(L.k==='drift'&&L.warn>0)return{p:[L.p.x,L.p.y,L.p.z],dir:[L.dir.x,L.dir.z]};return null;})(),lasersOn:(ADV.lasers||[]).filter(L=>L.state==='on').length,collGone:(ADV.coll||[]).filter(x=>x.gone).length,collArmed:(ADV.coll||[]).filter(x=>x.ct>=0).length,
         phaseGone:(ADV.phase||[]).filter(x=>x.gone).length,core:C?{phase:C.phase,hp:C.hp,drop:(ADV.drop||[]).filter(x=>x.gone).length,after:(ADV.after||[]).filter(x=>!x.gone).length}:null,locked:rocketLocked(),tesla:(ADV.fields||[]).filter(F=>F.tf).map(F=>({reach:+F.reach.toFixed(2),lit:(()=>{let n=0;for(let i=0;i<F.tf.col.length;i+=3)if(F.tf.col[i]>0.05)n++;return n;})()})),still:ADV.still?+ADV.still.t.toFixed(2):0,tAmb:!!ADV.tAmb,audio:Audio.ready(),rocketY:ADV.rocket?+ADV.rocket.R.position.y.toFixed(2):null,
         shrinkK:(ADV.shrink||[]).map(x=>+x.k.toFixed(2)),sentry:(ADV.sentries||[]).map(e=>e.las.st),sentryMdl:(ADV.sentries||[]).map(e=>!!e.mdl),sprockets:enemies.filter(e=>e.type==='robot'&&!e.isBoss).map(e=>({mdl:!!e.mdl,anim:e.spr?e.spr.P.cur:null,ts:e.spr&&e.spr.P.acts.Run?+e.spr.P.acts.Run.timeScale.toFixed(2):null,lean:e.spr?+e.spr.lean.toFixed(3):0,sc:e.spr?+e.spr.sc.toFixed(3):0,vis:e.g.visible,hp:e.hp,alive:e.alive,pos:[+e.pos.x.toFixed(2),+e.pos.y.toFixed(2),+e.pos.z.toFixed(2)],ry:+e.g.rotation.y.toFixed(2)})),bossAlive:!!(boss&&boss.alive),endH:q('.gf-end').classList.contains('on')?q('.gf-end h2').textContent:null};},

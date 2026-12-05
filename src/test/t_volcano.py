@@ -50,6 +50,23 @@ with sync_playwright() as p:
         check('a smoke column rises far above the crater',ld2['smoke']>=30 and ld2['smokeTop']>ld2['top']+40,ld2)
         up=math.degrees(math.atan2(ld2['smokeTop']-G['y'],math.hypot(ld2['x']-G['x'],ld2['z']-G['z'])))
         check(f'standing at the flag you look up {up:.0f} degrees to see the smoke',up>35,up)
+    check('status shows ok in the 5-tap check box',D('info')['landSt']=='ok' and 'volcano ok' in str(D('vis').get('volcano','')) or D('vis').get('volcano','').startswith('ok'),D('vis').get('volcano'))
+    # every Lava Volcano game gets one (no landmark in the spec): past the flag, clear of the platforms
+    sp={'title':'Kid lava game','theme':{'floor':'lava','sky':'#ffb07a','ground':'#5b3a29','light':'sunset'},'player':{},
+        'platforms':[{'x':0,'y':0,'z':0,'w':6,'d':6},{'x':0,'y':1,'z':-10,'w':4,'d':4},{'x':6,'y':2,'z':-20,'w':4,'d':4}],'goal':{'x':6,'y':2,'z':-20},'win':'goal'}
+    pg.evaluate('s=>gfTest.play(s)',sp);pg.wait_for_timeout(1500);i=D('info')
+    check('a kid-made lava game gets the volcano too',i['land'] is not None and i['landSt']=='ok',i.get('landSt'))
+    if i['land']:
+        dmin=min(math.hypot(p_['x']-i['land']['x'],p_['z']-i['land']['z']) for p_ in sp['platforms'])
+        check('...past its flag, clear of every platform',dmin>80 and i['land']['z']<-60,(dmin,i['land']))
+    pg.evaluate("()=>gfTest.play(Engine.arena(4,'forge'))");pg.wait_for_timeout(1500);i=D('info')
+    check('the Lava Forge battle arena gets it too',i['land'] is not None,i.get('landSt'))
+    if i['land']:
+        A=pg.evaluate("()=>Engine.normalize(Engine.arena(4,'forge'))")['platforms']
+        dmin=min(math.hypot(p_['x']-i['land']['x'],p_['z']-i['land']['z']) for p_ in A)
+        check('...out past the arena, clear of every platform',dmin>80,dmin)
+    pg.evaluate("()=>gfTest.play(Engine.arena(4,'deck'))");pg.wait_for_timeout(1200)
+    check('no volcano where there is no lava',D('info')['land'] is None)
     check('no page errors',not errs,errs[:3])
     br.close()
 os.remove(FAKE)
