@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-12-02a';
+window.GF_BUILD='2026-12-05a';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -1362,6 +1362,8 @@ function normalize(r){
   const pt=c=>Array.isArray(c)?[P(c[0]),Y(c[1]),P(c[2])]:(c&&typeof c==='object'?[P(c.x),Y(c.y),P(c.z)]:null);
   const s={title:txt(r.title,40,'My Game'),note:txt(r.note,220,''),
     theme:{sky:hex(th.sky,'#7ec8ff'),ground:hex(th.ground,'#5cc45a'),floor:one(th.floor,['grass','lava','water','void'],'grass'),light:one(th.light,['day','sunset','night'],'day'),decor:one(th.decor,['trees','rocks','crystals','clouds','candy','city','none'],'trees'),env:one(th.env,['plain','space'],th.floor==='void'&&th.decor==='crystals'&&th.light==='night'?'space':'plain')},
+    // a giant animated backdrop model (e.g. the erupting volcano behind Lava Leap's flag)
+    landmark:(()=>{const l=r.landmark;if(!l||typeof l!=='object')return null;return{model:one(l.model,['volcano'],'volcano'),x:clamp(l.x,-400,400,0),y:clamp(l.y,-60,80,0),z:clamp(l.z,-400,400,0),scale:clamp(l.scale,1,30,10),rot:clamp(l.rot,-7,7,0)};})(),
     style:one(r.style,STYLES,'cartoon'),camera:one(r.camera,['third','first'],'third'),kind:one(r.kind,['adventure','shop'],'adventure'),
     player:{speed:clamp(pl.speed,1,10,6),jump:clamp(pl.jump,1,10,6),gravity:clamp(pl.gravity,1,10,5),hp:Math.round(clamp(pl.hp,3,10,5)),color:hex(pl.color,'#ff5a36')},
     blaster:{kind:one(bl.kind,['paintball','foam','laser','snowball','bubbles'],'paintball'),color:hex(bl.color,'#ffd23f'),rate:clamp(bl.rate,1,10,5)},
@@ -1554,6 +1556,7 @@ function create(root,spec,hooks){
       LV.bubbles.push({b,ring,t:rnd()*3,len:1.6+rnd()*1.4,r:0.4+rnd()*0.7});}
     // PvP Lava Forge: volcanoes rising out of the lava all around, with lava running down them
     if(S.adv&&S.adv.volcanoes){try{buildVolcanoes(W,baseY,S.adv.volcanoes);}catch(e){console.warn('volcanoes off',e);}}
+    LV.land=null;if(S.landmark)buildLandmark(W,S.landmark);
     // distant volcano with a glowing crater and lava streams
     const vg=new T.Group();if(S.adv&&S.adv.volcanoes)vg.visible=false;vg.position.set(-110,-6,-150);W.add(vg);
     add(GEO.cone(60,70,24),mat('#3a2a26'),0,35,0,vg);add(GEO.cyl(14,16,4,20),mat('#ff7a1a',true),0,69,0,vg,false);
@@ -1588,6 +1591,44 @@ function create(root,spec,hooks){
       const a0=[A[0]-sa[0],A[1],A[2]-sa[2]],a1=[A[0]+sa[0],A[1],A[2]+sa[2]],b0=[B[0]-sb[0],B[1],B[2]-sb[2]],b1=[B[0]+sb[0],B[1],B[2]+sb[2]];
       P.push(...a0,...a1,...b1,...a0,...b1,...b0);const va=i/n*3,vb=(i+1)/n*3;U.push(0,va,1,va,1,vb,0,va,1,vb,0,vb);}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(U),2));return g;}
+  // ================= giant landmark: the erupting volcano (models/volcano.glb, "EruptionLoop" animation) =================
+  // Scaled up to tower over the level (scale 10 = about 60 m tall, smoke climbing far above). It ignores the fog so it
+  // stays visible from the start, its lava glows and runs down in bands (a small shader tweak on the lava materials),
+  // and a column of smoke rolls up out of the crater, so you have to look up to see the top.
+  const LANDMARK_URL={volcano:'models/volcano.glb'},CRATER=[0.3,5.7,-0.3];
+  function buildLandmark(W,L){loadGLB(LANDMARK_URL[L.model]).then(G=>{if(!G||!W.parent)return;try{
+      const inner=T.SkeletonUtils.clone(G.scene);inner.scale.setScalar(L.scale);inner.position.set(L.x,L.y,L.z);inner.rotation.y=L.rot;
+      const haze=new T.Color(scene.fog?scene.fog.color:'#ffb07a'),mats=new Map(),lavaU={value:0};
+      inner.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;o.castShadow=false;o.receiveShadow=false;
+        let m=mats.get(o.material);
+        if(!m){const m0=o.material;m=m0.clone();m.fog=false;const e=m.emissive,hot=e&&(e.r+e.g+e.b)>0.2;
+          if(hot){m.emissiveIntensity=/gold/i.test(m0.name)?3.2:1.9;
+            m.onBeforeCompile=sh=>{sh.uniforms.uLavaT=lavaU;
+              sh.vertexShader='varying float vLavaY;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  vLavaY=position.y;');
+              sh.fragmentShader='uniform float uLavaT;\nvarying float vLavaY;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',
+                '#include <emissivemap_fragment>\n  totalEmissiveRadiance*=max(0.18,0.6+0.4*sin(vLavaY*3.2+uLavaT*2.4)+0.14*sin(vLavaY*9.0+uLavaT*5.3));');};}
+          else if(m.color)m.color.lerp(haze,0.28);   // a touch of the sky's haze so it sits in the scene
+          mats.set(m0,m);}
+        o.material=m;});
+      W.add(inner);
+      const mixer=new T.AnimationMixer(inner),clip=(G.animations||[]).find(c=>c.name==='EruptionLoop')||(G.animations||[])[0];if(clip)mixer.clipAction(clip).play();
+      const c=Math.cos(L.rot),sn=Math.sin(L.rot),cx=L.x+(CRATER[0]*c+CRATER[2]*sn)*L.scale,cz=L.z+(-CRATER[0]*sn+CRATER[2]*c)*L.scale,top=L.y+CRATER[1]*L.scale;
+      // the smoke column: its own puffs (not the shared effect pool), fog-free so it reads from far away
+      const geo=new T.SphereGeometry(1,8,6),smoke=[];
+      for(let i=0;i<34;i++){const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:'#3a3436',transparent:true,depthWrite:false,fog:false}));m.frustumCulled=false;W.add(m);
+        const q={m,life:12+Math.random()*4,age:0,ox:0,oz:0};q.age=Math.random()*q.life;smoke.push(q);smokeSpawn(q,L.scale,true);}
+      LV.land={inner,mixer,lavaU,x:cx,z:cz,top,s:L.scale,smoke};
+    }catch(e){console.warn('landmark off',e);}});}
+  function smokeSpawn(q,S,keepAge){if(!keepAge)q.age=0;q.ox=(Math.random()-.5)*1.2*S;q.oz=(Math.random()-.5)*1.2*S;q.spin=(Math.random()-.5)*0.6;}
+  function stepLandmark(dt){const L=LV.land;L.mixer.update(dt);L.lavaU.value+=dt;const S=L.s;
+    for(const q of L.smoke){q.age+=dt;if(q.age>=q.life)smokeSpawn(q,S);const k=q.age/q.life,m=q.m;
+      // rises fast out of the crater, slows and spreads, leans with the wind
+      const h=S*(0.4+9.5*(1-Math.pow(1-k,1.6))),w=S*1.6*k*k;
+      m.position.set(L.x+q.ox*(0.3+k)+w,L.top+h,L.z+q.oz*(0.3+k)+w*0.35);m.scale.setScalar(S*(0.32+2.1*k));m.rotation.y+=q.spin*dt;
+      const glow=Math.max(0,1-k*4);   // lit orange from below near the crater, then grey
+      m.material.color.setRGB(0.2+0.5*glow+0.12*k,0.18+0.17*glow+0.1*k,0.19+0.05*glow+0.1*k);
+      m.material.opacity=Math.min(1,k*8)*0.82*(1-k*k);}
+    if(Math.random()<dt*7)puff(L.x+(Math.random()-.5)*0.8*S,L.top+0.3*S,L.z+(Math.random()-.5)*0.8*S,{add:true,v:[(Math.random()-.5)*0.6*S,(1+Math.random())*S,(Math.random()-.5)*0.6*S],life:1.6,s:0.06*S,grow:0.8,c0:[1,0.85,0.35],c1:[1,0.25,0],g:0.6*S,drag:0.4});}
   function buildVolcanoes(W,baseY,count){LV.volc=[];const ft=flowTex(),rnd=rng(S.title+'volcanoes');
     const rockM=new T.MeshStandardMaterial({color:lin('#2a2026'),roughness:1,metalness:0,flatShading:true});
     const farM=new T.MeshStandardMaterial({color:lin('#1e1820'),roughness:1,metalness:0,flatShading:true});
@@ -1609,7 +1650,7 @@ function create(root,spec,hooks){
     // stormy red sky that fades into the far mountains
     scene.background=new T.Color('#4a1d2c');if(scene.fog){scene.fog.color.set('#5c2632');scene.fog.near=70;scene.fog.far=330;}
   }
-  function stepLava(dt){LV.t+=dt;if(LV.mat)LV.mat.uniforms.time.value=LV.t;
+  function stepLava(dt){LV.t+=dt;if(LV.mat)LV.mat.uniforms.time.value=LV.t;if(LV.land)stepLandmark(dt);
     if(LV.flow&&LV.flow.offset)LV.flow.offset.y+=dt*0.35;
     if(LV.volc)for(const v of LV.volc){if(Math.random()<dt*2.2)puff(v.x+(Math.random()-.5)*2*v.s,v.top+1,v.z+(Math.random()-.5)*2*v.s,{v:[0.9*v.s,3.2*v.s+Math.random(),0.4*v.s],life:4.5,s:1.8*v.s,grow:4,c0:[0.22,0.17,0.19],c1:[0.1,0.08,0.1],op:0.6});
       if(Math.random()<dt*3)puff(v.x,v.top+0.5,v.z,{v:[(Math.random()-.5)*3*v.s,(4+Math.random()*4)*v.s,(Math.random()-.5)*3*v.s],life:1.1,s:0.35*v.s,grow:1.4,c0:[1,0.75,0.2],c1:[1,0.25,0],op:0.95,add:true});}
@@ -3603,7 +3644,7 @@ function create(root,spec,hooks){
       if(cmd==='inv'){pl.inv=a;return true;}
       if(cmd==='hitfoe'){const e=enemies.filter(x=>x.alive&&!x.isBoss)[a|0];if(!e)return false;e.hp--;e.hit=0.3;if(e.hp<=0)pop(e);return true;}
       if(cmd==='tfgeo'){const out=[];for(const F of ADV.fields||[])if(F.tf&&F.tf.mesh.visible)out.push({c:[F.x,F.y,F.z],pos:Array.from(F.tf.pos),col:Array.from(F.tf.col),core:F.core.scale.x});return{wells:out,cam:[camera.position.x,camera.position.y,camera.position.z],tg:[pl.p.x,pl.p.y+1.3,pl.p.z],pip:[pl.p.x,pl.p.y,pl.p.z]};}
-      const C=ADV.core;return{deep:ADV.deep?{lift:ADV.lifting,float:ADV.floating,camK:+ADV.camK.toFixed(2),coins:pl.coins,t:+runT.toFixed(2),safe:[+pl.safe.x.toFixed(1),+pl.safe.y.toFixed(1),+pl.safe.z.toFixed(1)]}:null,mode,hp:pl.hp,ground:pl.ground?pl.ground.kind:null,gMul:ADV.gMul,v:[+pl.v.x.toFixed(2),+pl.v.y.toFixed(2),+pl.v.z.toFixed(2)],p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],
+      const C=ADV.core;return{land:LV.land?{x:+LV.land.x.toFixed(1),z:+LV.land.z.toFixed(1),top:+LV.land.top.toFixed(1),smoke:LV.land.smoke.length,smokeTop:+Math.max(...LV.land.smoke.map(q=>q.m.position.y)).toFixed(1),lavaT:+LV.land.lavaU.value.toFixed(2),scale:LV.land.inner.scale.x}:null,deep:ADV.deep?{lift:ADV.lifting,float:ADV.floating,camK:+ADV.camK.toFixed(2),coins:pl.coins,t:+runT.toFixed(2),safe:[+pl.safe.x.toFixed(1),+pl.safe.y.toFixed(1),+pl.safe.z.toFixed(1)]}:null,mode,hp:pl.hp,ground:pl.ground?pl.ground.kind:null,gMul:ADV.gMul,v:[+pl.v.x.toFixed(2),+pl.v.y.toFixed(2),+pl.v.z.toFixed(2)],p:[+pl.p.x.toFixed(2),+pl.p.y.toFixed(2),+pl.p.z.toFixed(2)],
         debris:(ADV.debris||[]).reduce((n,D)=>n+D.live.length,0),drift:(()=>{for(const D of ADV.debris||[])for(const L of D.live)if(L.k==='drift'&&L.warn>0)return{p:[L.p.x,L.p.y,L.p.z],dir:[L.dir.x,L.dir.z]};return null;})(),lasersOn:(ADV.lasers||[]).filter(L=>L.state==='on').length,collGone:(ADV.coll||[]).filter(x=>x.gone).length,collArmed:(ADV.coll||[]).filter(x=>x.ct>=0).length,
         phaseGone:(ADV.phase||[]).filter(x=>x.gone).length,core:C?{phase:C.phase,hp:C.hp,drop:(ADV.drop||[]).filter(x=>x.gone).length,after:(ADV.after||[]).filter(x=>!x.gone).length}:null,locked:rocketLocked(),tesla:(ADV.fields||[]).filter(F=>F.tf).map(F=>({reach:+F.reach.toFixed(2),lit:(()=>{let n=0;for(let i=0;i<F.tf.col.length;i+=3)if(F.tf.col[i]>0.05)n++;return n;})()})),still:ADV.still?+ADV.still.t.toFixed(2):0,tAmb:!!ADV.tAmb,audio:Audio.ready(),rocketY:ADV.rocket?+ADV.rocket.R.position.y.toFixed(2):null,
         shrinkK:(ADV.shrink||[]).map(x=>+x.k.toFixed(2)),sentry:(ADV.sentries||[]).map(e=>e.las.st),sentryMdl:(ADV.sentries||[]).map(e=>!!e.mdl),sprockets:enemies.filter(e=>e.type==='robot'&&!e.isBoss).map(e=>({mdl:!!e.mdl,anim:e.spr?e.spr.P.cur:null,ts:e.spr&&e.spr.P.acts.Run?+e.spr.P.acts.Run.timeScale.toFixed(2):null,lean:e.spr?+e.spr.lean.toFixed(3):0,sc:e.spr?+e.spr.sc.toFixed(3):0,vis:e.g.visible,hp:e.hp,alive:e.alive,pos:[+e.pos.x.toFixed(2),+e.pos.y.toFixed(2),+e.pos.z.toFixed(2)],ry:+e.g.rotation.y.toFixed(2)})),bossAlive:!!(boss&&boss.alive),endH:q('.gf-end').classList.contains('on')?q('.gf-end h2').textContent:null};},
@@ -3647,6 +3688,9 @@ function create(root,spec,hooks){
   };
 }
 
+// the giant volcano sits straight on past the flag, so the whole climb heads toward it
+function volcanoBehind(S0,A){const dx=A.x-S0.x,dz=A.z-S0.z,d=Math.hypot(dx,dz)||1,D=92;
+  return{model:'volcano',x:+(A.x+dx/d*D).toFixed(1),y:-4.6,z:+(A.z+dz/d*D).toFixed(1),scale:10,rot:+Math.atan2(dx,dz).toFixed(2)};}
 function demo(){
   const p=[],coins=[],en=[];let x=0,z=-7,y=0,a=0;const cols=['#ffd23f','#4dabff','#ff6fae','#47d16a'];
   for(let i=0;i<22;i++){a+=0.32;x+=Math.sin(a)*4.6;z-=Math.cos(a)*4.6*0.9+1.4;y+=i%3===2?1.6:0.3;const mv=i%6===4?{axis:'x',dist:2.5,speed:1}:null;
@@ -3661,7 +3705,8 @@ function demo(){
     player:{speed:6,jump:6,gravity:5,hp:5,color:'#2f6bff'},blaster:{kind:'paintball',color:'#ffd23f',rate:6},platforms:p,
     hazards:[{type:'spinner',x:A.x,y:A.y,z:A.z+3,w:6,d:1,speed:1}],coins,enemies:en,checkpoints:[[p[10].x,p[10].y,p[10].z]],
     music:'chiptune',zones:[{x:0,y:0,z:0,r:9,sound:'lava'}],
-    boss:{type:'robot',name:'Captain Clank',x:A.x,y:A.y,z:A.z-3,hp:14,speed:3,shoots:true,color:'#7a4dff',size:2.6},goal:{x:A.x,y:A.y,z:A.z},win:'boss'};
+    boss:{type:'robot',name:'Captain Clank',x:A.x,y:A.y,z:A.z-3,hp:14,speed:3,shoots:true,color:'#7a4dff',size:2.6},goal:{x:A.x,y:A.y,z:A.z},win:'boss',
+    landmark:volcanoBehind(p[0],A)};
 }
 // ================= Pip's Space Adventure: the four hand-built levels =================
 const ADV_NAMES=['Space Jump','Asteroid Alley','Tesla Gates','Dread-Eye'];
