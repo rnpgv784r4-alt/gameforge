@@ -38,11 +38,11 @@ with sync_playwright() as p:
     s=pg.evaluate('()=>Engine.normalize(Engine.demo())');L=s['landmark'];G=s['goal'];P0=s['platforms'][0]
     check('Lava Leap: the spire monolith centrepiece',L and L['model']=='spires',L)
     dg=math.hypot(L['x']-G['x'],L['z']-G['z']);ds=math.hypot(L['x']-P0['x'],L['z']-P0['z']);dsg=math.hypot(G['x']-P0['x'],G['z']-P0['z'])
-    check('it stands past the flag, straight on along the climb',80<dg<100 and ds>dsg+80,(dg,ds,dsg))
+    check('it stands far past the flag, straight on along the climb',120<dg<150 and ds>dsg+120,(dg,ds,dsg))
     pg.evaluate('()=>gfTest.play(Engine.demo())');pg.wait_for_timeout(1500)
     i=D('info');tw=i['twi'];ld=i['land']
     check('Lava Leap: cyan twilight, bluish mist instead of orange haze',tw['pal']=='cyan' and tw['fog'] and tw['fog']!='ff9a5a',tw)
-    check('Lava Leap: a towering spire (about 88 m) with a lavafall and glowing cracks',tw['kind']=='spires' and tw['height']>80 and ld,tw)
+    check('Lava Leap: a towering spire (about 120 m) with a lavafall and glowing cracks',tw['kind']=='spires' and tw['height']>110 and ld,tw)
     check('a ring of distant spires in the mist, some cracked with lava',tw['spires']>=8 and tw['cracks']>=2 and tw['mists']>=10,tw)
     check('status ok in the 5-tap check box',i['landSt']=='ok' and str(D('vis').get('volcano','')).startswith('ok'),D('vis').get('volcano'))
     lp=pg.evaluate('()=>Engine.normalize(Engine.demo()).platforms')
@@ -54,11 +54,15 @@ with sync_playwright() as p:
     if ld:
         A=pg.evaluate("()=>Engine.normalize(Engine.arena(4,'forge'))")['platforms']
         dmin=min(math.hypot(p_['x']-ld['x'],p_['z']-ld['z']) for p_ in A)
-        check('...out past the arena, clear of every platform',dmin>80,dmin)
+        check('...out past the arena, clear of every platform',dmin>110,dmin)
         vo=pg.evaluate('()=>window.__vo');check('EruptionLoop is playing',vo['plays']>=1 and vo['updates']>5,vo)
         t0=ld['lavaT'];pg.wait_for_timeout(800);ld2=D('info')['land']
         check('its lava keeps flowing',ld2['lavaT']>t0,(t0,ld2['lavaT']))
         check('a smoke column rises far above the crater',ld2['smoke']>=30 and ld2['smokeTop']>ld2['top']+40,ld2)
+        live=0
+        for _ in range(30):
+            pg.wait_for_timeout(150);live=max(live,D('info')['land']['bombsLive'])
+        check('it throws lava bombs in bursts',ld2['bombs']>=12 and live>=3,live)
     # kid-made lava games: each gets its own mix (sky palette, centrepiece), always clear of the platforms
     seen_p,seen_k=set(),set()
     for t in ['Kid lava game','Hot Hop','Magma Mayhem','Fire Steps','Lava Dash','Ember Run']:
