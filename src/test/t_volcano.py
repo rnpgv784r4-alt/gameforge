@@ -44,13 +44,15 @@ with sync_playwright() as p:
     check('Lava Leap: warm caldera haze and pale green sky',tw['pal']=='caldera',tw)
     check('Lava Leap: the caldera towers (about 170 m) with its 4 decks and lava streams down the fractures',tw['kind']=='caldera' and tw['height']>150 and tw['decks']==4 and tw['streams']>=6 and ld,tw)
     check('...and stays well clear of the course (scenery only)',tw['minClear']>30,tw['minClear'])
+    check('Caldera: big crust plates in the lava, sulfur haze, flared basalt pillars',tw['lavaBig']==1 and tw['pillars']>=0,tw)
+    check('Caldera: jump blocks are stone ledges, glowing shoreline at the mountain foot',tw['ledges']>=20 and tw['shore']>100,tw)
     check('a ring of distant spires in the mist, some cracked with lava',tw['spires']>=8 and tw['cracks']>=2 and tw['mists']>=10,tw)
     check('status ok in the 5-tap check box',i['landSt']=='ok' and str(D('vis').get('volcano','')).startswith('ok'),D('vis').get('volcano'))
     lp=pg.evaluate('()=>Engine.normalize(Engine.demo()).platforms')
     check('Lava Leap platforms unchanged',lp==s['platforms'] and len(lp)==len(s['platforms']))
     # battle arena: the erupting volcano model under a violet sky
     pg.evaluate("()=>gfTest.play(Engine.arena(4,'forge'))");pg.wait_for_timeout(1500);i=D('info');ld=i['land']
-    check('Lava Forge: violet twilight with a spire ring',i['twi']['pal']=='violet' and i['twi']['spires']>=12,i['twi'])
+    check('Lava Forge: violet twilight with a spire ring, crust lava, stone ledges, glowing shorelines',i['twi']['pal']=='violet' and i['twi']['spires']>=12 and i['twi']['lavaBig']==1 and i['twi']['ledges']>=4 and i['twi']['shoreN']>=12,i['twi'])
     check('Lava Forge: your erupting volcano, 10x scale',ld and ld['scale']==10 and i['twi']['kind']=='volcano',ld)
     if ld:
         A=pg.evaluate("()=>Engine.normalize(Engine.arena(4,'forge'))")['platforms']
