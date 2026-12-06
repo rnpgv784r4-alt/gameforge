@@ -10,4 +10,3 @@
 - `src/test/t_bgsound.py` — sound stops when the app goes to the background (home screen / another app) and picks up again on return, on the menu and in a level.
 - `src/test/t_stick.py` — the touch stick never stays stuck: a new left touch takes it over, finger-up anywhere / no fingers left / leaving the app / losing the finger all let go.
 - `src/test/t_deps.py` — the out-of-date check with the internet faked: all current, things stale (upload = warning, Monday = fail), end-of-life soon, offline, one lookup not answering.
-- `src/test/t_volcano.py` — Lava Leap's giant erupting volcano (models/volcano.glb): placed past the flag, 10x scale, EruptionLoop playing, flowing lava glow, a smoke column you look up to see.
