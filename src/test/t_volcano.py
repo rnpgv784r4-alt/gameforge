@@ -36,13 +36,14 @@ with sync_playwright() as p:
     pg.goto(SITE);pg.wait_for_timeout(500)
     D=lambda *a:pg.evaluate('a=>gfTest.game().debug(...a)',list(a))
     s=pg.evaluate('()=>Engine.normalize(Engine.demo())');L=s['landmark'];G=s['goal'];P0=s['platforms'][0]
-    check('Lava Leap: the spire monolith centrepiece',L and L['model']=='spires',L)
+    check('Lava Leap: the Caldera backdrop',L and L['model']=='caldera' and L['scale']==5,L)
     dg=math.hypot(L['x']-G['x'],L['z']-G['z']);ds=math.hypot(L['x']-P0['x'],L['z']-P0['z']);dsg=math.hypot(G['x']-P0['x'],G['z']-P0['z'])
-    check('it stands far past the flag, straight on along the climb',120<dg<150 and ds>dsg+120,(dg,ds,dsg))
+    check('it stands far past the flag, straight on along the climb',150<dg<190 and ds>dsg+150,(dg,ds,dsg))
     pg.evaluate('()=>gfTest.play(Engine.demo())');pg.wait_for_timeout(1500)
     i=D('info');tw=i['twi'];ld=i['land']
-    check('Lava Leap: cyan twilight, bluish mist instead of orange haze',tw['pal']=='cyan' and tw['fog'] and tw['fog']!='ff9a5a',tw)
-    check('Lava Leap: a towering spire (about 120 m) with a lavafall and glowing cracks',tw['kind']=='spires' and tw['height']>110 and ld,tw)
+    check('Lava Leap: warm caldera haze and pale green sky',tw['pal']=='caldera',tw)
+    check('Lava Leap: the caldera towers (about 170 m) with its 4 decks and lava streams down the fractures',tw['kind']=='caldera' and tw['height']>150 and tw['decks']==4 and tw['streams']>=6 and ld,tw)
+    check('...and stays well clear of the course (scenery only)',tw['minClear']>30,tw['minClear'])
     check('a ring of distant spires in the mist, some cracked with lava',tw['spires']>=8 and tw['cracks']>=2 and tw['mists']>=10,tw)
     check('status ok in the 5-tap check box',i['landSt']=='ok' and str(D('vis').get('volcano','')).startswith('ok'),D('vis').get('volcano'))
     lp=pg.evaluate('()=>Engine.normalize(Engine.demo()).platforms')
