@@ -1,6 +1,6 @@
 # Volcano V2 in GameForge (adapter v2.1)
 
-> **Update (build 2026-12-08c):** Lava Leap now runs through the volcano: lake stones, the four rooted platforms, a
+> **Update (build 2026-12-08d):** Lava Leap now runs through the volcano: lake stones, the four rooted platforms, a
 > boss ledge on the crater rim, rock colliders, an eruption timer, the level's own fog (`manageFog:false`) and hot
 > crust (`crustHeat`). See `LAVA-LEAP.md`. The notes below are the first integration pass.
 
