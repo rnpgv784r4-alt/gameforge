@@ -9,6 +9,8 @@ Then copy those two files to the repo root.
 
 - forge/engine.js   3D engine (three.js r128). Spliced into forge/index.html inside <script id="engine">.
 - forge/index.html  engine + engine CSS + home-screen parts that build.py copies.
+- volcano/          Volcano V2 adapter source (v2.1), its Node suite, audit tools and REVIEW.md / INTEGRATION.md.
+                    Copy runtime.mjs + volcano-core.mjs to /volcano/ after editing. Asset: /models/volcano-v2.glb.
 - player/           site page template, AI setup guide, build.py.
 - player/ai/worker.js + server/wrangler.jsonc   Cloudflare Worker "gameforge-ai" (deploy from Mac: npx wrangler deploy).
   The Claude API key is a Wrangler secret (ANTHROPIC_API_KEY). Never commit it.

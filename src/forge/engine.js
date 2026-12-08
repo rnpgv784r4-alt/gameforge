@@ -398,7 +398,8 @@ function create(root,spec,hooks){
     // PvP Lava Forge: volcanoes rising out of the lava all around, with lava running down them
     if(S.adv&&S.adv.volcanoes){try{buildVolcanoes(W,baseY,S.adv.volcanoes);}catch(e){console.warn('volcanoes off',e);}}
     // distant volcano with a glowing crater and lava streams
-    const vg=new T.Group();if(S.adv&&S.adv.volcanoes)vg.visible=false;vg.position.set(-110,-6,-150);W.add(vg);
+    let v2=false;try{v2=buildVolcanoV2(W,baseY);}catch(e){console.warn('volcano off',e);}
+    const vg=new T.Group();if((S.adv&&S.adv.volcanoes)||v2)vg.visible=false;vg.position.set(-110,-6,-150);W.add(vg);
     add(GEO.cone(60,70,24),mat('#3a2a26'),0,35,0,vg);add(GEO.cyl(14,16,4,20),mat('#ff7a1a',true),0,69,0,vg,false);
     for(let i=0;i<5;i++){const s2=add(GEO.box(2.2,46,0.6),mat('#ff6a10',true),Math.cos(i*1.3)*18,40,Math.sin(i*1.3)*18+30,vg,false);s2.rotation.z=(i-2)*0.25;s2.rotation.x=-0.62;}
     // rising embers
@@ -452,7 +453,35 @@ function create(root,spec,hooks){
     // stormy red sky that fades into the far mountains
     scene.background=new T.Color('#4a1d2c');if(scene.fog){scene.fog.color.set('#5c2632');scene.fog.near=70;scene.fog.far=330;}
   }
-  function stepLava(dt){LV.t+=dt;if(LV.mat)LV.mat.uniforms.time.value=LV.t;
+  // ================= Volcano V2 (models/volcano-v2.glb + volcano/runtime.mjs, adapter v2.1) =================
+  // The centrepiece of cartoon lava games: a terraced caldera in a moving crust-plate lake, fountain and embers.
+  // Scenery only for now (no colliders yet). It stands straight on past the flag, its lake level with the game's
+  // lava, turned so its rooted platforms face the course. The adapter (ES module, given our THREE) swaps in its
+  // own materials and fog while attached; volcanoOff() undoes all of it and frees what it made, and runs before
+  // build() frees the old level, so the cached model can be attached again on restart.
+  const VOL={mod:null,att:null,st:null,ver:0,holder:null,fog:null,spot:null};
+  const VOL_URL='models/volcano-v2.glb',VOL_LAKE=0.08;   // crust sits 8 cm above the game's lava plane (no z-fight)
+  function volcanoMod(){return VOL.mod||(VOL.mod=import(new URL('volcano/runtime.mjs',document.baseURI).href).catch(e=>{VOL.mod=null;throw e;}));}
+  function volcanoSpot(){const P=S.platforms||[];if(!P.length)return null;const a=P[0],b=S.goal||P[P.length-1];
+    let dx=b.x-a.x,dz=b.z-a.z;const L=Math.hypot(dx,dz);if(L<1){dx=0;dz=-1;}else{dx/=L;dz/=L;}
+    // far enough on that the rock (about 24 m round) clears every platform by 8 m
+    for(let R=34;R<=160;R+=2){const x=b.x+dx*R,z=b.z+dz*R;if(P.every(p=>Math.hypot(p.x-x,p.z-z)-Math.max(p.w||4,p.d||4)/2>32))return{x,z,rot:Math.atan2(-dx,-dz),R};}
+    return null;}
+  function volcanoOff(){VOL.ver++;const v=VOL.att;VOL.att=null;if(!v){VOL.st=null;return;}
+    const cur=scene.fog;try{scene.add(v.root);v.dispose();}catch(e){console.warn('volcano dispose',e);}
+    if(cur!==VOL.fog)scene.fog=cur;   // the level changed the fog while we were on: keep the level's
+    if(VOL.holder&&VOL.holder.parent)VOL.holder.parent.remove(VOL.holder);VOL.holder=null;VOL.fog=null;VOL.st=null;}
+  function buildVolcanoV2(W,baseY){if(S.adv&&S.adv.pvp)return false;const spot=volcanoSpot();if(!spot)return false;
+    const ver=++VOL.ver;VOL.st='loading';VOL.spot=spot;
+    Promise.all([loadGLB(VOL_URL),volcanoMod()]).then(([G,M])=>{if(ver!==VOL.ver||!W.parent){return;}
+      if(!G){VOL.st='off: model did not load';return;}
+      const v=M.attachVolcano(T,scene,G);   // validates (renderer chunks, controls) before touching anything
+      const H=new T.Group();H.name='Volcano_V2_holder';H.position.set(spot.x,baseY-v.diagnostics.lavaTop+VOL_LAKE,spot.z);H.rotation.y=spot.rot;
+      W.add(H);H.add(v.root);v.root.updateMatrixWorld(true);
+      VOL.att=v;VOL.holder=H;VOL.fog=scene.fog;VOL.st='ok';
+    }).catch(e=>{if(ver===VOL.ver){VOL.st='off: '+(e&&e.message||e);console.warn('volcano off',e);}});
+    return true;}
+  function stepLava(dt){LV.t+=dt;if(LV.mat)LV.mat.uniforms.time.value=LV.t;if(VOL.att)VOL.att.update(dt);
     if(LV.flow&&LV.flow.offset)LV.flow.offset.y+=dt*0.35;
     if(LV.volc)for(const v of LV.volc){if(Math.random()<dt*2.2)puff(v.x+(Math.random()-.5)*2*v.s,v.top+1,v.z+(Math.random()-.5)*2*v.s,{v:[0.9*v.s,3.2*v.s+Math.random(),0.4*v.s],life:4.5,s:1.8*v.s,grow:4,c0:[0.22,0.17,0.19],c1:[0.1,0.08,0.1],op:0.6});
       if(Math.random()<dt*3)puff(v.x,v.top+0.5,v.z,{v:[(Math.random()-.5)*3*v.s,(4+Math.random()*4)*v.s,(Math.random()-.5)*3*v.s],life:1.1,s:0.35*v.s,grow:1.4,c0:[1,0.75,0.2],c1:[1,0.25,0],op:0.95,add:true});}
@@ -770,6 +799,7 @@ function create(root,spec,hooks){
   }
   function build(){
     root.classList.toggle('gf-adv',!!S.adv);
+    volcanoOff();
     clearZones();
     scene.remove(world);world.traverse(o=>{if(o.isMesh&&!o.geometry.userData.keep)o.geometry.dispose();});
     world=new T.Group();scene.add(world);
@@ -2394,7 +2424,7 @@ function create(root,spec,hooks){
     unlockAudio(){unlock();},
     toast,
     // test hook used by test/t_adv.py (not used by the game itself)
-    debug(cmd,a,b,c){if(cmd==='cam')return{idleT:CAMR.idleT||0,yaw,pitch,ry:pl.ry,moveYaw:CAMR.moveYaw,gain:CAMR.gain,arm:CAMR.arm,held:CAMR.held,boost:CAMR.boost,reset:CAMR.reset};
+    debug(cmd,a,b,c){if(cmd==='volcano'){const v=VOL.att;if(v&&a!=null)v.setEruption(a);return{st:VOL.st,spot:VOL.spot,on:!!v,diag:v?{plates:v.diagnostics.plates,active:v.diagnostics.activePlates,lavaTop:v.diagnostics.lavaTop,fountain:v.diagnostics.fountainActions,fog:v.diagnostics.renderer.fogDepthVarying,rev:v.diagnostics.renderer.revision}:null,pos:VOL.holder?[VOL.holder.position.x,VOL.holder.position.y,VOL.holder.position.z]:null,mem:renderer.info?{...renderer.info.memory,programs:renderer.info.programs?renderer.info.programs.length:null,calls:renderer.info.render.calls}:null,fog:scene.fog?{type:scene.fog.type||(scene.fog.isFogExp2?'FogExp2':'Fog'),exp2:!!scene.fog.isFogExp2}:null};}if(cmd==='cam')return{idleT:CAMR.idleT||0,yaw,pitch,ry:pl.ry,moveYaw:CAMR.moveYaw,gain:CAMR.gain,arm:CAMR.arm,held:CAMR.held,boost:CAMR.boost,reset:CAMR.reset};
       if(cmd==='face'){pl.ry=+a||0;CAMR.idleT=0;return true;}
       if(cmd==='setcam'){yaw=a;if(b!==undefined)pitch=b;CAMR.lastYaw=yaw;CAMR.manualT=0;if(!CAMR.looked){CAMR.gain=0;CAMR.vel=0;}CAMR.looked=true;return true;}
       if(cmd==='tp'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.safe.set(a,b,c);pl.ground=null;return true;}
@@ -2486,7 +2516,7 @@ function create(root,spec,hooks){
         gh.to.set(clamp(g.p[0],-320,320,0),clamp(g.p[1],-50,100,0),clamp(g.p[2],-320,320,0));gh.ry=clamp(g.ry,-100,100,0);gh.fx=Math.round(clamp(g.fx,0,7,0));}
       for(const[id,gh]of ghosts)if(!seen.has(id)){scene.remove(gh.m);ghosts.delete(id);}},
     setPlayers(lines){const el=q('.gf-players');el.textContent='';for(const l of lines){const d=document.createElement('div');d.textContent=l;el.appendChild(d);}},
-    destroy(){if(ADV.tAmb){ADV.tAmb.stop();ADV.tAmb=null;}for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.removeEventListener(ev,noZoom);document.removeEventListener('touchmove',noPinch);root.removeEventListener('touchstart',noDouble);document.documentElement.style.touchAction='';cancelAnimationFrame(raf);ro.disconnect();clearZones();Audio.stopAll();window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);document.body.classList.remove('gf-real-on');try{renderer.dispose();}catch(e){}root.innerHTML='';root.classList.remove('gf-root');}
+    destroy(){volcanoOff();if(ADV.tAmb){ADV.tAmb.stop();ADV.tAmb=null;}for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.removeEventListener(ev,noZoom);document.removeEventListener('touchmove',noPinch);root.removeEventListener('touchstart',noDouble);document.documentElement.style.touchAction='';cancelAnimationFrame(raf);ro.disconnect();clearZones();Audio.stopAll();window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);document.body.classList.remove('gf-real-on');try{renderer.dispose();}catch(e){}root.innerHTML='';root.classList.remove('gf-root');}
   };
 }
 

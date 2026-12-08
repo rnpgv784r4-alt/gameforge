@@ -10,3 +10,4 @@
 - `src/test/t_bgsound.py` — sound stops when the app goes to the background (home screen / another app) and picks up again on return, on the menu and in a level.
 - `src/test/t_stick.py` — the touch stick never stays stuck: a new left touch takes it over, finger-up anywhere / no fingers left / leaving the app / losing the finger all let go.
 - `src/test/t_deps.py` — the out-of-date check with the internet faked: all current, things stale (upload = warning, Monday = fail), end-of-life soon, offline, one lookup not answering.
+- `node src/volcano/test/run.mjs models/volcano-v2.glb` — Volcano V2 adapter on the real asset: plates never overlap, draw calls 325 → 19, attach/dispose restores the model exactly (see `src/volcano/INTEGRATION.md`).
