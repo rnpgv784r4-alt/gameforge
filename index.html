@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-12-08a';
+window.GF_BUILD='2026-12-08b';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -1555,8 +1555,9 @@ function create(root,spec,hooks){
     // PvP Lava Forge: volcanoes rising out of the lava all around, with lava running down them
     if(S.adv&&S.adv.volcanoes){try{buildVolcanoes(W,baseY,S.adv.volcanoes);}catch(e){console.warn('volcanoes off',e);}}
     // distant volcano with a glowing crater and lava streams
-    let v2=false;try{v2=buildVolcanoV2(W,baseY);}catch(e){console.warn('volcano off',e);}
-    const vg=new T.Group();if((S.adv&&S.adv.volcanoes)||v2)vg.visible=false;vg.position.set(-110,-6,-150);W.add(vg);
+    // the old cone stays up until Volcano V2 has actually attached: if V2 fails to load, the cone is still there
+    const vg=new T.Group();if(S.adv&&S.adv.volcanoes)vg.visible=false;vg.position.set(-110,-6,-150);W.add(vg);
+    try{buildVolcanoV2(W,baseY,vg);}catch(e){volcanoFail('setup threw',e);}
     add(GEO.cone(60,70,24),mat('#3a2a26'),0,35,0,vg);add(GEO.cyl(14,16,4,20),mat('#ff7a1a',true),0,69,0,vg,false);
     for(let i=0;i<5;i++){const s2=add(GEO.box(2.2,46,0.6),mat('#ff6a10',true),Math.cos(i*1.3)*18,40,Math.sin(i*1.3)*18+30,vg,false);s2.rotation.z=(i-2)*0.25;s2.rotation.x=-0.62;}
     // rising embers
@@ -1616,7 +1617,7 @@ function create(root,spec,hooks){
   // lava, turned so its rooted platforms face the course. The adapter (ES module, given our THREE) swaps in its
   // own materials and fog while attached; volcanoOff() undoes all of it and frees what it made, and runs before
   // build() frees the old level, so the cached model can be attached again on restart.
-  const VOL={mod:null,att:null,st:null,ver:0,holder:null,fog:null,spot:null};
+  const VOL={mod:null,att:null,st:null,ver:0,holder:null,fog:null,spot:null,cone:null};
   const VOL_URL='models/volcano-v2.glb',VOL_LAKE=0.08;   // crust sits 8 cm above the game's lava plane (no z-fight)
   function volcanoMod(){return VOL.mod||(VOL.mod=import(new URL('volcano/runtime.mjs',document.baseURI).href).catch(e=>{VOL.mod=null;throw e;}));}
   function volcanoSpot(){const P=S.platforms||[];if(!P.length)return null;const a=P[0],b=S.goal||P[P.length-1];
@@ -1624,19 +1625,23 @@ function create(root,spec,hooks){
     // far enough on that the rock (about 24 m round) clears every platform by 8 m
     for(let R=34;R<=160;R+=2){const x=b.x+dx*R,z=b.z+dz*R;if(P.every(p=>Math.hypot(p.x-x,p.z-z)-Math.max(p.w||4,p.d||4)/2>32))return{x,z,rot:Math.atan2(-dx,-dz),R};}
     return null;}
-  function volcanoOff(){VOL.ver++;const v=VOL.att;VOL.att=null;if(!v){VOL.st=null;return;}
+  function volcanoOff(){VOL.ver++;VOL.cone=null;const v=VOL.att;VOL.att=null;if(!v){VOL.st=null;return;}
     const cur=scene.fog;try{scene.add(v.root);v.dispose();}catch(e){console.warn('volcano dispose',e);}
     if(cur!==VOL.fog)scene.fog=cur;   // the level changed the fog while we were on: keep the level's
     if(VOL.holder&&VOL.holder.parent)VOL.holder.parent.remove(VOL.holder);VOL.holder=null;VOL.fog=null;VOL.st=null;}
-  function buildVolcanoV2(W,baseY){if(S.adv&&S.adv.pvp)return false;const spot=volcanoSpot();if(!spot)return false;
-    const ver=++VOL.ver;VOL.st='loading';VOL.spot=spot;
-    Promise.all([loadGLB(VOL_URL),volcanoMod()]).then(([G,M])=>{if(ver!==VOL.ver||!W.parent){return;}
-      if(!G){VOL.st='off: model did not load';return;}
+  // Any failure is logged with console.error (shown in the ?debug=1 box) and leaves the old cone volcano in place.
+  function volcanoFail(why,e){VOL.st='off: '+why;
+    console.error('Volcano V2 did not load: '+why+' - showing the old cone volcano instead',e||'');}
+  function buildVolcanoV2(W,baseY,cone){if(S.adv&&S.adv.pvp)return false;const spot=volcanoSpot();
+    VOL.cone=cone||null;if(!spot){VOL.st='off: no room past the flag';return false;}
+    const ver=++VOL.ver;VOL.st='loading';VOL.spot=spot;VOL.cone=cone||null;
+    Promise.all([loadGLB(VOL_URL),volcanoMod().catch(e=>{throw new Error('could not load volcano/runtime.mjs: '+(e&&e.message||e));})]).then(([G,M])=>{if(ver!==VOL.ver||!W.parent){return;}
+      if(!G){volcanoFail('could not load '+VOL_URL);return;}
       const v=M.attachVolcano(T,scene,G);   // validates (renderer chunks, controls) before touching anything
       const H=new T.Group();H.name='Volcano_V2_holder';H.position.set(spot.x,baseY-v.diagnostics.lavaTop+VOL_LAKE,spot.z);H.rotation.y=spot.rot;
       W.add(H);H.add(v.root);v.root.updateMatrixWorld(true);
-      VOL.att=v;VOL.holder=H;VOL.fog=scene.fog;VOL.st='ok';
-    }).catch(e=>{if(ver===VOL.ver){VOL.st='off: '+(e&&e.message||e);console.warn('volcano off',e);}});
+      VOL.att=v;VOL.holder=H;VOL.fog=scene.fog;VOL.st='ok';if(cone)cone.visible=false;
+    }).catch(e=>{if(ver===VOL.ver)volcanoFail(String(e&&e.message||e),e);});
     return true;}
   function stepLava(dt){LV.t+=dt;if(LV.mat)LV.mat.uniforms.time.value=LV.t;if(VOL.att)VOL.att.update(dt);
     if(LV.flow&&LV.flow.offset)LV.flow.offset.y+=dt*0.35;
@@ -3581,7 +3586,7 @@ function create(root,spec,hooks){
     unlockAudio(){unlock();},
     toast,
     // test hook used by test/t_adv.py (not used by the game itself)
-    debug(cmd,a,b,c){if(cmd==='volcano'){const v=VOL.att;if(v&&a!=null)v.setEruption(a);return{st:VOL.st,spot:VOL.spot,on:!!v,diag:v?{plates:v.diagnostics.plates,active:v.diagnostics.activePlates,lavaTop:v.diagnostics.lavaTop,fountain:v.diagnostics.fountainActions,fog:v.diagnostics.renderer.fogDepthVarying,rev:v.diagnostics.renderer.revision}:null,pos:VOL.holder?[VOL.holder.position.x,VOL.holder.position.y,VOL.holder.position.z]:null,mem:renderer.info?{...renderer.info.memory,programs:renderer.info.programs?renderer.info.programs.length:null,calls:renderer.info.render.calls}:null,fog:scene.fog?{type:scene.fog.type||(scene.fog.isFogExp2?'FogExp2':'Fog'),exp2:!!scene.fog.isFogExp2}:null};}if(cmd==='cam')return{idleT:CAMR.idleT||0,yaw,pitch,ry:pl.ry,moveYaw:CAMR.moveYaw,gain:CAMR.gain,arm:CAMR.arm,held:CAMR.held,boost:CAMR.boost,reset:CAMR.reset};
+    debug(cmd,a,b,c){if(cmd==='volcano'){const v=VOL.att;if(v&&a!=null)v.setEruption(a);return{st:VOL.st,spot:VOL.spot,on:!!v,cone:VOL.cone?VOL.cone.visible:null,diag:v?{plates:v.diagnostics.plates,active:v.diagnostics.activePlates,lavaTop:v.diagnostics.lavaTop,fountain:v.diagnostics.fountainActions,fog:v.diagnostics.renderer.fogDepthVarying,rev:v.diagnostics.renderer.revision}:null,pos:VOL.holder?[VOL.holder.position.x,VOL.holder.position.y,VOL.holder.position.z]:null,mem:renderer.info?{...renderer.info.memory,programs:renderer.info.programs?renderer.info.programs.length:null,calls:renderer.info.render.calls}:null,fog:scene.fog?{type:scene.fog.type||(scene.fog.isFogExp2?'FogExp2':'Fog'),exp2:!!scene.fog.isFogExp2}:null};}if(cmd==='cam')return{idleT:CAMR.idleT||0,yaw,pitch,ry:pl.ry,moveYaw:CAMR.moveYaw,gain:CAMR.gain,arm:CAMR.arm,held:CAMR.held,boost:CAMR.boost,reset:CAMR.reset};
       if(cmd==='face'){pl.ry=+a||0;CAMR.idleT=0;return true;}
       if(cmd==='setcam'){yaw=a;if(b!==undefined)pitch=b;CAMR.lastYaw=yaw;CAMR.manualT=0;if(!CAMR.looked){CAMR.gain=0;CAMR.vel=0;}CAMR.looked=true;return true;}
       if(cmd==='tp'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.safe.set(a,b,c);pl.ground=null;return true;}
