@@ -1,5 +1,9 @@
 # Volcano V2 in GameForge (adapter v2.1)
 
+> **Update (build 2026-12-08c):** Lava Leap now runs through the volcano: lake stones, the four rooted platforms, a
+> boss ledge on the crater rim, rock colliders, an eruption timer, the level's own fog (`manageFog:false`) and hot
+> crust (`crustHeat`). See `LAVA-LEAP.md`. The notes below are the first integration pass.
+
 The spec for this pass is `REVIEW.md` (from the v2.1 package). This file records what changed to fit
 GameForge and what was checked inside the game.
 
@@ -26,7 +30,7 @@ Edit the source copies, then copy the two `.mjs` files to `volcano/`.
 - `build()` (enter / restart) and `destroy()` (exit) → `volcanoOff()` first, before the old level's geometry is freed.
   This puts back the level's fog if the level changed fog while the volcano was on.
 - `debug('volcano', eruption?)`: status, placement, diagnostics, renderer memory; optional `setEruption`.
-- Scenery only: no colliders (still open in REVIEW.md). No eruption events drive it yet (stays at 0).
+- ~~Scenery only: no colliders. No eruption events drive it yet.~~ Done in the Lava Leap pass (`LAVA-LEAP.md`).
 
 ## r128 adaptations
 

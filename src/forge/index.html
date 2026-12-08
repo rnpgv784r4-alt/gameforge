@@ -804,7 +804,7 @@ function normalize(r){
     player:{speed:clamp(pl.speed,1,10,6),jump:clamp(pl.jump,1,10,6),gravity:clamp(pl.gravity,1,10,5),hp:Math.round(clamp(pl.hp,3,10,5)),color:hex(pl.color,'#ff5a36')},
     blaster:{kind:one(bl.kind,['paintball','foam','laser','snowball','bubbles'],'paintball'),color:hex(bl.color,'#ffd23f'),rate:clamp(bl.rate,1,10,5)},
     tune:{enemySpeed:clamp(tu.enemySpeed,0.2,2,1)},
-    platforms:arr(r.platforms,160).map(p=>{p=p||{};const kind=one(p.kind,['normal','bounce','crumble','phase','collapse','shrink'],'normal');const m=(kind==='normal'||kind==='bounce')&&p.move&&typeof p.move==='object'?{axis:one(p.move.axis,['x','y','z'],'x'),dist:clamp(p.move.dist,0.5,10,3),speed:clamp(p.move.speed,0.1,3,1)}:null;return{x:P(p.x),y:Y(p.y),z:P(p.z),w:clamp(p.w,0.8,40,4),d:clamp(p.d,0.8,40,4),h:clamp(p.h,0.2,20,1),color:hex(p.color,'#ffd23f'),kind,move:m,per:clamp(p.per,1,30,5),ph:clamp(p.ph,0,30,0),grp:Math.round(clamp(p.grp,0,20,0)),row:Math.round(clamp(p.row,0,60,0)),min:clamp(p.min,0.2,1,0.4),p2:!!p.p2,drop:!!p.drop,after:!!p.after};}),
+    platforms:arr(r.platforms,160).map(p=>{p=p||{};const kind=one(p.kind,['normal','bounce','crumble','phase','collapse','shrink'],'normal');const m=(kind==='normal'||kind==='bounce')&&p.move&&typeof p.move==='object'?{axis:one(p.move.axis,['x','y','z'],'x'),dist:clamp(p.move.dist,0.5,10,3),speed:clamp(p.move.speed,0.1,3,1)}:null;return{x:P(p.x),y:Y(p.y),z:P(p.z),w:clamp(p.w,0.8,40,4),d:clamp(p.d,0.8,40,4),h:clamp(p.h,0.2,20,1),color:hex(p.color,'#ffd23f'),kind,move:m,per:clamp(p.per,1,30,5),ph:clamp(p.ph,0,30,0),grp:Math.round(clamp(p.grp,0,20,0)),row:Math.round(clamp(p.row,0,60,0)),min:clamp(p.min,0.2,1,0.4),p2:!!p.p2,drop:!!p.drop,after:!!p.after,stand:!!p.stand};}),
     hazards:arr(r.hazards,24).map(h=>{h=h||{};return{type:one(h.type,['lava','spikes','spinner'],'spikes'),x:P(h.x),y:Y(h.y),z:P(h.z),w:clamp(h.w,0.5,30,3),d:clamp(h.d,0.5,30,3),speed:clamp(h.speed,0.2,4,1)};}),
     coins:arr(r.coins,120).map(pt).filter(Boolean),
     checkpoints:arr(r.checkpoints,12).map(pt).filter(Boolean),
@@ -817,6 +817,9 @@ function normalize(r){
   if(r.goal&&typeof r.goal==='object')s.goal={x:P(r.goal.x),y:Y(r.goal.y),z:P(r.goal.z)};
   else{const l=s.platforms[s.platforms.length-1];s.goal=l?{x:l.x,y:l.y,z:l.z}:{x:0,y:0,z:-20};}
   s.adv=advN(r.adv,P,Y,pt);
+  // Volcano V2 placed by the level (its lake, platforms and crater are part of the course); without it the
+  // engine puts the volcano past the flag as scenery
+  if(r.volcano&&typeof r.volcano==='object')s.volcano={x:P(r.volcano.x),z:P(r.volcano.z),ry:clamp(r.volcano.ry,-7,7,0)};
   if(s.kind==='shop')s.shop=shopN(r.shop);
   if(s.win==='boss'&&!s.boss)s.win='goal';
   if(s.win==='coins'&&!s.coins.length)s.win='goal';
@@ -1055,33 +1058,67 @@ function create(root,spec,hooks){
   // lava, turned so its rooted platforms face the course. The adapter (ES module, given our THREE) swaps in its
   // own materials and fog while attached; volcanoOff() undoes all of it and frees what it made, and runs before
   // build() frees the old level, so the cached model can be attached again on restart.
-  const VOL={mod:null,att:null,st:null,ver:0,holder:null,fog:null,spot:null,cone:null};
-  const VOL_URL='models/volcano-v2.glb',VOL_LAKE=0.08;   // crust sits 8 cm above the game's lava plane (no z-fight)
+  const VOL={mod:null,att:null,st:null,ver:0,holder:null,fog:null,spot:null,cone:null,ter:null,et:0,erupt:0,hold:false,slide:null,stand:[]};
+  // Rock colliders: the adapter's 0.25 m height grid of every Rock mesh (with the normal of the triangle that won
+  // each cell). You stand on rock flatter than TER_STAND (rise per metre, ~27 deg); steeper rock is a slope you
+  // slide down, and you can't walk up it. Same 0.45 m step-up as platforms.
+  const TER_STAND=0.5,TER={static:true,kind:'normal',terrain:true};
+  // Eruptions: every ERUPT.period s the crater erupts (ramp up, hold, ramp down). None starts while Pip is on the
+  // last climb (the two jumps up to the crater), and one already going is held low there, so it never hides those jumps.
+  const ERUPT={period:38,quiet:26,up:2.5,hold:5,down:4.5,zoneR:15,zoneY0:5.2,zoneY1:11.8};
+  const VOL_URL='models/volcano-v2.glb',VOL_LAKE=0.08,VOL_HEAT=1.0;   // crust heat: the lake's crust plates are lava here (no colliders), so they glow hot   // crust sits 8 cm above the game's lava plane (no z-fight)
   function volcanoMod(){return VOL.mod||(VOL.mod=import(new URL('volcano/runtime.mjs',document.baseURI).href).catch(e=>{VOL.mod=null;throw e;}));}
   function volcanoSpot(){const P=S.platforms||[];if(!P.length)return null;const a=P[0],b=S.goal||P[P.length-1];
     let dx=b.x-a.x,dz=b.z-a.z;const L=Math.hypot(dx,dz);if(L<1){dx=0;dz=-1;}else{dx/=L;dz/=L;}
     // far enough on that the rock (about 24 m round) clears every platform by 8 m
     for(let R=34;R<=160;R+=2){const x=b.x+dx*R,z=b.z+dz*R;if(P.every(p=>Math.hypot(p.x-x,p.z-z)-Math.max(p.w||4,p.d||4)/2>32))return{x,z,rot:Math.atan2(-dx,-dz),R};}
     return null;}
-  function volcanoOff(){VOL.ver++;VOL.cone=null;const v=VOL.att;VOL.att=null;if(!v){VOL.st=null;return;}
+  function volcanoOff(){VOL.ver++;VOL.cone=null;VOL.ter=null;VOL.slide=null;VOL.erupt=0;const v=VOL.att;VOL.att=null;if(!v){VOL.st=null;return;}
     const cur=scene.fog;try{scene.add(v.root);v.dispose();}catch(e){console.warn('volcano dispose',e);}
     if(cur!==VOL.fog)scene.fog=cur;   // the level changed the fog while we were on: keep the level's
     if(VOL.holder&&VOL.holder.parent)VOL.holder.parent.remove(VOL.holder);VOL.holder=null;VOL.fog=null;VOL.st=null;}
   // Any failure is logged with console.error (shown in the ?debug=1 box) and leaves the old cone volcano in place.
   function volcanoFail(why,e){VOL.st='off: '+why;
     console.error('Volcano V2 did not load: '+why+' - showing the old cone volcano instead',e||'');}
-  function buildVolcanoV2(W,baseY,cone){if(S.adv&&S.adv.pvp)return false;const spot=volcanoSpot();
+  function buildVolcanoV2(W,baseY,cone){if(S.adv&&S.adv.pvp)return false;const spot=S.volcano?{x:S.volcano.x,z:S.volcano.z,rot:S.volcano.ry,R:0}:volcanoSpot();
     VOL.cone=cone||null;if(!spot){VOL.st='off: no room past the flag';return false;}
     const ver=++VOL.ver;VOL.st='loading';VOL.spot=spot;VOL.cone=cone||null;
     Promise.all([loadGLB(VOL_URL),volcanoMod().catch(e=>{throw new Error('could not load volcano/runtime.mjs: '+(e&&e.message||e));})]).then(([G,M])=>{if(ver!==VOL.ver||!W.parent){return;}
       if(!G){volcanoFail('could not load '+VOL_URL);return;}
-      const v=M.attachVolcano(T,scene,G);   // validates (renderer chunks, controls) before touching anything
+      // the game owns the fog (manageFog:false: the shaders read the level's Fog); terrainNormals for the rock colliders
+      const v=M.attachVolcano(T,scene,G,{manageFog:false,terrainNormals:true,crustHeat:VOL_HEAT});   // validates (renderer chunks, controls) before touching anything
       const H=new T.Group();H.name='Volcano_V2_holder';H.position.set(spot.x,baseY-v.diagnostics.lavaTop+VOL_LAKE,spot.z);H.rotation.y=spot.rot;
       W.add(H);H.add(v.root);v.root.updateMatrixWorld(true);
       VOL.att=v;VOL.holder=H;VOL.fog=scene.fog;VOL.st='ok';if(cone)cone.visible=false;
+      const tr=v.diagnostics.terrain;VOL.ter=tr&&tr.ny?{...tr,ox:H.position.x,oy:H.position.y,oz:H.position.z,c:Math.cos(spot.rot),s:Math.sin(spot.rot)}:null;
+      VOL.et=0;VOL.erupt=0;v.setEruption(0);
+      // the level's stand-in boxes for the rock platforms go away now the real rock (and its colliders) is here
+      for(const q of VOL.stand){q.gone=true;q.g.visible=false;if(pl.ground===q)pl.ground=null;}
     }).catch(e=>{if(ver===VOL.ver)volcanoFail(String(e&&e.message||e),e);});
     return true;}
-  function stepLava(dt){LV.t+=dt;if(LV.mat)LV.mat.uniforms.time.value=LV.t;if(VOL.att)VOL.att.update(dt);
+  // world -> volcano-local (holder space)
+  function terLocal(x,z){const t=VOL.ter,dx=x-t.ox,dz=z-t.oz;return[t.c*dx-t.s*dz,t.s*dx+t.c*dz];}
+  // highest rock under the player's footprint (radius r): {y world, sl rise/metre, i cell}, or null off the rock
+  function terAt(x,z,r){const t=VOL.ter;if(!t)return null;const L=terLocal(x,z),fx=(L[0]-t.x0)/t.cell,fz=(L[1]-t.z0)/t.cell,rc=(r==null?R:r)/t.cell;
+    const gx0=Math.max(0,Math.floor(fx-rc)),gx1=Math.min(t.width-1,Math.floor(fx+rc)),gz0=Math.max(0,Math.floor(fz-rc)),gz1=Math.min(t.height-1,Math.floor(fz+rc));
+    let best=-Infinity,bi=-1;const rr=(rc+0.5)*(rc+0.5);
+    for(let gz=gz0;gz<=gz1;gz++)for(let gx=gx0;gx<=gx1;gx++){const cx=gx+0.5-fx,cz=gz+0.5-fz;if(cx*cx+cz*cz>rr)continue;const i=gz*t.width+gx,h=t.heights[i];if(h>best){best=h;bi=i;}}
+    if(bi<0||best===-Infinity)return null;
+    // standing: the flattest cell within 0.2 m of the top of the footprint (a platform edge or a bump next to a
+    // flat spot still counts as flat); sliding: the steepest part of what holds you up
+    let sl=1e9,si=bi;for(let gz=gz0;gz<=gz1;gz++)for(let gx=gx0;gx<=gx1;gx++){const cx=gx+0.5-fx,cz=gz+0.5-fz;if(cx*cx+cz*cz>rr)continue;const i=gz*t.width+gx;
+      if(t.heights[i]<best-0.2)continue;const q=Math.hypot(t.nx[i],t.nz[i])/Math.max(0.05,t.ny[i]);if(q<sl){sl=q;si=i;}}
+    return{y:best+t.oy,sl,i:sl>TER_STAND?bi:si};}
+  function terSlide(g){const t=VOL.ter,nx=t.nx[g.i],nz=t.nz[g.i],l=Math.hypot(nx,nz)||1;VOL.slide=[(t.c*nx+t.s*nz)/l,(-t.s*nx+t.c*nz)/l];}
+  function eruptStep(dt){const E=ERUPT,v=VOL.att;let ph=VOL.et;
+    // on the last climb: don't start one, and keep one already going low
+    let near=false;if(VOL.ter){const L=terLocal(pl.p.x,pl.p.z),ly=pl.p.y-VOL.ter.oy;near=Math.hypot(L[0],L[1])<E.zoneR&&ly>E.zoneY0&&ly<E.zoneY1&&mode==='play';}
+    VOL.hold=near;
+    if(!(near&&ph<E.quiet&&ph+dt>=E.quiet))ph+=dt;if(ph>=E.period)ph-=E.period;VOL.et=ph;
+    const a=ph-E.quiet;let want=a<0?0:a<E.up?a/E.up:a<E.up+E.hold?1:Math.max(0,1-(a-E.up-E.hold)/E.down);
+    if(near)want=Math.min(want,0.25);
+    VOL.erupt+=(want-VOL.erupt)*Math.min(1,dt*3);v.setEruption(VOL.erupt);}
+  function stepLava(dt){LV.t+=dt;if(LV.mat)LV.mat.uniforms.time.value=LV.t;if(VOL.att){eruptStep(dt);VOL.att.update(dt);}
     if(LV.flow&&LV.flow.offset)LV.flow.offset.y+=dt*0.35;
     if(LV.volc)for(const v of LV.volc){if(Math.random()<dt*2.2)puff(v.x+(Math.random()-.5)*2*v.s,v.top+1,v.z+(Math.random()-.5)*2*v.s,{v:[0.9*v.s,3.2*v.s+Math.random(),0.4*v.s],life:4.5,s:1.8*v.s,grow:4,c0:[0.22,0.17,0.19],c1:[0.1,0.08,0.1],op:0.6});
       if(Math.random()<dt*3)puff(v.x,v.top+0.5,v.z,{v:[(Math.random()-.5)*3*v.s,(4+Math.random()*4)*v.s,(Math.random()-.5)*3*v.s],life:1.1,s:0.35*v.s,grow:1.4,c0:[1,0.75,0.2],c1:[1,0.25,0],op:0.95,add:true});}
@@ -1310,6 +1347,7 @@ function create(root,spec,hooks){
         if(Math.abs(d)<1e-6){if(o<mn||o>mx){ok=false;break;}continue;}
         let u=(mn-o)/d,v=(mx-o)/d;if(u>v){const w=u;u=v;v=w;}t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1){ok=false;break;}}
       if(ok&&t0>0.02&&t0<best)best=t0;}
+    if(VOL.ter)for(let k=1;k<=16;k++){const f=k/16;if(f>=best)break;const g=terAt(a.x+dx*f,a.z+dz*f,0.2);if(g&&g.y>a.y+dy*f-0.35){best=Math.max(0,f-1/16);break;}}
     return best;}
   // auto-centering (called once per play step with how hard Pip is being pushed)
   // snap-back speed: quicker everywhere, quickest in battle arenas (CAM_SNAP.pvp)
@@ -1383,7 +1421,7 @@ function create(root,spec,hooks){
     else{add(GEO.box(p.w,p.h,p.d),mat(col),0,-p.h/2,0,g);add(GEO.box(p.w+0.04,0.14,p.d+0.04),mat(topHex),0,-0.06,0,g);}
     let pad=null;if(kind==='bounce'){pad=add(GEO.cyl(Math.min(p.w,p.d)*0.38,Math.min(p.w,p.d)*0.42,0.16,24),mat('#ff5fa2',true),0,0.07,0,g,false);}
     const s={src:p,w:p.w,h:p.h,d:p.d,base:new T.Vector3(p.x,p.y,p.z),move:p.move,g,pad,kind,dx:0,dy:0,dz:0,static:!p.move,crumbleT:-1,gone:false,back:0,minX:0,maxX:0,minY:0,maxY:0,minZ:0,maxZ:0};
-    setSolid(s,p.x,p.y,p.z);solids.push(s);return s;
+    setSolid(s,p.x,p.y,p.z);solids.push(s);if(p.stand)VOL.stand.push(s);return s;
   }
   function setSolid(s,x,y,z){s.g.position.set(x,y,z);s.minX=x-s.w/2;s.maxX=x+s.w/2;s.minZ=z-s.d/2;s.maxZ=z+s.d/2;s.maxY=y;s.minY=y-s.h;}
   function clearZones(){for(const z of zoneObjs){if(z.amb)z.amb.stop();}zoneObjs=[];}
@@ -1399,7 +1437,7 @@ function create(root,spec,hooks){
   }
   function build(){
     root.classList.toggle('gf-adv',!!S.adv);
-    volcanoOff();
+    volcanoOff();VOL.stand=[];
     clearZones();
     scene.remove(world);world.traverse(o=>{if(o.isMesh&&!o.geometry.userData.keep)o.geometry.dispose();});
     world=new T.Group();scene.add(world);
@@ -1427,6 +1465,8 @@ function create(root,spec,hooks){
       kind='none';}
     for(let i=0;i<46&&kind!=='none';i++){
       const a=rnd()*Math.PI*2,r=80+rnd()*50,x=Math.cos(a)*r,z=Math.sin(a)*r,sc=1+rnd()*2;
+      // keep the ring of decor off a long course and out of a placed volcano's lake (scenery, not obstacles)
+      if(S.platforms.some(p=>Math.abs(p.x-x)<p.w/2+6&&Math.abs(p.z-z)<p.d/2+6)||(S.volcano&&Math.abs(x-S.volcano.x)<48&&Math.abs(z-S.volcano.z)<48))continue;
       const g=new T.Group();g.position.set(x,baseY,z);g.scale.setScalar(sc);world.add(g);
       if(kind==='trees'){add(GEO.cyl(0.3,0.4,2,8),mat('#8a5a2b'),0,1,0,g);add(GEO.cone(1.6,3.6,10),mat(rnd()<.5?'#2e9e4f':'#3cc25e'),0,3.6,0,g);}
       else if(kind==='rocks')add(GEO.dod(1.4,0),mat(rnd()<.5?'#8a8fa8':'#a7a0b8'),0,0.8,0,g);
@@ -2755,6 +2795,12 @@ function create(root,spec,hooks){
       if(ax==='y'){if(d<=0){pl.p.y=s.maxY;pl.v.y=0;pl.ground=s;}else{pl.p.y=s.minY-H-0.001;pl.v.y=0;}}
       else{if(s.maxY-pl.p.y<=0.45&&pl.v.y<=0.5){pl.p.y=s.maxY;continue;}
         if(ax==='x')pl.p.x=pl.p.x<(s.minX+s.maxX)/2?s.minX-R-0.001:s.maxX+R+0.001;else pl.p.z=pl.p.z<(s.minZ+s.maxZ)/2?s.minZ-R-0.001:s.maxZ+R+0.001;pl.v[ax]=0;}}
+    // volcano rock (height grid): land on it from above; flat rock is ground, steep rock slides you off;
+    // sideways you step up 0.45 m onto flat rock, anything else is a wall
+    if(VOL.ter){const g=terAt(pl.p.x,pl.p.z);if(g&&g.y>pl.p.y){
+      if(ax==='y'){if(d<=0&&pl.p.y-d>=g.y-0.46){pl.p.y=g.y;pl.v.y=0;if(g.sl<=TER_STAND)pl.ground=TER;else terSlide(g);}}
+      else if(g.y-pl.p.y<=0.45&&pl.v.y<=0.5&&g.sl<=TER_STAND)pl.p.y=g.y;
+      else{pl.p[ax]-=d;pl.v[ax]=0;}}}
   }
   // arcade level title: "LEVEL n" in yellow block letters with scanlines, white name underneath (5x7 bitmap font, no download)
   const LT_FONT={'A':15621670449,'B':32801506878,'C':16660316687,'D':32801080894,'E':33840644639,'F':33840644624,'G':16660416047,'H':18842895921,'I':33424543903,'J':7585466956,'K':18879369809,'L':17734058527,'M':19182306865,'N':19115132465,'O':15621211694,'P':32801505808,'Q':15621215821,'R':32801509969,'S':16660235326,'T':33424543876,'U':18842437166,'V':18842436932,'W':18842572458,'X':18834663985,'Y':18834657412,'Z':33321787935,'0':15692654126,'1':4701950094,'2':15604064799,'3':32247317566,'4':2359917634,'5':33854359086,'6':6728664622,'7':33321787656,'8':15621113390,'9':15621129292,'-':1015808,'!':4433514500,' ':0};
@@ -2887,7 +2933,8 @@ function create(root,spec,hooks){
         else pl.v.y=Math.max(pl.v.y,-2.4);}
       if(ADV.on&&ADV.deep)deepStep(dt,g*(pl.dashT>0?0.3:1)*ADV.gMul);
       const wasG=!!pl.ground,vy0=pl.v.y;pl.ground=null;
-      moveAxis('x',pl.v.x*dt);moveAxis('z',pl.v.z*dt);moveAxis('y',pl.v.y*dt);
+      VOL.slide=null;moveAxis('x',pl.v.x*dt);moveAxis('z',pl.v.z*dt);moveAxis('y',pl.v.y*dt);
+      if(VOL.slide&&!pl.ground){const[sx,sz]=VOL.slide,into=pl.v.x*sx+pl.v.z*sz;if(into<0){pl.v.x-=into*sx;pl.v.z-=into*sz;}pl.v.x+=sx*16*dt;pl.v.z+=sz*16*dt;}
       if(S.theme.floor==='grass'&&pl.p.y<0){pl.p.y=0;if(pl.v.y<0)pl.v.y=0;pl.ground=GROUND;}
       if(pl.ground){pl.airDash=false;pl.airJumps=0;
         if(pl.ground.kind==='bounce'){pl.v.y=jv*1.55;pl.coy=0;pl.ground.pad&&(pl.ground.pad.scale.y=0.3);emit('bounce');pl.ground=null;}
@@ -3024,12 +3071,25 @@ function create(root,spec,hooks){
     unlockAudio(){unlock();},
     toast,
     // test hook used by test/t_adv.py (not used by the game itself)
-    debug(cmd,a,b,c){if(cmd==='volcano'){const v=VOL.att;if(v&&a!=null)v.setEruption(a);return{st:VOL.st,spot:VOL.spot,on:!!v,cone:VOL.cone?VOL.cone.visible:null,diag:v?{plates:v.diagnostics.plates,active:v.diagnostics.activePlates,lavaTop:v.diagnostics.lavaTop,fountain:v.diagnostics.fountainActions,fog:v.diagnostics.renderer.fogDepthVarying,rev:v.diagnostics.renderer.revision}:null,pos:VOL.holder?[VOL.holder.position.x,VOL.holder.position.y,VOL.holder.position.z]:null,mem:renderer.info?{...renderer.info.memory,programs:renderer.info.programs?renderer.info.programs.length:null,calls:renderer.info.render.calls}:null,fog:scene.fog?{type:scene.fog.type||(scene.fog.isFogExp2?'FogExp2':'Fog'),exp2:!!scene.fog.isFogExp2}:null};}if(cmd==='cam')return{idleT:CAMR.idleT||0,yaw,pitch,ry:pl.ry,moveYaw:CAMR.moveYaw,gain:CAMR.gain,arm:CAMR.arm,held:CAMR.held,boost:CAMR.boost,reset:CAMR.reset};
+    debug(cmd,a,b,c){if(cmd==='volcano'){const v=VOL.att;if(v&&a!=null){VOL.et=a>0?ERUPT.quiet+ERUPT.up+0.5:0;VOL.erupt=a;v.setEruption(a);}return{st:VOL.st,spot:VOL.spot,on:!!v,cone:VOL.cone?VOL.cone.visible:null,ter:!!VOL.ter,erupt:+VOL.erupt.toFixed(3),et:+VOL.et.toFixed(2),hold:VOL.hold,diag:v?{plates:v.diagnostics.plates,active:v.diagnostics.activePlates,lavaTop:v.diagnostics.lavaTop,fountain:v.diagnostics.fountainActions,fog:v.diagnostics.renderer.fogDepthVarying,rev:v.diagnostics.renderer.revision}:null,pos:VOL.holder?[VOL.holder.position.x,VOL.holder.position.y,VOL.holder.position.z]:null,mem:renderer.info?{...renderer.info.memory,programs:renderer.info.programs?renderer.info.programs.length:null,calls:renderer.info.render.calls}:null,fog:scene.fog?{type:scene.fog.type||(scene.fog.isFogExp2?'FogExp2':'Fog'),exp2:!!scene.fog.isFogExp2}:null};}if(cmd==='cam')return{idleT:CAMR.idleT||0,yaw,pitch,ry:pl.ry,moveYaw:CAMR.moveYaw,gain:CAMR.gain,arm:CAMR.arm,held:CAMR.held,boost:CAMR.boost,reset:CAMR.reset};
       if(cmd==='face'){pl.ry=+a||0;CAMR.idleT=0;return true;}
       if(cmd==='setcam'){yaw=a;if(b!==undefined)pitch=b;CAMR.lastYaw=yaw;CAMR.manualT=0;if(!CAMR.looked){CAMR.gain=0;CAMR.vel=0;}CAMR.looked=true;return true;}
       if(cmd==='tp'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.safe.set(a,b,c);pl.ground=null;return true;}
       if(cmd==='stick')return{on:!!inp.joy,id:inp.joy?inp.joy.id:null,jx:+inp.jx.toFixed(2),jy:+inp.jy.toFixed(2),cam:!!inp.cam};
       if(cmd==='pos'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.ground=null;return true;}
+      if(cmd==='aim'){yaw=a;CAMR.lastYaw=a;CAMR.moveYaw=a;CAMR.manualT=0;if(b!=null)pitch=b;return true;}
+      // test hook: how each compiled program reaches the screen (tone mapping compiled in? output encoding?)
+      if(cmd==='shaders'){const gl=renderer.getContext(),out=[];for(const pr of(renderer.info.programs||[])){try{const sh=gl.getAttachedShaders(pr.program),fs=sh.map(x=>gl.getShaderSource(x)).find(x=>/gl_FragColor|pc_fragColor|void main/.test(x)&&/fragment|gl_FragColor/.test(x))||'';
+        const who=/punchDepth/.test(fs)?(/plateState/.test(fs)?'volcano plates':/vRootY|rockContact/.test(fs)?'volcano rock':'volcano other'):/crust=smoothstep\(0\.45,0\.66/.test(fs)?'game lava':/uniform float gam;/.test(fs)?'grade pass':null;
+        if(who)out.push({who,name:pr.name,toneMapped:/#define TONE_MAPPING/.test(fs),encode:(fs.match(/linearToOutputTexel\( vec4 value \) \{ return (\w+)/)||[])[1]||'none',callsTone:/toneMapping\(/.test(fs.replace(/vec3 toneMapping\([^)]*\)/,''))});}catch(e){}}
+        return{renderer:{toneMapping:renderer.toneMapping,outputEncoding:renderer.outputEncoding,NoToneMapping:T.NoToneMapping,LinearEncoding:T.LinearEncoding,sRGBEncoding:T.sRGBEncoding},fx:RS.fx?RS.fx.mode:null,programs:out};}
+      if(cmd==='fogab'){if(a==='exp2'){VOL.fogKeep=VOL.fogKeep||scene.fog;scene.fog=new T.FogExp2('#ad7956',0.009);}else if(VOL.fogKeep){scene.fog=VOL.fogKeep;VOL.fogKeep=null;}return scene.fog?scene.fog.type||(scene.fog.isFogExp2?'FogExp2':'Fog'):null;}   // test hook: the adapter's old fog vs the level's
+      if(cmd==='heat'){if(VOL.att&&VOL.att.uniforms.crustHeat)VOL.att.uniforms.crustHeat.value=a;return VOL.att?VOL.att.uniforms.crustHeat.value:null;}   // test hook: crust heat look
+      if(cmd==='hold'){paused=!!a;return paused;}   // test hook: stop the real-time loop so 'sim' owns the clock
+      if(cmd==='sim'){const n=a|0,h=b||1/60;for(let k=0;k<n;k++)step(h);return pl.p.toArray();}
+      if(cmd==='keys'){inp.keys={...inp.keys,...a};if(a&&a[' '])pl.jumpBuf=0.15;if(a&&a.f!=null)inp.fire=!!a.f;return true;}
+      if(cmd==='solid'){const q=S.platforms[a]?solids.find(o=>o.src===S.platforms[a]):null;return q?{minX:q.minX,maxX:q.maxX,minZ:q.minZ,maxZ:q.maxZ,y:q.maxY,gone:q.gone}:null;}
+      if(cmd==='pl')return{p:[pl.p.x,pl.p.y,pl.p.z],v:[pl.v.x,pl.v.y,pl.v.z],g:pl.ground?(pl.ground.terrain?'rock':pl.ground.src?S.platforms.indexOf(pl.ground.src):'start'):null,hp:pl.hp,mode,runT,coins:pl.coins,slide:!!VOL.slide,rock:VOL.ter?terAt(a!=null?a:pl.p.x,c!=null?c:pl.p.z):null,boss:boss?{alive:boss.alive,hp:boss.hp,p:[boss.pos.x,boss.pos.y,boss.pos.z]}:null};
       if(cmd==='nodes'&&ADV.core){for(const n of ADV.core.nodes)while(n.alive)nodeHit(n);return ADV.core.phase;}
       if(cmd==='core'&&ADV.core){while(ADV.core.phase===2)coreHit();return ADV.core.phase;}
       if(cmd==='boss'&&boss&&boss.alive){pop(boss);return true;}
@@ -3121,20 +3181,58 @@ function create(root,spec,hooks){
 }
 
 function demo(){
-  const p=[],coins=[],en=[];let x=0,z=-7,y=0,a=0;const cols=['#ffd23f','#4dabff','#ff6fae','#47d16a'];
-  for(let i=0;i<22;i++){a+=0.32;x+=Math.sin(a)*4.6;z-=Math.cos(a)*4.6*0.9+1.4;y+=i%3===2?1.6:0.3;const mv=i%6===4?{axis:'x',dist:2.5,speed:1}:null;
-    const kind=i===8?'bounce':(i===13||i===14)?'crumble':'normal';
-    p.push({x:+x.toFixed(1),y:+y.toFixed(1),z:+z.toFixed(1),w:3.6,d:3.6,h:1,color:cols[i%4],kind,move:kind==='normal'?mv:null});if(!mv)coins.push([+x.toFixed(1),+(y+1.1).toFixed(1),+z.toFixed(1)]);}
-  const L=p[p.length-1];p.push({x:L.x,y:L.y,z:L.z-11,w:14,d:14,h:1,color:'#c58cff',move:null});
-  en.push({type:'slime',x:p[5].x,y:p[5].y,z:p[5].z,hp:2,speed:2,shoots:false,color:'#47d16a',size:0.9});
-  en.push({type:'drone',x:p[11].x,y:p[11].y,z:p[11].z,hp:2,speed:3,shoots:true,color:'#4dabff',size:0.9});
-  en.push({type:'robot',x:p[17].x,y:p[17].y,z:p[17].z,hp:3,speed:2,shoots:true,color:'#ff9f1c',size:1});
-  const A=p[p.length-1];
-  return{title:'Lava Leap',note:'A sample game: hop the platforms over the lava and pop Captain Clank!',theme:{sky:'#ffb07a',ground:'#5b3a29',floor:'lava',light:'sunset',decor:'rocks'},
-    player:{speed:6,jump:6,gravity:5,hp:5,color:'#2f6bff'},blaster:{kind:'paintball',color:'#ffd23f',rate:6},platforms:p,
-    hazards:[{type:'spinner',x:A.x,y:A.y,z:A.z+3,w:6,d:1,speed:1}],coins,enemies:en,checkpoints:[[p[10].x,p[10].y,p[10].z]],
+  // Lava Leap: over the open lava (easy hops first, a bounce pad, crumbling and sliding platforms), across the
+  // volcano's lake on stepping stones, then up Volcano V2's four rock platforms to Captain Clank's ledge on the
+  // crater rim. Course designed against the jump envelope (speed 6 / jump 6 / gravity 5): single jump 2.6 m high,
+  // 6.4 m on the flat; every box-to-box jump clears with >= 1.4 m to spare (>= 3 m for the first seven).
+  // Generated by the course tool (see src/volcano/LAVA-LEAP.md); stand:true boxes stand in for the rock
+  // platforms if the volcano model doesn't load, and are removed once it attaches.
+  const p=[{x:-0.1,y:0.32,z:-7.49,w:4.2,d:4.2,h:1,color:'#ffd23f'},
+    {x:-1.22,y:0.57,z:-12.79,w:4.2,d:4.2,h:1,color:'#4dabff'},
+    {x:-2.36,y:0.83,z:-18.19,w:4.2,d:4.2,h:1,color:'#ff6fae'},
+    {x:-3.45,y:1.08,z:-23.39,w:4.2,d:4.2,h:1,color:'#47d16a'},
+    {x:-6.69,y:1.47,z:-28.69,w:4.2,d:4.2,h:1,color:'#ffd23f'},
+    {x:-11.74,y:1.97,z:-33.74,w:4.2,d:4.2,h:1,color:'#4dabff'},
+    {x:-16.64,y:2.46,z:-38.64,w:4.2,d:4.2,h:1,color:'#ff6fae'},
+    {x:-21.06,y:2.91,z:-44.89,w:3.6,d:3.6,h:1,color:'#47d16a'},
+    {x:-24.43,y:3.24,z:-50.29,w:3.6,d:3.6,h:1,color:'#ffd23f'},
+    {x:-27.95,y:3.6,z:-56.09,w:3.6,d:3.6,h:1,color:'#4dabff'},
+    {x:-25.18,y:3.88,z:-61.29,w:3.6,d:3.6,h:1,color:'#ff6fae',move:{axis:'x',dist:2,speed:0.9}},
+    {x:-22.19,y:4.18,z:-66.89,w:3.6,d:3.6,h:1,color:'#47d16a'},
+    {x:-17.16,y:4.36,z:-72.42,w:3.6,d:3.6,h:1,color:'#ffd23f'},
+    {x:-11.06,y:4.29,z:-75.47,w:4.6,d:4.6,h:1,color:'#4dabff',kind:'bounce'},
+    {x:-4.76,y:7.29,z:-78.62,w:3.6,d:3.6,h:1,color:'#ff6fae'},
+    {x:0.44,y:3.87,z:-81.77,w:3.6,d:3.6,h:1,color:'#47d16a'},
+    {x:6.04,y:3.45,z:-85.27,w:3.6,d:3.6,h:1,color:'#ffd23f'},
+    {x:12.03,y:2.99,z:-89.06,w:3.6,d:3.6,h:1,color:'#4dabff',move:{axis:'x',dist:2,speed:0.9}},
+    {x:14.91,y:2.49,z:-94.46,w:3.6,d:3.6,h:1,color:'#ff6fae'},
+    {x:18,y:1.95,z:-100.26,w:3.6,d:3.6,h:1,color:'#47d16a'},
+    {x:19.17,y:1.45,z:-105.46,w:3.6,d:3.6,h:1,color:'#ffd23f',kind:'crumble'},
+    {x:15.97,y:0.89,z:-111.06,w:3.6,d:3.6,h:1,color:'#4dabff',kind:'crumble'},
+    {x:12.54,y:0.29,z:-117.06,w:3.6,d:3.6,h:1,color:'#ff6fae'},
+    {x:7.14,y:-0.49,z:-120.08,w:3.6,d:3.6,h:1,color:'#47d16a',move:{axis:'x',dist:2,speed:0.9}},
+    {x:5,y:-0.8,z:-121,w:3.6,d:3.6,h:1,color:'#ffd23f'},
+    {x:1,y:-2.1,z:-126,w:3.8,d:3.8,h:1,color:'#4dabff'},
+    {x:-3.5,y:-1.9,z:-130.5,w:3.8,d:3.8,h:1,color:'#ff6fae'},
+    {x:-6,y:-2.1,z:-136,w:3.8,d:3.8,h:1,color:'#47d16a'},
+    {x:-3.5,y:-1.9,z:-141.5,w:3.8,d:3.8,h:1,color:'#ffd23f'},
+    {x:-5.5,y:-2.1,z:-146.5,w:3.8,d:3.8,h:1,color:'#4dabff'},
+    {x:12,y:8.29,z:-176.6,w:8.4,d:7.2,h:7.6,color:'#c58cff'}];
+  const stand=[{x:-1,y:-1.31,z:-154.2,w:4.2,d:4.6,h:1.2,color:'#8a6a5a',stand:true},
+    {x:2.6,y:-0.76,z:-152.6,w:3,d:3,h:1.2,color:'#8a6a5a',stand:true},
+    {x:7.8,y:0.89,z:-157,w:4,d:4.6,h:1.2,color:'#8a6a5a',stand:true},
+    {x:11.8,y:3.39,z:-163.6,w:4,d:4,h:1.2,color:'#8a6a5a',stand:true},
+    {x:11,y:5.89,z:-169.6,w:4.4,d:3.8,h:1.2,color:'#8a6a5a',stand:true}];
+  const coins=[[-0.1,1.42,-7.49],[-1.22,1.67,-12.79],[-2.36,1.93,-18.19],[-3.45,2.18,-23.39],[-6.69,2.57,-28.69],[-11.74,3.07,-33.74],[-16.64,3.56,-38.64],[-21.06,4.01,-44.89],[-24.43,4.34,-50.29],[-27.95,4.7,-56.09],[-22.19,5.28,-66.89],[-17.16,5.46,-72.42],[-11.06,5.39,-75.47],[-4.76,8.39,-78.62],[0.44,4.97,-81.77],[6.04,4.55,-85.27],[14.91,3.59,-94.46],[18.0,3.05,-100.26],[19.17,2.55,-105.46],[15.97,1.99,-111.06],[12.54,1.39,-117.06],[5.0,0.3,-121.0],[1.0,-1.0,-126.0],[-3.5,-0.8,-130.5],[-6.0,-1.0,-136.0],[-3.5,-0.8,-141.5],[-5.5,-1.0,-146.5],[-1.3,-0.21,-154.4],[3.0,0.34,-152.8],[7.6,1.99,-157.0],[12.2,4.49,-163.8],[11.0,6.99,-169.65]];
+  const at=i=>({x:p[i].x,y:p[i].y,z:p[i].z}),A=p[30],P2=[7.6,0.89,-157];
+  const en=[{type:'slime',...at(7),hp:2,speed:2,shoots:false,color:'#47d16a',size:0.9},{type:'drone',...at(15),hp:2,speed:3,shoots:true,color:'#4dabff',size:0.9},
+    {type:'robot',...at(19),hp:3,speed:2,shoots:true,color:'#ff9f1c',size:1},{type:'drone',...at(27),hp:2,speed:3,shoots:true,color:'#4dabff',size:0.9}];
+  return{title:'Lava Leap',note:'A sample game: hop across the lava, climb the volcano and pop Captain Clank!',theme:{sky:'#ffb07a',ground:'#5b3a29',floor:'lava',light:'sunset',decor:'rocks'},
+    player:{speed:6,jump:6,gravity:5,hp:5,color:'#2f6bff'},blaster:{kind:'paintball',color:'#ffd23f',rate:6},platforms:[...p,...stand],
+    volcano:{x:4,z:-170,ry:0},
+    hazards:[{type:'spinner',x:A.x,y:A.y,z:A.z+2.2,w:5,d:1,speed:1}],coins,enemies:en,checkpoints:[[p[12].x,p[12].y,p[12].z],[p[25].x,p[25].y,p[25].z],P2],
     music:'chiptune',zones:[{x:0,y:0,z:0,r:9,sound:'lava'}],
-    boss:{type:'robot',name:'Captain Clank',x:A.x,y:A.y,z:A.z-3,hp:14,speed:3,shoots:true,color:'#7a4dff',size:2.6},goal:{x:A.x,y:A.y,z:A.z},win:'boss'};
+    boss:{type:'robot',name:'Captain Clank',x:A.x,y:A.y,z:A.z-1.6,hp:14,speed:3,shoots:true,color:'#7a4dff',size:2.6},goal:{x:A.x,y:A.y,z:A.z},win:'boss'};
 }
 // ================= Pip's Space Adventure: the four hand-built levels =================
 const ADV_NAMES=['Space Jump','Asteroid Alley','Tesla Gates','Dread-Eye'];

@@ -182,6 +182,21 @@ for (let round = 2; round <= 3; round++) {
 }
 check('no adapter resources leak across enter/exit cycles', THREE.stats.live.size === liveAfter1, `live tracked objects ${liveAfter1} -> ${THREE.stats.live.size}`);
 
+// ---------- GameForge options: the game owns the fog; terrain normals for rock colliders
+{
+  const w = attachVolcano(THREE, scene, gltf, { manageFog: false, terrainNormals: true });
+  check('manageFog:false leaves the level fog in place', scene.fog === levelFog);
+  const T = w.diagnostics.terrain; let rock = 0, badN = 0;
+  for (let i = 0; i < T.heights.length; i++) if (T.heights[i] > 0) { rock++; if (!(Math.abs(Math.hypot(T.nx[i], T.ny[i], T.nz[i]) - 1) < 1e-3 && T.ny[i] > 0)) badN++; }
+  // the four rooted platforms are standable at their centres: near their top height, slope under 0.2 (11 deg)
+  const tops = [[2.8, -5.3, 15.6], [5, 3.6, 13.0], [7.5, 8.2, 6.2], [10, 7.0, 0.35]], bad = [];
+  tops.forEach(([y, x, z], k) => { const i = Math.floor((z - T.z0) / T.cell) * T.width + Math.floor((x - T.x0) / T.cell);
+    const sl = Math.hypot(T.nx[i], T.nz[i]) / T.ny[i]; if (!(Math.abs(T.heights[i] - y) < 0.4 && sl < 0.2)) bad.push(`P${k + 1} h ${T.heights[i].toFixed(2)} slope ${sl.toFixed(2)}`); });
+  check('terrain normals: unit, pointing up, platform tops standable', badN === 0 && !bad.length, `${rock} rock cells, ${badN} bad normals ${bad.join(', ')}`);
+  w.dispose();
+  check('manageFog:false dispose keeps the level fog', scene.fog === levelFog && !scene.children.includes(gltf.scene));
+}
+
 const failed = results.filter(r => !r.ok).length;
 writeFileSync(new URL('./results.json', import.meta.url), JSON.stringify({ results, diagnostics: { plates: d.plates, activePlates: d.activePlates, buried: d.buriedPlatesSkipped, drawBefore, drawAfter, attachMs } }, null, 2));
 console.log(`\n${results.length - failed}/${results.length} checks passed`);

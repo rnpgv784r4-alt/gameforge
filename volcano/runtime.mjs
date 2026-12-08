@@ -34,6 +34,10 @@ export const DEFAULTS = {
   plateMotion: { share: 0.38, maxTranslation: 0.06, maxRotationDeg: 0.35 },
   embers: { capacity: 192, birthsPerSecond: 40, size: 0.11, intensity: 3.0 },
   skipBuriedPlates: true,
+  manageFog: true,                // false: leave scene.fog to the game; the shaders read whatever fog the scene has
+  terrainNormals: false,          // true: diagnostics.terrain also carries per-cell normals (for colliders)
+  crustHeat: 0,                   // 0..1: dull red-hot glow over the crust caps, brightest near their edges (reads as 'hot, don't stand')
+  crustHeatWidth: 0.9,            // metres the edge heat reaches in from a plate's rim
 };
 
 const REQUIRED_CHUNKS = ['fog_pars_vertex', 'fog_vertex', 'fog_pars_fragment', 'tonemapping_fragment'];
@@ -124,10 +128,11 @@ export function attachVolcano(THREE, scene, gltf, userOptions = {}) {
   const v = new THREE.Vector3();
 
   // ------------------------------------------------ fog
-  const previousFog = scene.fog;
-  const fogColor = new THREE.Color(opt.fogColor);
-  scene.fog = new THREE.FogExp2(fogColor, opt.fogDensity);
-  restores.push(() => { scene.fog = previousFog; });
+  if (opt.manageFog) {
+    const previousFog = scene.fog;
+    scene.fog = new THREE.FogExp2(new THREE.Color(opt.fogColor), opt.fogDensity);
+    restores.push(() => { scene.fog = previousFog; });
+  }
 
   // ------------------------------------------------ terrain height field + contact distance field (root space)
   magma.geometry.computeBoundingBox();
@@ -142,7 +147,7 @@ export function attachVolcano(THREE, scene, gltf, userOptions = {}) {
       rockTris.push(v.x, v.y, v.z);
     }
   }
-  const terrain = rasterizeHeights(rockTris, rect, opt.fieldCell);
+  const terrain = rasterizeHeights(rockTris, rect, opt.fieldCell, { normals: !!opt.terrainNormals });
 
   // ------------------------------------------------ plates: outline, pivot, graph
   const crustTopMaterialName = 'Cooling plates';
@@ -197,6 +202,7 @@ export function attachVolcano(THREE, scene, gltf, userOptions = {}) {
   const shared = {
     time: { value: 0 },
     emissiveStrength: { value: opt.emissiveStrength },
+    crustHeat: { value: opt.crustHeat },
     emissiveFogScale: { value: opt.emissiveFogScale },
     rootInverse: { value: new THREE.Matrix4().copy(rootInverse) },
     contactField: { value: contactTexture },
@@ -341,6 +347,8 @@ export function attachVolcano(THREE, scene, gltf, userOptions = {}) {
     borderWidth: { value: opt.borderWidth },
     borderStrength: { value: opt.borderStrength },
     emissiveStrength: shared.emissiveStrength,
+    crustHeat: shared.crustHeat,
+    crustHeatWidth: { value: opt.crustHeatWidth },
   };
   capMaterial.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, capUniforms);
@@ -360,13 +368,16 @@ export function attachVolcano(THREE, scene, gltf, userOptions = {}) {
       vPlateGlow = plateNow.w;`);
     shader.fragmentShader = replaceOnce(shader.fragmentShader, '#include <common>', `#include <common>
       uniform vec3 borderColor;
-      uniform float borderWidth, borderStrength, emissiveStrength;
+      uniform float borderWidth, borderStrength, emissiveStrength, crustHeat, crustHeatWidth;
       varying float vRimDist;
       varying float vPlateGlow;`);
     shader.fragmentShader = replaceOnce(shader.fragmentShader, '#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       // thin incandescent border on the crust lip, brightened by relative plate velocity
       float rim = 1.0 - smoothstep(0.0, borderWidth, vRimDist);
-      totalEmissiveRadiance += borderColor * borderStrength * vPlateGlow * rim * (emissiveStrength / 7.0);`);
+      totalEmissiveRadiance += borderColor * borderStrength * vPlateGlow * rim * (emissiveStrength / 7.0);
+      // optional heat: a dull red skin with a wide red-hot band in from the rim
+      float heatBand = 1.0 - smoothstep(0.0, crustHeatWidth, vRimDist);
+      totalEmissiveRadiance += borderColor * crustHeat * (0.22 + 0.78 * heatBand * heatBand) * (emissiveStrength / 7.0);`);
   };
   capMaterial.customProgramCacheKey = () => `volcano-caps-${PLATE_COUNT}`;
   capMaterial.needsUpdate = true;

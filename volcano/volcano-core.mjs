@@ -190,9 +190,12 @@ export function createPlateMotion(plates, graph, opts = {}) {
  * Top-down max-height raster of triangles (root space) over a rectangle.
  * Returns { heights: Float32Array, width, height, x0, z0, cell }.
  */
-export function rasterizeHeights(triangles, rect, cell) {
+// With { normals: true } it also keeps the unit normal of the triangle that won each cell (nx, ny, nz),
+// so a caller can tell a flat top from a slope at the same height (GameForge uses it for rock colliders).
+export function rasterizeHeights(triangles, rect, cell, { normals = false } = {}) {
   const width = Math.ceil((rect.x1 - rect.x0) / cell), height = Math.ceil((rect.z1 - rect.z0) / cell);
   const heights = new Float32Array(width * height).fill(-Infinity);
+  const nx = normals ? new Float32Array(width * height) : null, ny = normals ? new Float32Array(width * height) : null, nz = normals ? new Float32Array(width * height) : null;
   for (let t = 0; t < triangles.length; t += 9) {
     const ax = (triangles[t] - rect.x0) / cell, az = (triangles[t + 2] - rect.z0) / cell, ay = triangles[t + 1];
     const bx = (triangles[t + 3] - rect.x0) / cell, bz = (triangles[t + 5] - rect.z0) / cell, by = triangles[t + 4];
@@ -201,6 +204,13 @@ export function rasterizeHeights(triangles, rect, cell) {
     if (Math.abs(d) < 1e-12) continue;
     const gx0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), gx1 = Math.min(width - 1, Math.ceil(Math.max(ax, bx, cx)));
     const gz0 = Math.max(0, Math.floor(Math.min(az, bz, cz))), gz1 = Math.min(height - 1, Math.ceil(Math.max(az, bz, cz)));
+    let tnx = 0, tny = 1, tnz = 0;
+    if (normals) {   // world-unit normal, oriented up
+      const ux = triangles[t + 3] - triangles[t], uy = by - ay, uz = triangles[t + 5] - triangles[t + 2];
+      const wx = triangles[t + 6] - triangles[t], wy = cy - ay, wz = triangles[t + 8] - triangles[t + 2];
+      tnx = uy * wz - uz * wy; tny = uz * wx - ux * wz; tnz = ux * wy - uy * wx;
+      const l = Math.hypot(tnx, tny, tnz) || 1, sg = tny < 0 ? -1 : 1; tnx *= sg / l; tny *= sg / l; tnz *= sg / l;
+    }
     for (let gz = gz0; gz <= gz1; gz++) {
       const pz = gz + 0.5;
       for (let gx = gx0; gx <= gx1; gx++) {
@@ -211,11 +221,11 @@ export function rasterizeHeights(triangles, rect, cell) {
         if (l1 < 0 || l2 < 0 || l3 < 0) continue;
         const y = l1 * ay + l2 * by + l3 * cy;
         const k = gz * width + gx;
-        if (y > heights[k]) heights[k] = y;
+        if (y > heights[k]) { heights[k] = y; if (normals) { nx[k] = tnx; ny[k] = tny; nz[k] = tnz; } }
       }
     }
   }
-  return { heights, width, height, x0: rect.x0, z0: rect.z0, cell };
+  return { heights, width, height, x0: rect.x0, z0: rect.z0, cell, nx, ny, nz };
 }
 
 /**
