@@ -48,18 +48,34 @@ with sync_playwright() as p:
         pg.wait_for_timeout(2000)
         cams = json.loads(sys.argv[4])
         for c in cams:
-            D('inv', 99); D('tp', *c['pos']); D('face', c['ry']); D('setcam', c['yaw'], c['pitch'])
-            pg.wait_for_timeout(c.get('settle', 2500))
-            D('tp', *c['pos']); D('face', c['ry']); D('setcam', c['yaw'], c['pitch']); pg.wait_for_timeout(600)
+            pos, look = c['pos'], c['look']; a = math.atan2(look[0] - pos[0], look[1] - pos[2])
+            D('inv', 99)
+            # hold Pip at the camera spot every frame (the old version has no platform there), camera behind him
+            pg.evaluate("""(c)=>{const G=gfTest.game();window.__hold=true;const f=()=>{if(!window.__hold)return;G.debug('tp',c.p[0],c.p[1],c.p[2]);G.debug('face',c.a);G.debug('setcam',c.a+Math.PI,c.pitch);requestAnimationFrame(f);};f();}""",
+                        {'p': pos, 'a': a, 'pitch': c['pitch']})
+            pg.wait_for_timeout(c.get('settle', 3500))
             pg.locator('canvas').first.screenshot(path=f"{OUT}-{c['name']}.png")
-            out.setdefault('cams', []).append({'name': c['name'], 'cam': D('cam'), 'vis': {k: v for k, v in (D('vis') or {}).items() if k in ('render', 'calls', 'programs')}})
+            pg.evaluate("()=>{window.__hold=false}")
+            out.setdefault('cams', []).append({'name': c['name'], 'cam': D('cam')})
+    elif MODE == 'erupt':
+        play('Engine.demo()'); pg.wait_for_timeout(3000); wait_vol(); out['erupt'] = []
+        for _ in range(80):
+            v = has_vol(); out['erupt'].append((v['t'], v['erupt']))
+            if v['t'] > 33: break
+            pg.wait_for_timeout(700)
+    elif MODE == 'probe':
+        play('Engine.demo()'); pg.wait_for_timeout(3000); wait_vol(); pg.wait_for_timeout(4000)
+        out['probe'] = pg.evaluate("()=>gfTest.game().debug('volcano',null,'shaders')")
+        out['probe_fx_later'] = []
+        for _ in range(6):
+            pg.wait_for_timeout(1500); out['probe_fx_later'].append(pg.evaluate("()=>gfTest.game().debug('volcano').out"))
     else:  # lifecycle: enter / restart / exit, twice
         grass = "{title:'Exit test',theme:{floor:'grass',sky:'#9fd3ff',ground:'#5aa04a',light:'day'},player:{},platforms:[{x:0,y:0,z:0,w:6,d:6}],goal:{x:0,y:0,z:-8},win:'goal'}"
         steps = []
         play(grass); pg.wait_for_timeout(2500); base = has_vol(); steps.append(('baseline (grass level)', base))
         for k in range(2):
             play('Engine.demo()'); pg.wait_for_timeout(2500); v = wait_vol(); pg.wait_for_timeout(1500); steps.append((f'enter Lava Leap #{k+1}', has_vol()))
-            D('volcano', 1); pg.wait_for_timeout(1200); D('volcano', 0); steps.append((f'eruption 1->0 #{k+1}', has_vol()))
+            pg.wait_for_timeout(10000); steps.append((f'timer eruption #{k+1}', has_vol())); D('volcano', 1); pg.wait_for_timeout(1200); D('volcano', 0); steps.append((f'eruption 1->0 #{k+1}', has_vol()))
             play('Engine.demo()'); pg.wait_for_timeout(2500); v = wait_vol(); pg.wait_for_timeout(1500); steps.append((f'restart Lava Leap #{k+1}', has_vol()))
             play(grass); pg.wait_for_timeout(2500); steps.append((f'exit to grass #{k+1}', has_vol()))
         out['steps'] = steps

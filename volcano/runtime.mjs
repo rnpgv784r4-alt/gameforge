@@ -7,6 +7,7 @@
  *   volcano.dispose()              // level exit / restart; idempotent
  *
  * Inject the game's own THREE and the GLTFLoader result for Volcano-V2.glb.
+ * options.manageFog (default true): false leaves scene.fog alone (GameForge passes false; the level owns fog).
  * The caller owns the glTF cache: dispose() restores gltf.scene to its loaded state
  * (visibility, materials) and releases only what this adapter created, so the same
  * cached gltf can be attached again on restart.
@@ -34,6 +35,7 @@ export const DEFAULTS = {
   plateMotion: { share: 0.38, maxTranslation: 0.06, maxRotationDeg: 0.35 },
   embers: { capacity: 192, birthsPerSecond: 40, size: 0.11, intensity: 3.0 },
   skipBuriedPlates: true,
+  manageFog: true,                // false: leave scene.fog to the game; the adapter's shaders follow whatever fog the level has
 };
 
 const REQUIRED_CHUNKS = ['fog_pars_vertex', 'fog_vertex', 'fog_pars_fragment', 'tonemapping_fragment'];
@@ -124,10 +126,13 @@ export function attachVolcano(THREE, scene, gltf, userOptions = {}) {
   const v = new THREE.Vector3();
 
   // ------------------------------------------------ fog
-  const previousFog = scene.fog;
-  const fogColor = new THREE.Color(opt.fogColor);
-  scene.fog = new THREE.FogExp2(fogColor, opt.fogDensity);
-  restores.push(() => { scene.fog = previousFog; });
+  // GameForge adaptation: with manageFog false the game owns fog (Fog or FogExp2); the shaders read three's fog uniforms either way.
+  if (opt.manageFog) {
+    const previousFog = scene.fog;
+    const fogColor = new THREE.Color(opt.fogColor);
+    scene.fog = new THREE.FogExp2(fogColor, opt.fogDensity);
+    restores.push(() => { scene.fog = previousFog; });
+  }
 
   // ------------------------------------------------ terrain height field + contact distance field (root space)
   magma.geometry.computeBoundingBox();
