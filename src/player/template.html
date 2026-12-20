@@ -975,7 +975,14 @@ setTab(store.get('gf-tab')||'play');
 // one-tap world cards: start the builder with that world picked
 const WBLURB={lava:'Hop over lava rivers to the top of the volcano.',space:'Float through asteroids out among the stars.',candy:'Bounce across gumdrops to the candy castle.',jungle:'Climb the vines up the hidden temple.',snow:'Slide and leap across icy mountain peaks.',city:'Race across the rooftops of a future city.',haunted:'Sneak past ghosts in a spooky old manor.'};
 function startWorld(k){pickState.world=k;if(!pickState.foeTouched)pickState.foe=WORLDS[k].foe;makeOpts('optWorld',WORLDS,'world');makeOpts('optFoe',FOES,'foe');syncKind();suggestName();
-  $('createBtn').click();setTab('build');setTimeout(()=>{const q=document.querySelectorAll('#hero .q')[1];if(q)q.scrollIntoView({behavior:'smooth',block:'start'});},60);}
+  $('createBtn').click();setTab('build');note((WORLDS[k].label||'World')+' picked! Now choose the kind of game.');
+  // Jump to "2. What kind of game?". The world list at "1." looks like the card you just tapped, so if the page
+  // doesn't move it seems nothing happened: scroll the menu itself (iPhone Safari can skip a smooth scrollIntoView
+  // right after the layout changes), then check, and jump straight there if it didn't get there.
+  const menu=$('menu'),toQ=smooth=>{const q=document.querySelectorAll('#hero .q')[1];if(!q||!menu)return;const top=q.getBoundingClientRect().top-menu.getBoundingClientRect().top+menu.scrollTop-8;
+    if(smooth&&menu.scrollTo)menu.scrollTo({top,behavior:'smooth'});else menu.scrollTop=top;};
+  requestAnimationFrame(()=>requestAnimationFrame(()=>toQ(true)));
+  setTimeout(()=>{const q=document.querySelectorAll('#hero .q')[1];if(q&&Math.abs(q.getBoundingClientRect().top-menu.getBoundingClientRect().top)>40)toQ(false);},700);}
 (function(){const box=$('worldCards');if(!box)return;for(const k in WORLDS){const c=document.createElement('div');c.className='wcard';c.dataset.k=k;
   c.innerHTML='<div class="wpic"></div><div class="wtxt"><h3></h3><p></p><button class="pill wgo" type="button">Create game</button></div>';
   c.querySelector('h3').textContent=WORLDS[k].label;c.querySelector('p').textContent=WBLURB[k]||'';c.querySelector('.wgo').addEventListener('click',()=>{const go=()=>startWorld(k);if(!needName(go))go();});box.appendChild(c);}})();
