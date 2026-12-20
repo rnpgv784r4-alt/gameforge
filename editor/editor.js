@@ -118,7 +118,7 @@
         let bb = b.slice();
         const mv = o.t === 'plat' ? o.move : (beh === 'move' ? (o.move || { axis: 'x', dist: 3 }) : null);
         if (mv) { const k = { x: 0, y: 1, z: 2 }[mv.axis] || 0; bb[k] -= mv.dist; bb[k + 3] += mv.dist; }
-        surf.push({ o, b: bb, top: bb[4], beh, moving: !!mv, size: Math.min(b[3] - b[0], b[5] - b[2]) });
+        surf.push({ o, b: bb, top: bb[4], low: b[4] - (mv && mv.axis === 'y' ? mv.dist : 0), beh, moving: !!mv, size: Math.min(b[3] - b[0], b[5] - b[2]) });
       }
       if ((o.t === 'plat' || (o.t === 'prop' && (WALK.has(o.beh) || o.beh === 'danger')))) solids.push({ o, b });
     }
@@ -150,10 +150,13 @@
         }
       }
     }
+    // how hard the easiest single jump INTO each surface is (an object's own colour); best = the whole path (level colour)
+    const local = new Map();
+    for (const s of surf) { let m = 0; for (const [a] of best) { if (a === s) continue; const l = level(a, s); if (l && (!m || l < m)) m = l; if (m === 1) break; } if (m) local.set(s, m); }
     const nearest = s => { let bs = null, bg = 1e9; for (const [r] of best) { if (r === s) continue; const g = gapXZ(r.b, s.b) + Math.max(0, s.top - r.top) * 0.6; if (g < bg) { bg = g; bs = r; } } return bs; };
     for (const s of surf) {
       if (s.o.t === 'spawn') { items[s.o.id] = { st: 'green', msg: 'PIP starts here.' }; continue; }
-      const l = best.get(s), src = nearest(s);
+      const l = best.has(s) ? (local.get(s) || 1) : 0, src = nearest(s);
       let it;
       if (!spawn) it = { st: 'gray', msg: 'Put PIP\'s start in the level so I can check this.' };
       else if (!l) {
@@ -169,7 +172,7 @@
       items[s.o.id] = it;
     }
     const inSolid = (p) => solids.find(s => p[0] > s.b[0] + 0.15 && p[0] < s.b[3] - 0.15 && p[2] > s.b[2] + 0.15 && p[2] < s.b[5] - 0.15 && p[1] > s.b[1] + 0.1 && p[1] < s.b[4] - 0.1);
-    const standOn = (p, up) => { let bs = null; for (const s of surf) { if (p[0] < s.b[0] - 0.4 || p[0] > s.b[3] + 0.4 || p[2] < s.b[2] - 0.4 || p[2] > s.b[5] + 0.4) continue; const d = p[1] - s.top; if (d >= -0.3 && d <= up) { if (!bs || s.top > bs.top) bs = s; } } return bs; };
+    const standOn = (p, up) => { let bs = null; for (const s of surf) { if (p[0] < s.b[0] - 0.4 || p[0] > s.b[3] + 0.4 || p[2] < s.b[2] - 0.4 || p[2] > s.b[5] + 0.4) continue; const d = p[1] - s.top, d0 = p[1] - s.low; if ((d >= -0.3 && d <= up) || (s.moving && d0 >= -0.3 && d <= up)) { if (!bs || s.top > bs.top) bs = s; } } return bs; };
     const needs = [];
     for (const o of P.objs) {
       if (o.t === 'coin' || o.t === 'goal' || o.t === 'cp' || (o.t === 'prop' && (o.beh === 'coin' || o.beh === 'goal' || o.beh === 'checkpoint'))) {
@@ -178,10 +181,10 @@
         if (inSolid(c)) it = { st: 'red', msg: o.t === 'goal' || o.beh === 'goal' ? 'The goal is stuck inside something!' : 'Your treasure is trapped inside a wall.', fix: 'free' };
         else {
           const s = standOn(c, o.t === 'coin' || o.beh === 'coin' ? 2.3 : 0.6);
-          const l = s && best.get(s);
+          const l = s && best.has(s) ? (s.o.t === 'spawn' ? 1 : local.get(s) || 1) : 0;
           if (!s) it = { st: 'red', msg: o.t === 'goal' || o.beh === 'goal' ? 'The goal is floating. Put it on a platform.' : 'This is floating where PIP can\'t grab it.', fix: 'drop' };
           else if (!l) it = { st: 'red', msg: 'PIP can\'t get to this yet. Can you make a path to it?', fix: 'path', on: s.o.id };
-          else it = { st: l === 2 ? 'yellow' : 'green', msg: l === 2 ? 'PIP can get here with a tricky jump.' : 'PIP can get this.' };
+          else it = { st: l === 2 ? 'yellow' : 'green', msg: l === 2 ? 'PIP can get here with a tricky jump.' : 'PIP can get this.', path: best.get(s) };
         }
         items[o.id] = it;
         if (o.t === 'goal' || o.beh === 'goal') needs.push(['goal', it]);
@@ -194,7 +197,7 @@
     if (!spawn) lv = { st: 'red', msg: 'Put PIP\'s start in your level.' };
     else if (!needs.length) lv = { st: 'red', msg: spec.win === 'coins' ? 'Add some coins to collect!' : 'Add a goal flag so PIP can finish!' };
     else if (needs.some(n => n[1].st === 'red')) lv = { st: 'red', msg: needs.find(n => n[1].st === 'red')[0] === 'goal' ? 'Can you make another path to the finish?' : 'PIP can\'t reach everything he needs yet.' };
-    else if (needs.some(n => n[1].st !== 'green')) lv = { st: 'yellow', msg: 'PIP can probably finish, with some tricky jumps. Test it!' };
+    else if (needs.some(n => n[1].st !== 'green' || n[1].path === 2)) lv = { st: 'yellow', msg: 'PIP can probably finish, with some tricky jumps. Test it!' };
     else lv = { st: 'green', msg: 'PIP can reach the finish! (Play it to be sure.)' };
     lv.tested = P.playOk && P.playOk === specHash(spec);
     return { level: lv, items, PH, surf, best };
@@ -211,7 +214,7 @@
 #gfEd .top{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;background:#14185a;border-bottom:3px solid #0b0420}
 #gfEd .tb{min-width:44px;height:44px;border-radius:12px;background:#232a80;font-size:20px;padding:0 10px}
 #gfEd .tb:disabled{opacity:.35}#gfEd .ttl{flex:1;min-width:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none;text-align:left}
-#gfEd .play{background:linear-gradient(180deg,#ffe46a,#ffc21a);color:#0b0420;padding:0 16px;font-size:20px;box-shadow:0 3px 0 #b8860b}
+#gfEd .play{background:linear-gradient(180deg,#ffe46a,#ffc21a);color:#0b0420;padding:0 12px;font-size:17px;white-space:nowrap;box-shadow:0 3px 0 #b8860b}#gfEd .top .tb:not(.ttl):not(.play){flex:0 0 44px;padding:0}#gfEd .top .play{flex:0 0 auto}
 #gfEd .modes{display:flex;gap:6px;padding:6px 8px;background:#10154a}
 #gfEd .modes button{flex:1;height:40px;border-radius:12px;background:#1d2370;font-size:16px}#gfEd .modes button.on{background:#ffd23f;color:#0b0420}
 #gfEd .stage{position:relative;flex:1;min-height:0;overflow:hidden}#gfEd canvas.main{display:block;width:100%;height:100%;touch-action:none}
@@ -283,7 +286,7 @@
     const root = el('div'); root.id = 'gfEd';
     root.innerHTML = `
 <div class="top"><button class="tb" data-a="done" aria-label="Done">←</button><button class="tb ttl disp" data-a="rename"></button>
-<button class="tb" data-a="undo" aria-label="Undo">↶</button><button class="tb" data-a="redo" aria-label="Redo">↷</button><button class="tb" data-a="menu" aria-label="More">⚙︎</button><button class="tb play disp" data-a="play">▶ Play</button></div>
+<button class="tb" data-a="undo" aria-label="Undo">↶</button><button class="tb" data-a="redo" aria-label="Redo">↷</button><button class="tb" data-a="menu" aria-label="More">⚙︎</button><button class="tb play disp" data-a="play" style="flex:0 0 auto;min-width:78px">▶ Play</button></div>
 <div class="modes disp"><button data-m="build" class="on">🛠 Build</button><button data-m="create">✨ Create</button><button data-m="play">▶ Play</button></div>
 <div class="stage"><canvas class="main"></canvas><div class="lvl"><button class="chip" data-a="issues"><span class="dot st-gray"></span><span class="lmsg">Checking…</span></button><span class="chip saved"></span></div><div class="note"></div><div class="panel"></div></div>`;
     document.body.appendChild(root);
@@ -327,7 +330,9 @@
     {
       // start looking over the course
       const b = new T.Box3(); for (const o of P.objs) { const a = aabb(o); b.expandByPoint(new T.Vector3(a[0], a[1], a[2])); b.expandByPoint(new T.Vector3(a[3], a[4], a[5])); }
-      if (!b.isEmpty()) { const c = b.getCenter(new T.Vector3()); C.tgt.set(c.x * 0.5, Math.max(0, c.y * 0.4), c.z * 0.5); C.dist = Math.min(70, Math.max(22, b.getSize(new T.Vector3()).length() * 0.55)); }
+      // stand behind PIP's start, looking along the course
+      const sp = P.objs.find(o => o.t === 'spawn');
+      if (!b.isEmpty() && sp) { const c = b.getCenter(new T.Vector3()), dx = c.x - sp.x, dz = c.z - sp.z, L = Math.hypot(dx, dz) || 1; C.yaw = Math.atan2(-dx / L, -dz / L); const k = Math.min(L * 0.45, 12); C.tgt.set(sp.x + dx / L * k, sp.y + 1, sp.z + dz / L * k); C.dist = 26; C.pitch = 0.62; }
     }
     function resize() {
       const w = stage.clientWidth || 1, h = stage.clientHeight || 1;
@@ -336,10 +341,12 @@
     let dirty = true, raf = 0;
     const need = () => { dirty = true; };
     ed.need = need;
+    let lastDraw = 0;
     function loop() {
       raf = requestAnimationFrame(loop);
+      if (performance.now() - lastDraw > 500) dirty = true;   // a slow safety redraw (models arriving, size changes)
       const fs = Object.values(anim); if (fs.length) { const t = performance.now() / 1000; for (const f of fs) f(t); dirty = true; }
-      if (!dirty) return; dirty = false;
+      if (!dirty) return; dirty = false; lastDraw = performance.now();
       renderer.render(scene, cam);
     }
     const anim = {};
@@ -393,8 +400,10 @@
       const d = new T.Mesh(GEO.cyl, mat('#ffd23f', true)); d.scale.set(1.2, 0.25, 1.2); d.position.y = 0.12; g.add(d); return g;
     }
     function vis(o) {
+      const reattach = tc && o.g && tc.object === o.g; if (reattach) tc.detach();
       if (o.g) { objRoot.remove(o.g); } delete anim[o.id];
       const g = new T.Group(); g.userData.oid = o.id; o.g = g; objRoot.add(g);
+      if (reattach) setTimeout(() => { if (o.g === g && sel.has(o.id)) attach(); }, 0);
       g.position.set(o.x, o.y, o.z); g.rotation.y = o.ry || 0;
       if (o.t === 'plat') {
         const m = new T.Mesh(GEO.box, mat(o.kind === 'crumble' ? '#a8865c' : o.color || '#ffd23f')); m.scale.set(o.w, o.h, o.d); m.position.y = -o.h / 2; g.add(m);

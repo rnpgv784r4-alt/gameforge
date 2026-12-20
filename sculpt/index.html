@@ -5601,7 +5601,88 @@ async function loadBundledVolcano() {
     await loadModel(buf.buffer, 'volcano-v2.glb');
   } catch (e) { say('Open a .glb to start (' + e.message + ')'); }
 }
-try { window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); } catch { start({}); }
+// ---------------------------------------------------------------- GameForge bridge (Create / Remix from the level editor)
+// The level editor opens this page as sculpt/?gf=remix&src=…&name=…&beh=…&proj=…&inst=…&a=…&mine=1&uses=N or ?gf=new.
+// Remix works on a copy: library parts are never written back; a creation of your own is only changed when you pick
+// "Update". Saves go to My Creations (IndexedDB 'gameforge', shared with the game, see ../assets/store.js), are read
+// back before we say "saved", and then the level editor reopens with the creation placed or swapped in.
+const GFX = (() => { try { const q = new URLSearchParams(location.search); return q.get('gf') ? Object.fromEntries(q) : null; } catch { return null; } })();
+const GFX_BEH = [['platform', '🟫 Platform: PIP stands on it'], ['solid', '🧱 Solid: PIP bumps into it'], ['bounce', '🟣 Bounce: launches PIP up'], ['move', '↔️ Moving platform'], ['crumble', '💥 Collapsing: falls after PIP lands'], ['danger', '🔥 Dangerous: hurts PIP'], ['coin', '🪙 Collectible'], ['checkpoint', '🚩 Checkpoint'], ['goal', '🏁 Goal'], ['deco', '🪨 Decoration: just for looks']];
+async function gfBridge() {
+  if (!GFX) return;
+  const css = document.createElement('style');
+  css.textContent = `#gfx{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 64px);z-index:90;display:flex;gap:6px;background:#14185aee;border:3px solid #0b0420;border-radius:16px;padding:5px;box-shadow:0 4px 0 #0005}
+#gfx button,#gfx-sheet button{font:700 15px system-ui,sans-serif;border:0;border-radius:12px;min-height:42px;padding:0 12px;background:#232a80;color:#fff;cursor:pointer}
+#gfx .y,#gfx-sheet .y{background:linear-gradient(180deg,#ffe46a,#ffc21a);color:#0b0420}
+#gfx-sheet{position:fixed;inset:0;z-index:95;background:#0007;display:flex;align-items:flex-end;justify-content:center}
+#gfx-sheet>div{width:min(520px,100%);max-height:90%;overflow:auto;background:#14185a;color:#fff;border:3px solid #0b0420;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;gap:10px;font:500 15px system-ui,sans-serif}
+#gfx-sheet h3{margin:0;font:400 22px Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+#gfx-sheet input,#gfx-sheet select{height:44px;border-radius:12px;border:2px solid #2c3390;background:#0b1035;color:#fff;padding:0 10px;font:inherit}
+#gfx-sheet .big{min-height:52px;font-size:17px}#gfx-sheet .lbl{opacity:.85;font-size:13px}`;
+  document.head.appendChild(css);
+  try { if (!window.GFStore) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../assets/store.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+  catch { say('GameForge storage could not load, so this can’t be saved to My Creations.'); return; }
+  const bar = document.createElement('div'); bar.id = 'gfx';
+  bar.innerHTML = '<button data-g="back">← My level</button><button data-g="pip">🧍 PIP</button><button class="y" data-g="save">💾 Save</button>';
+  document.body.appendChild(bar);
+  // In Starter Studio the bar sits in the top panel's flow (nothing hidden under it); in the Full Editor it floats.
+  const placeBar = () => { const top = stEl('st-top'), inTop = document.body.classList.contains('starter') && top && !top.hidden;
+    if (inTop && bar.parentNode !== top) { top.insertBefore(bar, top.children[1] || null); bar.style.cssText = 'position:static;transform:none;margin:6px 0;width:max-content;max-width:100%'; }
+    else if (!inTop && bar.parentNode !== document.body) { document.body.appendChild(bar); bar.style.cssText = ''; } };
+  placeBar(); setInterval(placeBar, 400);
+  const back = () => { if (GFX.proj) location.href = '../?' + new URLSearchParams({ ed: GFX.proj }); else location.href = '../'; };
+  bar.addEventListener('click', e => { const g = e.target.closest('[data-g]')?.dataset.g; if (g === 'back') { if (!GFX.saved && model && !confirm('Go back without saving your changes?')) return; back(); } else if (g === 'pip') { if (model) stPip(!ST.pipOn); else stMsg('Make or open something first.'); } else if (g === 'save') saveSheet(); });
+  setWorkspace('starter', true); stEl('st-choose').hidden = true;   // kids land in Starter Studio; the Full Editor is one tap away
+  if (GFX.gf === 'remix' && GFX.src) {
+    try {
+      let buf;
+      if (GFX.src.startsWith('mc:')) { const r = await GFStore.get(GFX.src.slice(3)); if (!r) throw new Error('that creation isn’t on this device'); buf = r.glb.slice(0); }
+      else { const res = await fetch('../' + GFX.src); if (!res.ok) throw new Error('HTTP ' + res.status); buf = await res.arrayBuffer(); }
+      stEl('st-start').hidden = true;
+      await loadModel(buf, (GFX.name || 'Part') + '.glb');
+      ST.project = { id: 'gf' + Date.now().toString(36), name: GFX.name || 'My remix', kind: 'rock', saved: false };
+      setMode('sculpt'); if (ST.ws === 'starter') stTool('raise');
+      stMsg('Your own copy of ' + (GFX.name || 'this part') + '. The original stays the same. Sculpt, paint and add shapes, then tap 💾 Save.', 7000);
+    } catch (e) { stMsg('Couldn’t open that part (' + (e.message || e) + '). Pick something to start from instead.', 8000); stStart(); }
+  } else { stStart(); stMsg('Make something new for your level: start from a rock or a shape, then tap 💾 Save.', 7000); }
+  function saveSheet() {
+    if (!model) { stMsg('Make or open something first.'); return; }
+    const mine = GFX.mine === '1' && GFX.a, uses = +GFX.uses || 0, sh = document.createElement('div'); sh.id = 'gfx-sheet';
+    sh.innerHTML = `<div><h3>Save your creation</h3>
+<label class="lbl">Name</label><input data-f="name" maxlength="40">
+<label class="lbl">What does it do in the game?</label><select data-f="beh">${GFX_BEH.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+${mine ? `<label class="lbl">This is one of your creations${uses ? ` (used ${uses} time${uses === 1 ? '' : 's'} in this level)` : ''}.</label><select data-f="how"><option value="update">Update “${GFX.name}”${uses ? `: all ${uses} cop${uses === 1 ? 'y' : 'ies'} change` : ''}</option><option value="new">Save as a new creation (nothing else changes)</option></select>` : ''}
+<button class="y big" data-s="place">${GFX.proj ? '➕ Save &amp; place in my game' : '💾 Save to My Creations'}</button>
+${GFX.inst && GFX.proj ? '<button class="big" data-s="replace">🔁 Replace the one I picked</button>' : ''}
+${GFX.proj ? '<button class="big" data-s="mine">📦 Save to My Creations (stay here)</button>' : ''}
+<button data-s="keep">✏️ Keep editing</button><p class="lbl err"></p></div>`;
+    document.body.appendChild(sh);
+    sh.querySelector('[data-f=name]').value = (GFX.gf === 'remix' && !mine ? 'My ' : '') + (GFX.name || ST.project?.name || 'Creation').slice(0, 37);
+    sh.querySelector('[data-f=beh]').value = GFX_BEH.some(b => b[0] === GFX.beh) ? GFX.beh : 'platform';
+    sh.addEventListener('click', async e => {
+      if (e.target === sh) { sh.remove(); return; }
+      const act = e.target.closest('[data-s]')?.dataset.s; if (!act) return;
+      if (act === 'keep') { sh.remove(); return; }
+      const err = sh.querySelector('.err'); err.textContent = 'Saving…'; sh.querySelectorAll('button').forEach(b => b.disabled = true);
+      try {
+        const name = sh.querySelector('[data-f=name]').value.trim().slice(0, 40) || 'My creation', beh = sh.querySelector('[data-f=beh]').value;
+        const update = mine && sh.querySelector('[data-f=how]')?.value === 'update';
+        let built; rigTo(false); try { built = buildGLB(); } finally { rigTo(isLv(S.mode)); }
+        const glb = built.glb.buffer.slice(built.glb.byteOffset, built.glb.byteOffset + built.glb.byteLength);
+        const g = await parseGLTF(glb.slice(0));   // must open again
+        const bx = new THREE.Box3().setFromObject(g.scene), lb = [bx.min.x, bx.min.y, bx.min.z, bx.max.x, bx.max.y, bx.max.z].map(v => Math.round(v * 1000) / 1000);
+        const rec = await GFStore.put({ id: update ? GFX.a : undefined, name, glb, thumb: stThumb(), beh, lb, from: GFX.src || 'new', kind: GFX.gf });
+        GFX.saved = true;
+        if (act === 'mine' || !GFX.proj) { sh.remove(); stMsg(`Saved “${rec.name}” to My Creations (version ${rec.v}).`, 6000); GFX.a = rec.id; GFX.mine = '1'; GFX.name = rec.name; return; }
+        err.textContent = 'Saved! Going back to your level…';
+        const mode = act === 'replace' ? 'replace' : update ? 'update' : 'place';
+        location.href = '../?' + new URLSearchParams(Object.assign({ ed: GFX.proj, placed: rec.id, mode }, GFX.inst ? { inst: GFX.inst } : {}));
+      } catch (e2) { err.textContent = 'That didn’t save, and your model is still here. (' + (e2.message || e2) + ')'; sh.querySelectorAll('button').forEach(b => b.disabled = false); }
+    });
+  }
+}
+const go = d => Promise.resolve(start(d)).then(gfBridge).catch(e => console.error('GameForge bridge', e));
+try { window.claude?.hot?.ready ? window.claude.hot.ready(go) : go(window.claude?.hot?.data ?? {}); } catch { go({}); }
 }
 </script>
 </body>

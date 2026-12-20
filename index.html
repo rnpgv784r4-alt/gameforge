@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-12-20d';
+window.GF_BUILD='2026-12-20e';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -619,6 +619,9 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
 #menu .padcard{transform:rotate(-.6deg);border-top-width:14px;border-image:repeating-linear-gradient(-45deg,var(--ylw) 0 12px,var(--ol) 12px 24px) 14 / 14px 4px 4px 4px}
 #menu .padcard summary b{font-family:Anton,Impact,sans-serif;text-transform:uppercase}
 #menu .padst{font-family:Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;border:2px solid var(--ol)}
+#menu .cart .ed{position:absolute;left:6px;top:6px;border:0;border-radius:10px;background:var(--ylw);color:var(--ol);font:700 13px/1 system-ui,sans-serif;padding:7px 9px;box-shadow:2px 2px 0 var(--ol)}
+#menu .bkrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#menu .bkrow .ghost{font-size:14px}
+#menu .publist{display:grid;gap:10px;margin-top:14px}#menu .pub{display:flex;gap:10px;align-items:center;background:#fff;border:3px solid var(--ol);border-radius:14px;padding:8px;box-shadow:3px 3px 0 var(--ol)}#menu .pub img{width:84px;height:56px;object-fit:cover;border-radius:8px;border:2px solid var(--ol)}#menu .pub b{display:block;color:var(--ol);font-size:16px}#menu .pub .acts2{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}#menu .pub button{font-size:13px;padding:7px 10px;min-height:0}
 #menu .shelfcard{transform:rotate(.6deg);background:linear-gradient(180deg,#fff,#f1edff)}
 #menu .shelfcard h2{color:var(--ol);font-size:clamp(30px,5vw,44px);text-shadow:3px 3px 0 var(--ylw)}
 #menu .shelfcard::before{content:'Saved on this device';top:16px;right:16px;background:var(--ol);color:var(--ylw);font-size:12px;transform:rotate(2deg)}
@@ -1015,6 +1018,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
         <svg class="iso" viewBox="88 65 424 308" aria-hidden="true"><polygon points="300.0,120.0 506.1,239.0 300.0,358.0 93.9,239.0" fill="#3d8bff"/><line x1="300.0" y1="120.0" x2="93.9" y2="239.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="300.0" y1="120.0" x2="506.1" y2="239.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="329.4" y1="137.0" x2="123.3" y2="256.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="270.6" y1="137.0" x2="476.7" y2="256.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="358.9" y1="154.0" x2="152.8" y2="273.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="241.1" y1="154.0" x2="447.2" y2="273.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="388.3" y1="171.0" x2="182.2" y2="290.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="211.7" y1="171.0" x2="417.8" y2="290.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="417.8" y1="188.0" x2="211.7" y2="307.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="182.2" y1="188.0" x2="388.3" y2="307.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="447.2" y1="205.0" x2="241.1" y2="324.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="152.8" y1="205.0" x2="358.9" y2="324.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="476.7" y1="222.0" x2="270.6" y2="341.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="123.3" y1="222.0" x2="329.4" y2="341.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="506.1" y1="239.0" x2="300.0" y2="358.0" stroke="#7fb8ff" stroke-width="1.5"/><line x1="93.9" y1="239.0" x2="300.0" y2="358.0" stroke="#7fb8ff" stroke-width="1.5"/><polygon points="93.9,239.0 300.0,358.0 300.0,366.5 93.9,247.5" fill="#2a63d6"/><polygon points="506.1,239.0 300.0,358.0 300.0,366.5 506.1,247.5" fill="#1f4fb8"/><polygon points="341.2,183.9 388.3,211.1 347.1,234.9 300.0,207.7" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round"/><g class="drop" style="animation-delay:0.00s"><polygon points="176.3,211.8 235.2,245.8 235.2,215.2 176.3,181.2" fill="#c64a7e"/><polygon points="282.3,218.6 235.2,245.8 235.2,215.2 282.3,188.0" fill="#9e3a64"/><polygon points="223.4,154.0 282.3,188.0 235.2,215.2 176.3,181.2" fill="#ff5fa2"/></g><g class="drop" style="animation-delay:0.45s"><polygon points="358.9,256.0 406.0,283.2 406.0,252.6 358.9,225.4" fill="#56ab39"/><polygon points="470.8,245.8 406.0,283.2 406.0,252.6 470.8,215.2" fill="#44882d"/><polygon points="423.7,188.0 470.8,215.2 406.0,252.6 358.9,225.4" fill="#6fdc4a"/></g><g class="float"><polygon points="294.1,130.2 347.1,160.8 347.1,130.2 294.1,99.6" fill="#c6a331"/><polygon points="397.2,131.9 347.1,160.8 347.1,130.2 397.2,101.3" fill="#9e8227"/><polygon points="344.2,70.7 397.2,101.3 347.1,130.2 294.1,99.6" fill="#ffd23f"/><line x1="413.0" y1="84.1" x2="423.0" y2="66.8" stroke="#ffc400" stroke-width="7" stroke-linecap="round"/><line x1="418.1" y1="89.2" x2="437.2" y2="78.2" stroke="#ffc400" stroke-width="7" stroke-linecap="round"/><line x1="420.0" y1="96.2" x2="438.0" y2="96.2" stroke="#ffc400" stroke-width="7" stroke-linecap="round"/></g><g class="drop" style="animation-delay:0.90s"><polygon points="188.1,266.2 264.7,310.4 264.7,279.8 188.1,235.6" fill="#2e55c6"/><polygon points="317.7,279.8 264.7,310.4 264.7,279.8 317.7,249.2" fill="#24439e"/><polygon points="241.1,205.0 317.7,249.2 264.7,279.8 188.1,235.6" fill="#3b6dff"/></g></svg>
         <h2 id="makeH">Make your own game</h2>
         <button class="pill" id="createBtn" type="button"><span class="plus">+</span>Create a game</button>
+        <button class="pill blue" id="edResume" type="button" hidden>Continue editing</button>
       </div>
       <div class="build">
         <div class="bhead"><h2>Build your game</h2><button class="link" id="buildBack" type="button">Back</button></div>
@@ -1062,6 +1066,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
           <div class="acts"><h3 id="gTitle">Lava Leap</h3><button class="pill blue" id="playBtn" type="button">Play sample</button><button class="link" id="shareBtn" type="button" hidden>Share link</button></div>
         </div>
         <textarea class="copybox" id="copybox" readonly aria-label="Link to copy"></textarea>
+        <div class="publist" id="pubList" hidden></div>
       </section>
       <section class="card friends-card" data-tab="rooms" aria-labelledby="friendsH">
         <img class="banner" src="art/lounge.jpg" alt="" width="1079" height="288" decoding="async" loading="lazy">
@@ -1109,6 +1114,7 @@ dialog input[type=text]{width:100%;font-size:20px;padding:10px 12px;border:0;box
     <h2 id="mineH">My games</h2>
     <div class="shelf" id="shelf"></div>
     <p class="empty" id="shelfEmpty">Games you make are saved here, on this device.</p>
+    <div class="bkrow"><button class="ghost" id="bkAll" type="button">📦 Back up everything</button><button class="ghost" id="bkLoad" type="button">📥 Restore a backup</button></div>
   </section>
  </div>
  <nav class="tabs" id="tabs" aria-label="Sections"><button type="button" data-t="play"><i>🕹️</i><span>Play</span></button><button type="button" data-t="build"><i>🛠️</i><span>Build</span></button><button type="button" data-t="mine"><i>🏆</i><span>My games</span></button><button type="button" data-t="rooms"><i>💬</i><span>Rooms</span></button></nav>
@@ -1356,18 +1362,25 @@ function advN(a,P,Y,pt){if(!a||typeof a!=='object')return null;const c=a.core;
       return{x0:P(d.x0),x1:P(d.x1),z0:P(d.z0),z1:P(d.z1),top:Y(d.top),y:Y(d.y),fall:clamp(d.fall,1,12,4.2),guide:clamp(d.guide,0,30,10),
         lift:{x:P(L.x),z:P(L.z),r:clamp(L.r,1,8,3),top:Y(L.top),speed:clamp(L.speed,1,10,3.6)}};})(),
     core:c&&typeof c==='object'?{x:P(c.x),y:Y(c.y),z:P(c.z),hp:Math.round(clamp(c.hp,5,60,18)),nodes:arr(c.nodes,6).map(pt).filter(Boolean),beams:Math.round(clamp(c.beams,0,4,2)),beamY:Y(c.beamY),beamR:clamp(c.beamR,4,40,16),beamSpeed:clamp(c.beamSpeed,0.1,3,0.7),safe:pt(c.safe),name:txt(c.name,30,'Dread-Eye')}:null};}
+const PROP_BEH=['deco','solid','platform','move','bounce','crumble','danger','coin','checkpoint','goal'];
+// How PIP moves, from a level's player settings. The game uses these numbers and the level editor's jump check
+// reads them from here, so the two can't disagree.
+function physics(r){const P=(r&&r.player)||{},n=(v,d)=>Number.isFinite(+v)?Math.min(10,Math.max(1,+v)):d;
+  const speed=n(P.speed,6),jump=n(P.jump,6),grav=n(P.gravity,5),g=12+grav*3,jh=0.8+jump*0.3,jv=Math.sqrt(2*g*jh);
+  return{run:3+speed*0.7,g,jumpH:jh,jumpV:jv,airJumpV:jv*0.9,bounceV:jv*1.55,dash:{speed:18,time:0.2,gMul:0.3,cool:0.7},airControl:6,groundControl:14,radius:0.4,height:1.6,stepUp:0.45,coyote:0.12};}
 function normalize(r){
   r=r&&typeof r==='object'?r:{};
   const th=r.theme||{},pl=r.player||{},bl=r.blaster||{},tu=r.tune||{};
   const P=n=>clamp(n,-300,300,0),Y=n=>clamp(n,-60,80,0);
   const pt=c=>Array.isArray(c)?[P(c[0]),Y(c[1]),P(c[2])]:(c&&typeof c==='object'?[P(c.x),Y(c.y),P(c.z)]:null);
+  const platN=p=>{p=p||{};const kind=one(p.kind,['normal','bounce','crumble','phase','collapse','shrink'],'normal');const m=(kind==='normal'||kind==='bounce')&&p.move&&typeof p.move==='object'?{axis:one(p.move.axis,['x','y','z'],'x'),dist:clamp(p.move.dist,0.5,10,3),speed:clamp(p.move.speed,0.1,3,1)}:null;return{x:P(p.x),y:Y(p.y),z:P(p.z),w:clamp(p.w,0.8,40,4),d:clamp(p.d,0.8,40,4),h:clamp(p.h,0.2,20,1),color:hex(p.color,'#ffd23f'),kind,move:m,per:clamp(p.per,1,30,5),ph:clamp(p.ph,0,30,0),grp:Math.round(clamp(p.grp,0,20,0)),row:Math.round(clamp(p.row,0,60,0)),min:clamp(p.min,0.2,1,0.4),p2:!!p.p2,drop:!!p.drop,after:!!p.after,stand:!!p.stand};};
   const s={title:txt(r.title,40,'My Game'),note:txt(r.note,220,''),
     theme:{sky:hex(th.sky,'#7ec8ff'),ground:hex(th.ground,'#5cc45a'),floor:one(th.floor,['grass','lava','water','void'],'grass'),light:one(th.light,['day','sunset','night'],'day'),decor:one(th.decor,['trees','rocks','crystals','clouds','candy','city','none'],'trees'),env:one(th.env,['plain','space'],th.floor==='void'&&th.decor==='crystals'&&th.light==='night'?'space':'plain')},
     style:one(r.style,STYLES,'cartoon'),camera:one(r.camera,['third','first'],'third'),kind:one(r.kind,['adventure','shop'],'adventure'),
     player:{speed:clamp(pl.speed,1,10,6),jump:clamp(pl.jump,1,10,6),gravity:clamp(pl.gravity,1,10,5),hp:Math.round(clamp(pl.hp,3,10,5)),color:hex(pl.color,'#ff5a36')},
     blaster:{kind:one(bl.kind,['paintball','foam','laser','snowball','bubbles'],'paintball'),color:hex(bl.color,'#ffd23f'),rate:clamp(bl.rate,1,10,5)},
     tune:{enemySpeed:clamp(tu.enemySpeed,0.2,2,1)},
-    platforms:arr(r.platforms,160).map(p=>{p=p||{};const kind=one(p.kind,['normal','bounce','crumble','phase','collapse','shrink'],'normal');const m=(kind==='normal'||kind==='bounce')&&p.move&&typeof p.move==='object'?{axis:one(p.move.axis,['x','y','z'],'x'),dist:clamp(p.move.dist,0.5,10,3),speed:clamp(p.move.speed,0.1,3,1)}:null;return{x:P(p.x),y:Y(p.y),z:P(p.z),w:clamp(p.w,0.8,40,4),d:clamp(p.d,0.8,40,4),h:clamp(p.h,0.2,20,1),color:hex(p.color,'#ffd23f'),kind,move:m,per:clamp(p.per,1,30,5),ph:clamp(p.ph,0,30,0),grp:Math.round(clamp(p.grp,0,20,0)),row:Math.round(clamp(p.row,0,60,0)),min:clamp(p.min,0.2,1,0.4),p2:!!p.p2,drop:!!p.drop,after:!!p.after,stand:!!p.stand};}),
+    platforms:arr((Array.isArray(r.platforms)?r.platforms:[]).filter(p=>!(p&&p.prop)),160).map(platN),
     hazards:arr(r.hazards,24).map(h=>{h=h||{};return{type:one(h.type,['lava','spikes','spinner'],'spikes'),x:P(h.x),y:Y(h.y),z:P(h.z),w:clamp(h.w,0.5,30,3),d:clamp(h.d,0.5,30,3),speed:clamp(h.speed,0.2,4,1)};}),
     coins:arr(r.coins,120).map(pt).filter(Boolean),
     checkpoints:arr(r.checkpoints,12).map(pt).filter(Boolean),
@@ -1384,8 +1397,32 @@ function normalize(r){
   // engine puts the volcano past the flag as scenery
   if(r.volcano&&typeof r.volcano==='object')s.volcano={x:P(r.volcano.x),z:P(r.volcano.z),ry:clamp(r.volcano.ry,-7,7,0)};
   if(s.kind==='shop')s.shop=shopN(r.shop);
+  // ---- level editor extras: where PIP starts, and placed 3D models (props) ----
+  // A prop keeps its look (the .glb, where it sits, its turn, size and tint) apart from what it does (beh). Its
+  // collision is the box b=[minX,minY,minZ,maxX,maxY,maxZ] the editor measured, so the editor's jump check and
+  // the game use the same box. Platform-like props become platforms wearing the model; the rest become coins,
+  // checkpoints, the goal or plain scenery.
+  if(r.start)s.start=pt(r.start);
+  // Runs again on its own output (the game normalizes a level it is given): prop platforms are dropped above and
+  // rebuilt here from s.props, and prop coins/checkpoints live in their own lists, so nothing doubles up.
+  s.props=[];s.deco=[];s.propCoins=[];s.propCps=[];s.goalMdl=null;
+  // models load only from this site (assets/, samples/, models/) or from the device (blob:), never another website
+  const U=u=>typeof u==='string'&&u.length<3000&&(/^blob:/.test(u)||/^(assets|samples|models)\/[\w\-\/.]+\.glb$/.test(u)&&!/\.\./.test(u))?u:null;
+  arr(r.props,240).forEach(q=>{q=q||{};const b=Array.isArray(q.b)&&q.b.length===6?q.b.map(Number):null;if(!b||b.some(v=>!isFinite(v)))return;
+    const beh=one(q.beh,PROP_BEH,'deco'),u=U(q.u),S1=v=>clamp(v,0.02,60,1);
+    const mv0=q.move&&typeof q.move==='object'?{axis:one(q.move.axis,['x','y','z'],'x'),dist:clamp(q.move.dist,0.5,10,3),speed:clamp(q.move.speed,0.1,3,1)}:null;
+    const mdl=u?{u,a:txt(q.a,90,''),x:P(q.x),y:Y(q.y),z:P(q.z),ry:clamp(q.ry,-7,7,0),sx:S1(q.sx!=null?q.sx:q.s),sy:S1(q.sy!=null?q.sy:q.s),sz:S1(q.sz!=null?q.sz:q.s),tint:q.tint?hex(q.tint,'#ffffff'):null}:null;
+    s.props.push({a:txt(q.a,90,''),u:u||'',name:txt(q.name,40,''),x:P(q.x),y:Y(q.y),z:P(q.z),ry:mdl?mdl.ry:0,sx:mdl?mdl.sx:1,sy:mdl?mdl.sy:1,sz:mdl?mdl.sz:1,beh,move:mv0,tint:mdl?mdl.tint:null,b:b.slice()});
+    const cx=(b[0]+b[3])/2,cz=(b[2]+b[5])/2;
+    if(['platform','solid','bounce','crumble','move','danger'].includes(beh)){if(s.platforms.length>=220)return;
+      const pp=platN({x:cx,y:b[4],z:cz,w:b[3]-b[0],d:b[5]-b[2],h:b[4]-b[1],color:'#ffffff',kind:beh==='bounce'?'bounce':beh==='crumble'?'crumble':'normal',move:beh==='move'?(mv0||{axis:'x',dist:3,speed:1}):null});
+      pp.w=clamp(b[3]-b[0],0.2,60,1);pp.d=clamp(b[5]-b[2],0.2,60,1);pp.h=clamp(b[4]-b[1],0.05,30,1);pp.mdl=mdl;pp.hurt=beh==='danger';pp.prop=true;s.platforms.push(pp);}
+    else if(beh==='coin'){if(s.propCoins.length<80)s.propCoins.push({p:[P(cx),Y((b[1]+b[4])/2),P(cz)],mdl});}
+    else if(beh==='checkpoint'){if(s.propCps.length<12)s.propCps.push({p:[P(cx),Y(b[1]),P(cz)],mdl});}
+    else if(beh==='goal'){s.goal={x:P(cx),y:Y(b[1]),z:P(cz)};s.goalMdl=mdl;}
+    else if(mdl&&s.deco.length<200)s.deco.push(mdl);});
   if(s.win==='boss'&&!s.boss)s.win='goal';
-  if(s.win==='coins'&&!s.coins.length)s.win='goal';
+  if(s.win==='coins'&&!s.coins.length&&!s.propCoins.length)s.win='goal';
   return s;
 }
 function rng(seed){let a=0;for(const ch of String(seed))a=(a*31+ch.charCodeAt(0))|0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -1969,6 +2006,7 @@ function create(root,spec,hooks){
     recolor(pl.mesh.userData.mat,S.player.color);
   }
   function solidFrom(p,col){
+    if(p.mdl||p.prop)return propSolid(p);
     const g=new T.Group();world.add(g);const kind=p.kind||'normal';
     const top=new T.Color(col).lerp(new T.Color('#ffffff'),0.3),topHex='#'+top.getHexString();
     if(sty()==='real'){const M=platMat(col),Mt=platMat(col,true),L=ledMat(col);
@@ -1986,6 +2024,18 @@ function create(root,spec,hooks){
     const s={src:p,w:p.w,h:p.h,d:p.d,base:new T.Vector3(p.x,p.y,p.z),move:p.move,g,pad,kind,dx:0,dy:0,dz:0,static:!p.move,crumbleT:-1,gone:false,back:0,minX:0,maxX:0,minY:0,maxY:0,minZ:0,maxZ:0};
     setSolid(s,p.x,p.y,p.z);solids.push(s);if(p.stand)VOL.stand.push(s);return s;
   }
+  // ---- placed models (level editor props) ----
+  const PROPM={inv:null};let buildVer=0;
+  function propModel(m,parent,ox,oy,oz){if(!m||!m.u)return;const ver=buildVer;
+    loadGLB(m.u).then(G=>{if(!G||ver!==buildVer||!parent.parent)return;const o=G.scene.clone(true);o.position.set(m.x-ox,m.y-oy,m.z-oz);o.rotation.y=m.ry||0;o.scale.set(m.sx,m.sy,m.sz);
+      o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;if(m.tint&&c.material){const mm=(Array.isArray(c.material)?c.material:[c.material]).map(x=>{const k=x.clone();if(k.color)k.color.multiply(new T.Color(m.tint));return k;});c.material=Array.isArray(c.material)?mm:mm[0];}}});
+      parent.add(o);}).catch(e=>console.warn('prop model off',m.u,e));}
+  function propSolid(p){const g=new T.Group();world.add(g);const kind=p.kind||'normal';
+    propModel(p.mdl,g,p.x,p.y,p.z);
+    let pad=null;if(kind==='bounce'&&!p.mdl){pad=add(GEO.cyl(Math.min(p.w,p.d)*0.38,Math.min(p.w,p.d)*0.42,0.16,24),mat('#ff5fa2',true),0,0.07,0,g,false);}
+    if(!p.mdl)add(GEO.box(p.w,p.h,p.d),mat(p.hurt?'#ff5a1f':'#c9a27a',p.hurt),0,-p.h/2,0,g);
+    const s={src:p,w:p.w,h:p.h,d:p.d,base:new T.Vector3(p.x,p.y,p.z),move:p.move,g,pad,kind,dx:0,dy:0,dz:0,static:!p.move,crumbleT:-1,gone:false,back:0,minX:0,maxX:0,minY:0,maxY:0,minZ:0,maxZ:0,hurt:!!p.hurt};
+    setSolid(s,p.x,p.y,p.z);solids.push(s);return s;}
   function setSolid(s,x,y,z){s.g.position.set(x,y,z);s.minX=x-s.w/2;s.maxX=x+s.w/2;s.minZ=z-s.d/2;s.maxZ=z+s.d/2;s.maxY=y;s.minY=y-s.h;}
   function clearZones(){for(const z of zoneObjs){if(z.amb)z.amb.stop();}zoneObjs=[];}
   function buildZones(){
@@ -2000,7 +2050,7 @@ function create(root,spec,hooks){
   }
   function build(){
     root.classList.toggle('gf-adv',!!S.adv);
-    volcanoOff();VOL.stand=[];
+    volcanoOff();VOL.stand=[];buildVer++;
     clearZones();
     scene.remove(world);world.traverse(o=>{if(o.isMesh&&!o.geometry.userData.keep)o.geometry.dispose();});
     world=new T.Group();scene.add(world);
@@ -2013,7 +2063,7 @@ function create(root,spec,hooks){
     else if(th.floor==='lava'&&lavaFx()&&T.ShaderMaterial){const g=add(new T.PlaneGeometry(500,500),lavaMaterial(),0,-4,0,world,false);g.rotation.x=-Math.PI/2;killY=-3.2;try{buildLava(-4);}catch(e){console.warn('lava extras off',e);}}
     else if(th.floor==='lava'||th.floor==='water'){const g=add(new T.PlaneGeometry(500,500),groundM(th.floor==='lava'?'#ff5a1f':'#2f8fff',th.floor==='lava'),0,-4,0,world,false);g.rotation.x=-Math.PI/2;g.receiveShadow=true;killY=-3.2;grid(-3.98);}
     else{killY=-25;grid(-12);}
-    if(S.kind!=='shop'){solidFrom({x:0,y:0,z:0,w:6,d:6,h:1,move:null,kind:'normal'},'#f4f1e8');
+    if(S.kind!=='shop'){const st=S.start||[0,0,0];if(!S.start||!S.start[3])solidFrom({x:st[0],y:st[1],z:st[2],w:6,d:6,h:1,move:null,kind:'normal'},'#f4f1e8');
     for(const p of S.platforms)solidFrom(p,p.color);}
     let kind=th.decor;if(th.floor==='void'&&kind!=='none')kind=kind==='crystals'?'crystals':'clouds';
     const baseY=th.floor==='grass'?0:-4;
@@ -2045,9 +2095,12 @@ function create(root,spec,hooks){
       else{const g=new T.Group();g.position.set(h.x,h.y,h.z);world.add(g);add(GEO.cyl(0.25,0.3,1.2,10),mat('#555b80'),0,0.6,0,g);
         const bar=add(GEO.box(h.w,0.4,0.4),mat('#ff4d6d'),0,0.95,0,g);hazards.push({...h,o:g,bar});}
     }
-    for(const c of S.coins){const o=add(GEO.tor(0.34,0.11,8,18),mat('#ffd23f',true),c[0],c[1],c[2],world,false);coins.push({o,got:false});}
-    for(const c of S.checkpoints){const g=new T.Group();g.position.set(c[0],c[1],c[2]);world.add(g);add(GEO.cyl(0.07,0.07,2.6,8),mat('#ffffff'),0,1.3,0,g);
+    S.coins.map(c=>({p:c,mdl:null})).concat(S.propCoins||[]).forEach(({p:c,mdl:m})=>{const o=add(GEO.tor(0.34,0.11,8,18),mat('#ffd23f',true),c[0],c[1],c[2],world,false);
+      if(m){o.material=PROPM.inv||(PROPM.inv=new T.MeshBasicMaterial({visible:false}));propModel(m,o,c[0],c[1],c[2]);}coins.push({o,got:false});});
+    for(const m of S.deco||[]){const g=new T.Group();world.add(g);propModel(m,g,0,0,0);}
+    for(const c of S.checkpoints.concat((S.propCps||[]).map(q=>q.p))){const g=new T.Group();g.position.set(c[0],c[1],c[2]);world.add(g);add(GEO.cyl(0.07,0.07,2.6,8),mat('#ffffff'),0,1.3,0,g);
       const fm=newMat('#47d16a');const f=add(GEO.box(1,0.6,0.06),fm,0.52,2.25,0,g);add(GEO.cyl(0.8,0.9,0.14,20),mat('#47d16a'),0,0.07,0,g);cps.push({pos:new T.Vector3(c[0],c[1]+0.01,c[2]),got:false,fm,f});}
+    (S.propCps||[]).forEach(q=>{if(q.mdl){const g=new T.Group();world.add(g);propModel(q.mdl,g,0,0,0);}});
     const mk=(e,isBoss)=>{const g=makeCritter(e.type,e.color,e.size);world.add(g);const fly=e.type==='drone'||e.type==='ghost';
       const home=new T.Vector3(e.x,e.y+(fly?1.4:0),e.z);let area=null;
       for(const s of solids)if(Math.abs(s.maxY-e.y)<0.6&&e.x>=s.minX&&e.x<=s.maxX&&e.z>=s.minZ&&e.z<=s.maxZ&&s.static){area=s;break;}
@@ -2058,7 +2111,7 @@ function create(root,spec,hooks){
     if(S.boss){boss=mk(S.boss,true);enemies.push(boss);}
     if(S.win==='goal'){const g=new T.Group();g.position.set(S.goal.x,S.goal.y,S.goal.z);world.add(g);
       add(GEO.cyl(0.09,0.09,4,8),mat('#ffffff'),0,2,0,g);const f=add(GEO.box(1.5,0.9,0.08),mat('#ff4d6d'),0.78,3.45,0,g);
-      add(GEO.cyl(1.1,1.3,0.25,20),mat('#ffd23f',true),0,0.12,0,g);goal={g,f};}
+      add(GEO.cyl(1.1,1.3,0.25,20),mat('#ffd23f',true),0,0.12,0,g);goal={g,f};if(S.goalMdl){g.children.forEach(c=>c.visible=false);propModel(S.goalMdl,g,S.goal.x,S.goal.y,S.goal.z);}}
     buildAdv();pvpInit();
     makeVM();
     if(started){buildZones();Audio.startMusic(S.music);}else buildZones();
@@ -3285,7 +3338,7 @@ function create(root,spec,hooks){
     if(A.core&&Math.hypot(x-A.core.x,z-A.core.z)<A.core.beamR+m+6&&Math.abs(y-A.core.y)<m+20)return true;return false;}
   function restartPlayer(fromCp){
     const cp=fromCp&&pl.cp;
-    if(cp){pl.p.copy(cp);pl.safe.copy(cp);if(!S.adv)runT=0;lastTick=-1;}else{pl.p.set(0,0.01,0);pl.safe.set(0,0.01,0);pl.coins=0;pl.cp=null;runT=0;
+    if(cp){pl.p.copy(cp);pl.safe.copy(cp);if(!S.adv)runT=0;lastTick=-1;}else{{const st=S.start||[0,0,0];pl.p.set(st[0],st[1]+0.01,st[2]);pl.safe.set(st[0],st[1]+0.01,st[2]);}pl.coins=0;pl.cp=null;runT=0;
       for(const c of coins){c.got=false;c.o.visible=true;}for(const c of cps){c.got=false;c.fm.color.set('#47d16a');}evOnce.clear();lastTick=-1;bonusStart();if(PRIZE.g){PRIZE.on=false;PRIZE.kind=null;PRIZE.g.visible=false;}if(LIVE.g){world.remove(LIVE.g);LIVE.g=null;}q('.gf-prize').classList.remove('on');PRIZE.cardT=0;
       for(const e of enemies){if(!e.alive){e.alive=true;world.add(e.g);}e.hp=e.max;e.pos.copy(e.home);if(e.orb)orbReset(e);if(e.slug)slugReset(e);}}
     pl.v.set(0,0,0);pl.hp=S.player.hp;pl.inv=0;pl.ry=Math.PI;yaw=0;camSnap();mode='play';pl.dashT=0;pl.airDash=false;
@@ -3354,7 +3407,7 @@ function create(root,spec,hooks){
   const over=s=>!s.gone&&pl.p.x+R>s.minX&&pl.p.x-R<s.maxX&&pl.p.z+R>s.minZ&&pl.p.z-R<s.maxZ&&pl.p.y+H>s.minY&&pl.p.y<s.maxY;
   function moveAxis(ax,d){
     pl.p[ax]+=d;
-    for(const s of solids){if(!over(s))continue;
+    for(const s of solids){if(!over(s))continue;if(s.hurt)pl.touchHurt=s;
       if(ax==='y'){if(d<=0){pl.p.y=s.maxY;pl.v.y=0;pl.ground=s;}else{pl.p.y=s.minY-H-0.001;pl.v.y=0;}}
       else{if(s.maxY-pl.p.y<=0.45&&pl.v.y<=0.5){pl.p.y=s.maxY;continue;}
         if(ax==='x')pl.p.x=pl.p.x<(s.minX+s.maxX)/2?s.minX-R-0.001:s.maxX+R+0.001;else pl.p.z=pl.p.z<(s.minZ+s.maxZ)/2?s.minZ-R-0.001:s.maxZ+R+0.001;pl.v[ax]=0;}}
@@ -3460,7 +3513,7 @@ function create(root,spec,hooks){
       if(s.pad&&s.pad.scale.y<1)s.pad.scale.y=Math.min(1,s.pad.scale.y+dt*4);
     }
     advPre(dt);if(PVP.on)stepPvp(dt);
-    const P=S.player,spd=(3+P.speed*0.7)*(PVP.on&&WPN.slowT>0?WEAPONS.flash.slowK:1),g=12+P.gravity*3,jv=Math.sqrt(2*g*(0.8+P.jump*0.3));
+    const PH=physics(S),spd=PH.run*(PVP.on&&WPN.slowT>0?WEAPONS.flash.slowK:1),g=PH.g,jv=PH.jumpV;
     if(mode==='play'){
       runT+=dt;
       let ix=inp.jx+PAD.lx,iz=inp.jy+PAD.ly;const K=inp.keys;
@@ -3496,7 +3549,8 @@ function create(root,spec,hooks){
         else pl.v.y=Math.max(pl.v.y,-2.4);}
       if(ADV.on&&ADV.deep)deepStep(dt,g*(pl.dashT>0?0.3:1)*ADV.gMul);
       const wasG=!!pl.ground,vy0=pl.v.y;pl.ground=null;
-      VOL.slide=null;moveAxis('x',pl.v.x*dt);moveAxis('z',pl.v.z*dt);moveAxis('y',pl.v.y*dt);
+      VOL.slide=null;pl.touchHurt=null;moveAxis('x',pl.v.x*dt);moveAxis('z',pl.v.z*dt);moveAxis('y',pl.v.y*dt);
+      if(pl.touchHurt&&pl.inv<=0){const h=pl.touchHurt,dx=pl.p.x-(h.minX+h.maxX)/2,dz=pl.p.z-(h.minZ+h.maxZ)/2,l=Math.hypot(dx,dz)||1;hurt(1,false,{x:dx/l,z:dz/l},'lava');}
       if(VOL.slide&&!pl.ground){const[sx,sz]=VOL.slide,into=pl.v.x*sx+pl.v.z*sz;if(into<0){pl.v.x-=into*sx;pl.v.z-=into*sz;}pl.v.x+=sx*16*dt;pl.v.z+=sz*16*dt;}
       if(S.theme.floor==='grass'&&pl.p.y<0){pl.p.y=0;if(pl.v.y<0)pl.v.y=0;pl.ground=GROUND;}
       if(pl.ground){pl.airDash=false;pl.airJumps=0;
@@ -4023,7 +4077,7 @@ function arenaWeapons(map,n,info){const r2=v=>Math.round(v*100)/100,W=[];
     W.push({k:'rpg',x:0,y:0,z:0},{k:'laser',x:r2(Math.cos(ang(0))*R),y:0.4,z:r2(Math.sin(ang(0))*R)},{k:'flash',x:r2(Math.cos(ang(k2))*R),y:0.4,z:r2(Math.sin(ang(k2))*R)});}
   return W;}
 function arena(n,map){n=Math.max(2,Math.min(6,Math.round(+n)||2));return map==='forge'?arenaForge(n):map==='drift'?arenaDrift(n):arenaDeck(n);}
-return{create,normalize,demo,adventure,arena,ARENAS,WEAPONS,ADV_NAMES,Audio,SFX,EVENTS,EV,MUSIC,AMB};
+return{create,normalize,physics,PROP_BEH,demo,adventure,arena,ARENAS,WEAPONS,ADV_NAMES,Audio,SFX,EVENTS,EV,MUSIC,AMB};
 })();
 </script>
 <script>
@@ -4113,7 +4167,7 @@ function advEnd(r){if(!current||!current.adv||!r.win)return null;const n=current
   if(n<4)return{h:'Level '+n+' complete!',p:'Time '+r.time.toFixed(1)+'s · '+r.coins+' coins.'+nb+' Next stop: '+Engine.ADV_NAMES[n]+'!',btn:'Fly to Level '+(n+1)};
   let tc=0;for(let i=1;i<=4;i++)tc+=(pr[lk(i,d)]||{c:0}).c;
   return{h:'You saved the galaxy!'+(d==='normal'?'':' ('+DNAME[d]+')'),p:'Pip blasted the Dread-Eye boss and flew home a hero! '+r.time.toFixed(1)+'s · '+tc+' coins across the whole adventure.',btn:'Back to the menu'};}
-window.gfTest={game:()=>game,openAdv:(n,d)=>openAdv(n,d),board:d=>openBoard(d),play:s=>openGame(Engine.normalize(s),{id:null,mine:false})};
+window.gfTest={generate:o=>generate(o),game:()=>game,openAdv:(n,d)=>openAdv(n,d),board:d=>openBoard(d),play:s=>openGame(Engine.normalize(s),{id:null,mine:false})};
 // ---------- Galaxy Top 10 (global leaderboard on the site owner's server, see rooms.json) ----------
 const initials=()=>{const w=String(me.nm||'').toUpperCase().replace(/[^A-Z ]/g,'').trim().split(/\s+/).filter(Boolean);let s=w.length>=3?w.slice(0,3).map(x=>x[0]).join(''):w.join('');s=(s+'PIP').slice(0,3);return s;};
 function advTotals(d){const pr=advLoad();const L=[1,2,3,4].map(i=>pr[lk(i,d)]);if(L.some(x=>!x||!x.t))return null;const lv=L.map(x=>Math.round(x.t*10)/10);return{lv,t:lv.reduce((a,b)=>a+b,0),c:L.reduce((a,x)=>a+(x.c||0),0)};}
@@ -4159,10 +4213,89 @@ function renderShelf(){
     const d=document.createElement('small');d.textContent=new Date(g.created||Date.now()).toLocaleDateString();
     const x=document.createElement('button');x.className='x';x.type='button';x.textContent='×';x.setAttribute('aria-label','Remove '+s.title);
     x.addEventListener('click',ev=>{ev.stopPropagation();if(x.dataset.sure){saveMine(loadMine().filter(y=>y.id!==g.id));renderShelf();}else{x.dataset.sure='1';x.textContent='?';setTimeout(()=>{delete x.dataset.sure;x.textContent='×';},2500);}});
-    c.append(sky,t,d,x);const go=()=>{openGame(s,{id:g.id,mine:true});};
+    c.append(sky,t,d,x);
+    if(s.kind!=='shop'){const eb=document.createElement('button');eb.className='ed';eb.type='button';eb.textContent='✏️ Edit';eb.setAttribute('aria-label','Edit '+s.title);eb.addEventListener('click',ev=>{ev.stopPropagation();edOpenSaved(g.id);});c.appendChild(eb);}
+    const go=()=>{playSaved(g,s);};
     c.addEventListener('click',go);c.addEventListener('keydown',e=>{if(e.key==='Enter')go();});el.appendChild(c);}
 }
 
+// ---------- VolcanoForge: level editor, My Creations, backups, published samples ----------
+// editor/editor.js (3D level editor), editor/admin.js (owner publishing), assets/store.js (IndexedDB shared with
+// Volcano sculpt). Loaded only when needed. A level made in the editor is saved in My games as {spec, ed}: spec is
+// what the game plays, ed is the editor's copy (objects, picks).
+const ED={loading:null};
+function loadJs(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('could not load '+src));document.head.appendChild(s);});}
+function edLibs(){if(ED.loading)return ED.loading;const v='?v='+(window.GF_BUILD||'');
+  ED.loading=(async()=>{if(!window.GFStore)await loadJs('assets/store.js'+v);if(!window.GFEditor)await loadJs('editor/editor.js'+v);if(!window.GFAdmin)await loadJs('editor/admin.js'+v);})();
+  ED.loading.catch(()=>{ED.loading=null;});return ED.loading;}
+const edAdmin=()=>window.GFAdmin?GFAdmin.init({note}):null;
+async function edSave(p){
+  const s=GFEditor.toSpec(p),list=loadMine();
+  if(!p.id)p.id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  let g=list.find(x=>x.id===p.id);if(!g){g={id:p.id,created:Date.now()};list.unshift(g);}
+  g.spec=s;g.ed=p;g.updated=Date.now();
+  if(!store.set('gf-mygames',JSON.stringify(list.slice(0,40))))throw new Error('this device is out of room. Remove some games or back them up');
+  const back=loadMine().find(x=>x.id===p.id);   // never say "Saved" until it really is
+  if(!back||!back.ed||JSON.stringify(back.ed.objs)!==JSON.stringify(p.objs))throw new Error('the save could not be checked');
+  try{await GFStore.putProject({id:p.id,ed:p,spec:s,updated:Date.now()});}catch(e){console.warn('project mirror',e);}
+  renderShelf();return p;}
+async function edOpen(p,after){
+  try{await edLibs();}catch(e){note('The level editor could not load. Check the internet and try again.');return;}
+  store.set('gf-ed-open',p.id||'');$('menu').classList.add('off');topTint('#14185a');try{if(Engine.Audio.playing())Engine.Audio.stopMusic();}catch(e){}
+  try{const ed=await GFEditor.open({project:p,base:'',save:edSave,play:edPlay,close:edClose,sculpt:u=>{location.href=u;},backup:p2=>backupDownload([p2.id]),admin:edAdmin()});if(after)await after(ed);}
+  catch(e){console.error(e);note('The level editor had a problem: '+(e&&e.message||e));edClose();}}
+async function edNew(s,picks){try{await edLibs();}catch(e){note('The level editor could not load. Check the internet and try again.');return;}
+  const p=GFEditor.fromSpec(s,picks);p.title=s.title;edOpen(p,ed=>ed.note('Your level is ready! Change anything, then tap ▶ Play.',4000));}
+function edOpenSaved(id){const g=loadMine().find(x=>x.id===id);if(!g){note('That game is gone.');return;}
+  edLibs().then(()=>{const p=g.ed||Object.assign(GFEditor.fromSpec(g.spec,null),{id:g.id});p.id=g.id;edOpen(p);}).catch(()=>note('The level editor could not load. Check the internet and try again.'));}
+function edReopen(id){edOpenSaved(id);}
+function edClose(){store.set('gf-ed-open','');$('menu').classList.remove('off');setTab('mine');renderShelf();paintEdResume();topTint('#1b2648');menuMusic();}
+async function edPlay(s,p){const r=await GFStore.resolveSpec(s,'');const e=GFEditor.current();if(e)e.destroy();openGame(Engine.normalize(r),{id:p.id,mine:true,fromEd:p.id});}
+async function edWon(id){try{await edLibs();const g=loadMine().find(x=>x.id===id);if(!g||!g.ed)return;g.ed.playOk=GFEditor.specHash(GFEditor.toSpec(g.ed));await edSave(g.ed);note('You beat your own level! It\'s marked as tested ✅');}catch(e){}}
+// playing from My games: My Creations models live in IndexedDB, so turn their links into ones the game can load
+async function playSaved(g,s){let spec=s;if((g.spec.props||[]).some(q=>q&&q.u&&!/^(assets|samples)\//.test(q.u))){try{await edLibs();spec=Engine.normalize(await GFStore.resolveSpec(g.spec,''));}catch(e){}}
+  openGame(spec,{id:g.id,mine:true,ed:!!g.ed});}
+// ---- backups: one file with the games and the creations they use (models inside as base64)
+const b64of=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
+const bufOf=b=>{const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;};
+async function backupDownload(ids){try{await edLibs();}catch(e){note('Backups need the internet the first time.');return;}
+  const games=loadMine().filter(g=>!ids||ids.includes(g.id));let mc=await GFStore.list();
+  if(ids){const used=new Set();games.forEach(g=>(g.spec.props||[]).forEach(q=>{if(q&&q.u&&q.u.startsWith('mc:'))used.add(q.u.slice(3));}));mc=mc.filter(m=>used.has(m.id));}
+  const data={gameforge:'backup',v:1,at:new Date().toISOString(),games,creations:mc.map(m=>Object.assign({},m,{glb:b64of(m.glb)}))};
+  const name=(ids&&games[0]?games[0].spec.title:'GameForge backup').replace(/[^\w\- ]+/g,'').trim()||'GameForge backup';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download=name+' '+new Date().toISOString().slice(0,10)+'.gameforge.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);
+  note('Backup made: '+games.length+' game'+(games.length===1?'':'s')+', '+mc.length+' creation'+(mc.length===1?'':'s')+'. Keep the file somewhere safe.',5000);}
+async function backupRestore(file){try{await edLibs();const d=JSON.parse(await file.text());if(!d||d.gameforge!=='backup')throw new Error('that isn\'t a GameForge backup');
+  let nc=0;for(const m of d.creations||[]){const cur=await GFStore.get(m.id),buf=bufOf(m.glb);if(cur&&cur.glb&&cur.glb.byteLength===buf.byteLength)continue;await GFStore.put(Object.assign({},m,{glb:buf}));nc++;}
+  const list=loadMine();let ng=0;for(const g of d.games||[]){if(!g||!g.spec)continue;const have=list.find(x=>x.id===g.id);if(have&&JSON.stringify(have.spec)===JSON.stringify(g.spec))continue;const c=JSON.parse(JSON.stringify(g));if(have){c.id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);if(c.ed){c.ed.id=c.id;c.ed.title=(c.ed.title||'')+' (restored)';}}list.unshift(c);ng++;}
+  if(!store.set('gf-mygames',JSON.stringify(list.slice(0,40))))throw new Error('this device is out of room');renderShelf();note('Restored '+ng+' game'+(ng===1?'':'s')+' and '+nc+' creation'+(nc===1?'':'s')+'.',5000);}
+  catch(e){note('Could not restore: '+(e&&e.message||e),6000);}}
+$('bkAll').addEventListener('click',()=>backupDownload(null));
+$('bkLoad').addEventListener('click',()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.addEventListener('change',()=>{if(i.files&&i.files[0])backupRestore(i.files[0]);});i.click();});
+$('edResume').addEventListener('click',()=>{const id=store.get('gf-ed-open');if(id)edOpenSaved(id);});
+function paintEdResume(){const id=store.get('gf-ed-open'),g=id&&loadMine().find(x=>x.id===id);const b=$('edResume');if(!b)return;b.hidden=!g;if(g)b.textContent='Continue editing '+(g.spec.title||'');}
+// ---- published samples ("Try a sample"): samples/index.json in the repo, written by the owner's publish button
+async function renderPub(){const box=$('pubList');if(!box)return;let idx=null;try{const r=await fetch('samples/index.json',{cache:'no-cache'});if(r.ok)idx=await r.json();}catch(e){}
+  const L=(idx&&idx.levels||[]).filter(l=>!l.hidden);box.hidden=!L.length;box.textContent='';
+  for(const l of L){const c=document.createElement('div');c.className='pub';const im=document.createElement('img');im.alt='';im.src=l.thumb+'?v='+l.v;im.onerror=()=>{im.style.visibility='hidden';};
+    const w=document.createElement('div');const b=document.createElement('b');b.textContent=l.title;const a=document.createElement('div');a.className='acts2';
+    const pl=document.createElement('button');pl.className='pill blue';pl.type='button';pl.textContent='▶ Play';
+    const mo=document.createElement('button');mo.className='ghost';mo.type='button';mo.textContent='Make it my own';
+    a.append(pl,mo);w.append(b,a);c.append(im,w);box.appendChild(c);
+    const get=async()=>{const r=await fetch('samples/'+l.slug+'/v'+l.v+'.json',{cache:'no-cache'});if(!r.ok)throw new Error('missing');return r.json();};
+    pl.addEventListener('click',async()=>{try{const d=await get();const go=()=>openGame(Engine.normalize(d.spec),{id:null,mine:false});if(!needName(go))go();}catch(e){note('Could not load that level. Try again in a minute.');}});
+    mo.addEventListener('click',async()=>{try{await edLibs();const d=await get();const p=JSON.parse(JSON.stringify(d.project));p.id=null;p.sample=null;p.playOk=null;p.title=(p.title||l.title)+' (mine)';edOpen(p,ed=>ed.note('This is your own copy. The original stays the same.',4000));}catch(e){note('Could not copy that level. Try again in a minute.');}});}}
+// back from Volcano sculpt: ?ed=<game>&placed=<creation>&mode=place|replace|update|none&inst=<object>
+(function(){let q;try{q=new URLSearchParams(location.search);}catch(e){return;}const id=q.get('ed');if(!id)return;
+  try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+  const mc=q.get('placed'),mode=q.get('mode'),inst=q.get('inst');
+  const g=loadMine().find(x=>x.id===id);if(!g){note('Could not find that level on this device.');return;}
+  edLibs().then(()=>{const p=g.ed||Object.assign(GFEditor.fromSpec(g.spec,null),{id:g.id});p.id=g.id;
+    edOpen(p,async ed=>{if(!mc)return;const rec=await GFStore.get(mc);if(!rec){ed.note('Your creation wasn\'t saved, so there\'s nothing to place.');return;}
+      await ed.reloadMine();const o=inst&&ed.byId(inst);
+      if(mode==='replace'&&o&&o.t==='prop'){const before=ed.snapState();o.u='mc:'+rec.id;o.a=rec.id;o.name=rec.name;o.lb=rec.lb||null;if(rec.beh)o.beh=rec.beh;ed.vis(o);ed.select([o.id]);ed.commit(before);ed.note('Swapped in your '+rec.name+'!');}
+      else if(mode==='update'){ed.note('Updated '+rec.name+' everywhere it\'s used.');}
+      else if(mode!=='none'){await ed.placeAsset({id:rec.id,mine:true,name:rec.name,beh:rec.beh||'platform',lb:rec.lb||null});ed.note('Here\'s your '+rec.name+'! Move it where you want.');}});}).catch(()=>note('The level editor could not load. Check the internet and try again.'));})();
 // ---------- the tap-to-build game maker ----------
 const WORLDS={
   lava:{label:'Lava Volcano',sky:'#ffb07a',ground:'#5b3a29',floor:'lava',light:'sunset',decor:'rocks',cols:['#ffd23f','#4dabff','#ff6fae','#47d16a'],music:'chiptune',zone:'lava',blaster:'paintball',bcol:'#ffd23f',hero:'#2f6bff',foe:'robot',icon:'#ff7a1f'},
@@ -4287,7 +4420,10 @@ $('advPlay').addEventListener('click',()=>{const pr=advLoad();let n=1;for(let i=
 
 $('makeIt').addEventListener('click',()=>{
   const go=()=>{const s=generate({...pickState,title:$('gameName').value.trim().slice(0,40)||undefined,color:me.col,seed:Date.now()});
-    const id=addMine(s);openGame(s,{id,mine:true});note('Your game is ready! It\'s saved in My games.');$('hero').dataset.step='start';nameTouched=false;suggestName();};
+    $('hero').dataset.step='start';nameTouched=false;suggestName();
+    if(s.kind==='shop'){const id=addMine(s);openGame(s,{id,mine:true});note('Your game is ready! It\'s saved in My games.');return;}
+    // every other kind opens in the level editor with a playable starter level (Play is one tap away)
+    edNew(s,{...pickState});};
   if(!needName(go))go();});
 
 // ---------- optional AI ("type your own idea") ----------
@@ -4406,7 +4542,7 @@ function gfTap(m){gfTaps.unshift(new Date().toTimeString().slice(3,8)+' '+m);gfT
 function gfTapDraw(){const b=window.gfTapBox;if(b&&b.isConnected)b.textContent=b.dataset.head+'\n'+gfTaps.join('\n');}
 ['touchstart','touchend','pointerdown','pointerup','click'].forEach(ty=>{document.addEventListener(ty,e=>{if(!window.gfTapBox||!window.gfTapBox.isConnected)return;const p=e.changedTouches?e.changedTouches[0]:e;const hit=p&&p.clientX!=null?document.elementFromPoint(p.clientX,p.clientY):null;gfTap(ty+' '+gfTapDesc(e.target)+(hit&&hit!==e.target?' | on top: '+gfTapDesc(hit):'')+(p&&p.clientX!=null?' @'+Math.round(p.clientX)+','+Math.round(p.clientY):''));},true);
   window.addEventListener(ty,e=>{if(window.gfTapBox&&window.gfTapBox.isConnected&&e.defaultPrevented)gfTap('  '+ty+' was cancelled by a handler');},false);});
-function openMenu(){closeEditor();$('menu').classList.remove('off');$('bar').hidden=true;if(game)game.pause(true);renderShelf();renderAdv();paintResume();if(window.gfSpin)gfSpin();topTint('#1b2648');menuMusic();}
+function openMenu(){paintEdResume();if(current&&current.fromEd){const id=current.fromEd;if(game)game.pause(true);$('bar').hidden=true;current=null;edReopen(id);return;}closeEditor();$('menu').classList.remove('off');$('bar').hidden=true;if(game)game.pause(true);renderShelf();renderAdv();paintResume();if(window.gfSpin)gfSpin();topTint('#1b2648');menuMusic();}
 function openGame(s,cur){
   spec=s;current=cur||{id:null,mine:false};
   if(game){try{game.setSpec(s);}catch(e){console.error('switch game failed, starting fresh',e);try{game.destroy();}catch(_){}game=null;$('stage').innerHTML='';}}
@@ -4414,10 +4550,10 @@ function openGame(s,cur){
 }
 function startGame(){
   if(!spec)return;if(Engine.Audio.playing()==='arcade')Engine.Audio.stopMusic();topTint('#05060d');$('menu').classList.add('off');$('bar').hidden=false;$('ttl').textContent=spec.title;$('ttl').hidden=spec.kind==='adventure';myFinish=null;dlgClose('roomDlg');
-  if(!game){try{game=Engine.create($('stage'),spec,{onFrame:tick,onEnd:r=>{myFinish=r.win?r.time:null;},onRestart:()=>{myFinish=null;},endScreen:advEnd,endAction:m=>isPv()?(pvAgain(),true):advAction(m),onPvp:pvEvent,onPadMenu:()=>{if($('menu').classList.contains('off'))openMenu();}});}catch(e){console.error('game failed to start',e);game=null;$('stage').innerHTML='';$('menu').classList.remove('off');$('bar').hidden=true;note('Oops, that game could not start. Try another style.');return;}}
+  if(!game){try{game=Engine.create($('stage'),spec,{onFrame:tick,onEnd:r=>{myFinish=r.win?r.time:null;if(r.win&&current&&current.fromEd)edWon(current.fromEd);},onRestart:()=>{myFinish=null;},endScreen:advEnd,endAction:m=>isPv()?(pvAgain(),true):advAction(m),onPvp:pvEvent,onPadMenu:()=>{if($('menu').classList.contains('off'))openMenu();}});}catch(e){console.error('game failed to start',e);game=null;$('stage').innerHTML='';$('menu').classList.remove('off');$('bar').hidden=true;note('Oops, that game could not start. Try another style.');return;}}
   else game.pause(false);
   if(!current)current={id:null,mine:false};
-  const isAdv=!!current.adv||isPv();$('editBtn').hidden=isAdv;$('shareGame').hidden=isAdv;
+  const isAdv=!!current.adv||isPv();$('editBtn').hidden=isAdv||!!current.fromEd||!!current.ed;$('shareGame').hidden=isAdv;
   if(isPv())pvEnter();else PV.st='off';
   game.unlockAudio();buildSliders();buildSound();renderPeople();
 }
@@ -4939,7 +5075,7 @@ $('joinClose').addEventListener('click',()=>{if(net&&!net.host&&!net.got)leave('
   spec=null;isSample=true;
   let shown=Engine.normalize(Engine.demo());
   if(h.g){try{sharedSpec=Engine.normalize(await decode(h.g));shown=sharedSpec;isSample=false;soloLink=base()+'#g='+h.g;}catch(e){note('That game link looks broken. Ask for it again.');}}
-  spec=shown;showGame();spec=null;renderShelf();renderAdv();paintResume();
+  spec=shown;showGame();spec=null;renderShelf();renderAdv();paintResume();paintEdResume();renderPub();
   window.addEventListener('pageshow',paintResume);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')paintResume();});
   if(h.play==='space'){const pr=advLoad();if(DIFFS.includes(h.diff)){pr.diff=h.diff;advSave(pr);renderAdv();}
     let n=Math.max(1,Math.min(4,parseInt(h.level,10)||1));const dbg=/[?&]debug=1/.test(location.search);

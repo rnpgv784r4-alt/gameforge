@@ -216,7 +216,7 @@ function normalize(r){
     player:{speed:clamp(pl.speed,1,10,6),jump:clamp(pl.jump,1,10,6),gravity:clamp(pl.gravity,1,10,5),hp:Math.round(clamp(pl.hp,3,10,5)),color:hex(pl.color,'#ff5a36')},
     blaster:{kind:one(bl.kind,['paintball','foam','laser','snowball','bubbles'],'paintball'),color:hex(bl.color,'#ffd23f'),rate:clamp(bl.rate,1,10,5)},
     tune:{enemySpeed:clamp(tu.enemySpeed,0.2,2,1)},
-    platforms:arr(r.platforms,160).map(platN),
+    platforms:arr((Array.isArray(r.platforms)?r.platforms:[]).filter(p=>!(p&&p.prop)),160).map(platN),
     hazards:arr(r.hazards,24).map(h=>{h=h||{};return{type:one(h.type,['lava','spikes','spinner'],'spikes'),x:P(h.x),y:Y(h.y),z:P(h.z),w:clamp(h.w,0.5,30,3),d:clamp(h.d,0.5,30,3),speed:clamp(h.speed,0.2,4,1)};}),
     coins:arr(r.coins,120).map(pt).filter(Boolean),
     checkpoints:arr(r.checkpoints,12).map(pt).filter(Boolean),
@@ -239,22 +239,26 @@ function normalize(r){
   // the game use the same box. Platform-like props become platforms wearing the model; the rest become coins,
   // checkpoints, the goal or plain scenery.
   if(r.start)s.start=pt(r.start);
-  s.deco=[];s.coinMdl={};s.cpMdl={};s.goalMdl=null;
-  const U=u=>typeof u==='string'&&u.length<3000&&!/^\s*javascript:/i.test(u)?u:null;
+  // Runs again on its own output (the game normalizes a level it is given): prop platforms are dropped above and
+  // rebuilt here from s.props, and prop coins/checkpoints live in their own lists, so nothing doubles up.
+  s.props=[];s.deco=[];s.propCoins=[];s.propCps=[];s.goalMdl=null;
+  // models load only from this site (assets/, samples/, models/) or from the device (blob:), never another website
+  const U=u=>typeof u==='string'&&u.length<3000&&(/^blob:/.test(u)||/^(assets|samples|models)\/[\w\-\/.]+\.glb$/.test(u)&&!/\.\./.test(u))?u:null;
   arr(r.props,240).forEach(q=>{q=q||{};const b=Array.isArray(q.b)&&q.b.length===6?q.b.map(Number):null;if(!b||b.some(v=>!isFinite(v)))return;
     const beh=one(q.beh,PROP_BEH,'deco'),u=U(q.u),S1=v=>clamp(v,0.02,60,1);
+    const mv0=q.move&&typeof q.move==='object'?{axis:one(q.move.axis,['x','y','z'],'x'),dist:clamp(q.move.dist,0.5,10,3),speed:clamp(q.move.speed,0.1,3,1)}:null;
     const mdl=u?{u,a:txt(q.a,90,''),x:P(q.x),y:Y(q.y),z:P(q.z),ry:clamp(q.ry,-7,7,0),sx:S1(q.sx!=null?q.sx:q.s),sy:S1(q.sy!=null?q.sy:q.s),sz:S1(q.sz!=null?q.sz:q.s),tint:q.tint?hex(q.tint,'#ffffff'):null}:null;
+    s.props.push({a:txt(q.a,90,''),u:u||'',name:txt(q.name,40,''),x:P(q.x),y:Y(q.y),z:P(q.z),ry:mdl?mdl.ry:0,sx:mdl?mdl.sx:1,sy:mdl?mdl.sy:1,sz:mdl?mdl.sz:1,beh,move:mv0,tint:mdl?mdl.tint:null,b:b.slice()});
     const cx=(b[0]+b[3])/2,cz=(b[2]+b[5])/2;
     if(['platform','solid','bounce','crumble','move','danger'].includes(beh)){if(s.platforms.length>=220)return;
-      const mv=beh==='move'?(q.move&&typeof q.move==='object'?q.move:{axis:'x',dist:3,speed:1}):null;
-      const pp=platN({x:cx,y:b[4],z:cz,w:b[3]-b[0],d:b[5]-b[2],h:b[4]-b[1],color:'#ffffff',kind:beh==='bounce'?'bounce':beh==='crumble'?'crumble':'normal',move:mv});
+      const pp=platN({x:cx,y:b[4],z:cz,w:b[3]-b[0],d:b[5]-b[2],h:b[4]-b[1],color:'#ffffff',kind:beh==='bounce'?'bounce':beh==='crumble'?'crumble':'normal',move:beh==='move'?(mv0||{axis:'x',dist:3,speed:1}):null});
       pp.w=clamp(b[3]-b[0],0.2,60,1);pp.d=clamp(b[5]-b[2],0.2,60,1);pp.h=clamp(b[4]-b[1],0.05,30,1);pp.mdl=mdl;pp.hurt=beh==='danger';pp.prop=true;s.platforms.push(pp);}
-    else if(beh==='coin'){if(s.coins.length>=160)return;s.coinMdl[s.coins.length]=mdl;s.coins.push([P(cx),Y(b[4]-(b[4]-b[1])/2),P(cz)]);}
-    else if(beh==='checkpoint'){if(s.checkpoints.length>=16)return;s.cpMdl[s.checkpoints.length]=mdl;s.checkpoints.push([P(cx),Y(b[1]),P(cz)]);}
-    else if(beh==='goal'){s.goal={x:P(cx),y:Y(b[1]),z:P(cz)};s.goalMdl=mdl;if(r.win==null||r.win==='goal')s.win='goal';}
+    else if(beh==='coin'){if(s.propCoins.length<80)s.propCoins.push({p:[P(cx),Y((b[1]+b[4])/2),P(cz)],mdl});}
+    else if(beh==='checkpoint'){if(s.propCps.length<12)s.propCps.push({p:[P(cx),Y(b[1]),P(cz)],mdl});}
+    else if(beh==='goal'){s.goal={x:P(cx),y:Y(b[1]),z:P(cz)};s.goalMdl=mdl;}
     else if(mdl&&s.deco.length<200)s.deco.push(mdl);});
   if(s.win==='boss'&&!s.boss)s.win='goal';
-  if(s.win==='coins'&&!s.coins.length)s.win='goal';
+  if(s.win==='coins'&&!s.coins.length&&!s.propCoins.length)s.win='goal';
   return s;
 }
 function rng(seed){let a=0;for(const ch of String(seed))a=(a*31+ch.charCodeAt(0))|0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -927,12 +931,12 @@ function create(root,spec,hooks){
       else{const g=new T.Group();g.position.set(h.x,h.y,h.z);world.add(g);add(GEO.cyl(0.25,0.3,1.2,10),mat('#555b80'),0,0.6,0,g);
         const bar=add(GEO.box(h.w,0.4,0.4),mat('#ff4d6d'),0,0.95,0,g);hazards.push({...h,o:g,bar});}
     }
-    S.coins.forEach((c,i)=>{const o=add(GEO.tor(0.34,0.11,8,18),mat('#ffd23f',true),c[0],c[1],c[2],world,false);const m=S.coinMdl&&S.coinMdl[i];
+    S.coins.map(c=>({p:c,mdl:null})).concat(S.propCoins||[]).forEach(({p:c,mdl:m})=>{const o=add(GEO.tor(0.34,0.11,8,18),mat('#ffd23f',true),c[0],c[1],c[2],world,false);
       if(m){o.material=PROPM.inv||(PROPM.inv=new T.MeshBasicMaterial({visible:false}));propModel(m,o,c[0],c[1],c[2]);}coins.push({o,got:false});});
     for(const m of S.deco||[]){const g=new T.Group();world.add(g);propModel(m,g,0,0,0);}
-    for(const c of S.checkpoints){const g=new T.Group();g.position.set(c[0],c[1],c[2]);world.add(g);add(GEO.cyl(0.07,0.07,2.6,8),mat('#ffffff'),0,1.3,0,g);
+    for(const c of S.checkpoints.concat((S.propCps||[]).map(q=>q.p))){const g=new T.Group();g.position.set(c[0],c[1],c[2]);world.add(g);add(GEO.cyl(0.07,0.07,2.6,8),mat('#ffffff'),0,1.3,0,g);
       const fm=newMat('#47d16a');const f=add(GEO.box(1,0.6,0.06),fm,0.52,2.25,0,g);add(GEO.cyl(0.8,0.9,0.14,20),mat('#47d16a'),0,0.07,0,g);cps.push({pos:new T.Vector3(c[0],c[1]+0.01,c[2]),got:false,fm,f});}
-    (S.checkpoints||[]).forEach((c,i)=>{const m=S.cpMdl&&S.cpMdl[i];if(m){const g=new T.Group();world.add(g);propModel(m,g,0,0,0);}});
+    (S.propCps||[]).forEach(q=>{if(q.mdl){const g=new T.Group();world.add(g);propModel(q.mdl,g,0,0,0);}});
     const mk=(e,isBoss)=>{const g=makeCritter(e.type,e.color,e.size);world.add(g);const fly=e.type==='drone'||e.type==='ghost';
       const home=new T.Vector3(e.x,e.y+(fly?1.4:0),e.z);let area=null;
       for(const s of solids)if(Math.abs(s.maxY-e.y)<0.6&&e.x>=s.minX&&e.x<=s.maxX&&e.z>=s.minZ&&e.z<=s.maxZ&&s.static){area=s;break;}
