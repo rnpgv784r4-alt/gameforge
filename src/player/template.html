@@ -761,6 +761,7 @@ let saveT=0;
 function dlgOpen(id){try{$(id).showModal();}catch(e){$(id).setAttribute('open','');}}
 function dlgClose(id){try{$(id).close();}catch(e){$(id).removeAttribute('open');}}
 function note(m,ms){const el=$('note');el.textContent=m;el.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>el.classList.remove('on'),ms||4000);}
+window.addEventListener('error',e=>{try{if(typeof menuOn==='function'&&menuOn())note('Something went wrong: '+(e.message||'error')+(e.lineno?' (line '+e.lineno+')':''),9000);}catch(x){}});
 const toastMsg=note;
 function closeSheets(){}
 
@@ -985,7 +986,14 @@ function startWorld(k){pickState.world=k;if(!pickState.foeTouched)pickState.foe=
   setTimeout(()=>{const q=document.querySelectorAll('#hero .q')[1];if(q&&Math.abs(q.getBoundingClientRect().top-menu.getBoundingClientRect().top)>40)toQ(false);},700);}
 (function(){const box=$('worldCards');if(!box)return;for(const k in WORLDS){const c=document.createElement('div');c.className='wcard';c.dataset.k=k;
   c.innerHTML='<div class="wpic"></div><div class="wtxt"><h3></h3><p></p><button class="pill wgo" type="button">Create game</button></div>';
-  c.querySelector('h3').textContent=WORLDS[k].label;c.querySelector('p').textContent=WBLURB[k]||'';c.querySelector('.wgo').addEventListener('click',()=>{const go=()=>startWorld(k);if(!needName(go))go();});box.appendChild(c);}})();
+  c.querySelector('h3').textContent=WORLDS[k].label;c.querySelector('p').textContent=WBLURB[k]||'';const wgo=c.querySelector('.wgo');let wgoAt=0;
+  // act on the tap, and also on the finger lifting off the button: the home-screen app on iPhone can show the
+  // button's press and then drop the click. Any error is shown instead of failing silently.
+  const act=()=>{if(Date.now()-wgoAt<700)return;wgoAt=Date.now();try{const go=()=>{try{startWorld(k);}catch(e){note('Create game hit a problem: '+(e&&e.message||e),9000);}};if(!needName(go))go();}catch(e){note('Create game hit a problem: '+(e&&e.message||e),9000);}};
+  wgo.addEventListener('click',act);
+  let down=null;wgo.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,id:e.pointerId};});
+  wgo.addEventListener('pointerup',e=>{if(!down||e.pointerId!==down.id||e.pointerType==='mouse'){down=null;return;}const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(moved<12)act();});
+  box.appendChild(c);}})();
 // big green Play: the furthest level you can play on this difficulty
 $('pvpGo').addEventListener('click',()=>{setTab('rooms');setTimeout(()=>{const c=document.querySelector('.pvpcard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});},40);});
 $('advPlay').addEventListener('click',()=>{const pr=advLoad();let n=1;for(let i=2;i<=4;i++)if(beaten(pr,i-1))n=i;const go=()=>openAdv(n);if(!needName(go))go();});
