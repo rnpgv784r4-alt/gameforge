@@ -199,8 +199,8 @@
     const top = el('div'); say(top, prof ? `Hi ${prof.name}! What are we making today?` : 'Hi! I\'m your building buddy. What are we making today?'); b.appendChild(top);
     const st = el('div', 'fcard fhero'); st.innerHTML = `<div class="disp" style="font-size:30px">📖 Start with a story</div><p style="margin:6px 0 12px">Answer a few fun questions and I'll help you plan a whole adventure.</p><button class="bigbtn disp">Let's go!</button>`;
     $('button', st).addEventListener('click', () => story()); b.appendChild(st);
-    const sb = el('div', 'fcard'); sb.innerHTML = `<div class="disp" style="font-size:22px">🛠 Start building</div><p class="flbl" style="margin:4px 0 10px">Already know what you want? Pick a world and jump straight in.</p><button class="fghost" style="width:100%">Pick a world</button>`;
-    $('button', sb).addEventListener('click', () => { root.hidden = true; ctx.openBuilder(); }); b.appendChild(sb);
+    const sb = el('div', 'fcard'); sb.innerHTML = `<div class="disp" style="font-size:22px">🛠 Start building</div><p class="flbl" style="margin:4px 0 10px">No questions: jump straight into a lava level and make it yours.</p><button class="bigbtn disp" data-q>🌋 Start building</button><button class="fghost" data-w style="width:100%;margin-top:8px">Pick a different world</button>`;
+    $('[data-q]', sb).addEventListener('click', quickLava); $('[data-w]', sb).addEventListener('click', () => { root.hidden = true; ctx.openBuilder(); }); b.appendChild(sb);
     const cc = el('div', 'fcard'); cc.innerHTML = `<div class="disp" style="font-size:22px">⭐ Continue creating</div><div class="list" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>`;
     const list = $('.list', cc), advs = myAdvs(), games = ctx.loadMine().filter(g => g.ed && !g.ed.adv && (!prof || !g.ed.profile || g.ed.profile === prof.id)).slice(0, 6);
     advs.forEach(a => { const r = el('button', 'gamecard', `<span style="font-size:28px">🗺️</span><span style="flex:1;text-align:left">${esc(a.title)}<br><span class="flbl">${a.levels.length} levels · ${a.levels.filter(l => levelState(l).k === 'tested').length} tested</span></span>`); r.addEventListener('click', () => map(a.id)); list.appendChild(r); });
@@ -225,6 +225,17 @@
     [[false, '💬 Talk to me'], [true, '🤫 Quiet mode']].forEach(([k, n]) => { const x = el('button', B.quiet === k ? 'on' : '', n); x.addEventListener('click', () => { B.quiet = k; f.querySelectorAll('.fq button').forEach(y => y.classList.toggle('on', y === x)); }); $('.fq', f).appendChild(x); });
     $('.bigbtn', f).addEventListener('click', () => { const n = inp.value.trim().slice(0, 16); const c = check(n); if (!c.ok) { ctx.note(c.say, 5000); return; } B.name = n || 'Bolt'; LS.set('gf-buddy', B); open(); });
     b.appendChild(f);
+  }
+
+  // a short Lava Volcano starter: a safe start, one lava gap too wide to jump, and the finish flag on the other side.
+  // The one change that makes it playable: put a rock (or anything) over the lava.
+  async function quickLava() {
+    const spec = { title: 'Lava Jump', theme: { sky: '#ffb07a', ground: '#5b3a29', floor: 'lava', light: 'sunset', decor: 'rocks' }, style: 'cartoon', camera: 'third', kind: 'adventure',
+      player: { speed: 6, jump: 6, gravity: 5, hp: 5, color: '#ff5a36' }, music: 'chiptune', win: 'goal', platforms: [{ x: 0, y: 0, z: -19, w: 6, d: 6, h: 1, color: '#ffd23f', kind: 'normal', move: null }],
+      coins: [[0, 1.1, -19]], enemies: [], hazards: [], checkpoints: [], goal: { x: 0, y: 0, z: -20.5 } };
+    const p = GFEditor.fromSpec(spec, { world: 'lava', kind: 'race', level: 'easy', style: 'cartoon' }); p.title = 'Lava Jump';
+    LS.set('gf-ed-hint', { lib: 'originals', cat: 'platforms', msg: 'PIP can\'t jump over all that lava! Put a rock in the middle: grab one below, or tap ✨ Create to make your own.' });
+    root.hidden = true; await ctx.edOpen(p);
   }
 
   // ======================================================== Story Studio
@@ -366,7 +377,7 @@
   function levelState(l) {
     const g = levelGame(l); if (!g || !g.ed) return { k: 'wait', t: '⚪ Waiting to build' };
     const P = g.ed, has = t => P.objs.some(o => o.t === t), spec = GFEditor.toSpec(P);
-    if (P.playOk && P.playOk === GFEditor.specHash(spec)) return { k: 'tested', t: '🟢 Playtested' };
+    if (P.playOk && P.playOk === GFEditor.playSig(P)) return { k: 'tested', t: '🟢 Playtested' };
     const ready = has('spawn') && (has('goal') || P.objs.some(o => o.t === 'prop' && o.beh === 'goal') || (spec.win === 'boss' && P.objs.some(o => o.t === 'enemy' && o.boss)) || (spec.win === 'coins' && has('coin')));
     const touched = (P.updated || 0) > (P.created || 0) + 1500 || P.objs.length > 3;
     return ready && touched ? { k: 'ready', t: '🔵 Ready to test' } : touched ? { k: 'build', t: '🟡 Under construction' } : { k: 'wait', t: '⚪ Waiting to build' };
@@ -384,16 +395,22 @@
     ];
     if (l.boss) t.push({ k: 'boss', t: 'Put the boss where the big fight happens', done: objs.some(o => o.t === 'enemy' && o.boss), hint: { lib: 'originals', cat: 'enemies' } }, { k: 'cp', t: 'Add a checkpoint before the boss (a safe place to practise)', done: objs.some(o => o.t === 'cp') || props.some(o => o.beh === 'checkpoint'), hint: { lib: 'originals', cat: 'interactive' } });
     else t.push({ k: 'goal', t: 'Put the goal flag at the end', done: objs.some(o => o.t === 'goal') || props.some(o => o.beh === 'goal'), hint: { lib: 'originals', cat: 'interactive' } });
-    t.push({ k: 'path', t: 'Make every jump green or yellow', done: !!res && res.level.st !== 'red' && res.level.st !== 'gray' }, { k: 'test', t: 'Play your level all the way to the end', done: !!P && !!P.playOk && P.playOk === GFEditor.specHash(spec), play: true });
+    t.push({ k: 'path', t: 'Make every jump green or yellow', done: !!res && res.level.st !== 'red' && res.level.st !== 'gray' }, { k: 'test', t: 'Play your level all the way to the end', done: !!P && !!P.playOk && P.playOk === GFEditor.playSig(P), play: true });
     return t;
   }
-  function map(id, fresh) {
+  async function map(id, fresh) {
+    await GFEditor.refreshVersions();
     const adv = LS.get('gf-advs', []).find(a => a.id === id); if (!adv) { open(); return; }
     const b = shell(adv.title, open);
+    // one clear next action: the first unfinished job of the first level that isn't playtested
+    const ni = adv.levels.findIndex(l => levelState(l).k !== 'tested'), nt = ni >= 0 ? tasks(adv, ni).find(x => !x.done) : null;
+    if (nt) { const nx = el('button', 'bigbtn disp', `👉 Next: ${esc(nt.t)}`); nx.style.fontSize = '18px'; nx.addEventListener('click', () => build(adv, ni, nt)); b.appendChild(nx); }
+    const hb = el('button', 'fghost', '🤖 Hint'); hb.style.alignSelf = 'flex-start';
     const talk = el('div'); const done = adv.levels.filter(l => levelState(l).k === 'tested').length;
     let nextI = adv.levels.findIndex(l => levelState(l).k !== 'tested');
+    hb.addEventListener('click', () => say(talk, nt ? `Level ${ni + 1}, ${adv.levels[ni].name}: ${nt.t}. ${nt.ways ? 'Grab one from the library, Remix one, or make your own in ✨ Create.' : nt.play ? 'Tap ▶ Play and reach the end.' : ''}` : 'Everything is built and tested. Hand the iPad to a grown-up and play it together!'));
     say(talk, fresh ? `Your adventure has ${adv.levels.length} levels! Tap level ${nextI + 1} to start building.` : done === adv.levels.length ? 'Every level is playtested. You made a whole game!' : `Next up: ${adv.levels[nextI].name}. ${tasks(adv, nextI).find(x => !x.done)?.t || ''}`, !fresh);
-    b.appendChild(talk);
+    b.appendChild(talk); b.appendChild(hb);
     const syn = el('div', 'fcard'); syn.innerHTML = `<p style="margin:0">${esc(adv.bp.synopsis)}</p>`; b.appendChild(syn);
     const m = el('div', 'map');
     adv.levels.forEach((l, i) => {
@@ -527,7 +544,7 @@
     const games = ctx.loadMine().filter(g => g.ed && (g.ed.profile === p.id || (!g.ed.profile && fam.profiles[0].id === p.id)));
     let mc = []; try { mc = await GFStore.list(); } catch (e) {}
     const tm = LS.get('gf-time', {}), today = new Date().toISOString().slice(0, 10), t = (tm[today] || {})[p.id] || {};
-    const tested = games.filter(g => g.ed.playOk && g.ed.playOk === GFEditor.specHash(GFEditor.toSpec(g.ed))).length;
+    const tested = games.filter(g => g.ed.playOk && g.ed.playOk === GFEditor.playSig(g.ed)).length;
     box.innerHTML = `<p class="flbl">${games.length} game${games.length === 1 ? '' : 's'} · ${tested} level${tested === 1 ? '' : 's'} beaten by their maker · ${mc.length} creation${mc.length === 1 ? '' : 's'} · today: ${Math.round((t.create || 0) / 60)} min creating, ${Math.round((t.play || 0) / 60)} min playing</p>`;
     games.slice(0, 8).forEach(g => {
       const r = el('div', 'gamecard'); r.innerHTML = `<span style="flex:1">🎮 ${esc(g.spec.title)}</span><button class="fghost" data-pl>▶</button>`;
@@ -568,6 +585,6 @@
   function timeLeft(kind) { const p = perm(); if (!p) return Infinity; const lim = { play: p.playMin, create: p.createMin, multi: p.multiMin }[kind] || 0; if (!lim) return Infinity; const id = LS.get('gf-perm', {}).profile || 'all', day = new Date().toISOString().slice(0, 10), tm = LS.get('gf-time', {}); return lim * 60 - (((tm[day] || {})[id] || {})[kind] || 0); }
 
   async function init(c) { ctx = c; try { await loadFam(); mirror(); } catch (e) {} return api; }
-  const api = { init, open, story, map, parentGate, allowed, check, tick, timeLeft, robotSvg, buddy, makeBlueprint, createAdventure, tasks, levelState, Q, PRESETS, SETTINGS, _fam: () => fam };
+  const api = { init, open, story, map, quickLava, parentGate, allowed, check, tick, timeLeft, robotSvg, buddy, makeBlueprint, createAdventure, tasks, levelState, Q, PRESETS, SETTINGS, _fam: () => fam };
   window.GFForge = api;
 })();

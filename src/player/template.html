@@ -6,7 +6,7 @@
 <title>Game Forge</title>
 <script>
 // Debug box: add ?debug=1 to the address to see errors and the build version on screen.
-window.GF_BUILD='2026-12-20h';
+window.GF_BUILD='2026-12-20i';
 (function(){var on=/[?&]debug=1/.test(location.search),log=[],box=null;
 function show(){if(!on)return;if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;max-width:70vw;max-height:40vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.35 Menlo,monospace;border-radius:10px;white-space:pre-wrap;pointer-events:auto';(document.body||document.documentElement).appendChild(box);}box.textContent='Build '+window.GF_BUILD+'\n'+log.slice(-14).join('\n');}
 function add(t){log.push(String(t).slice(0,400));if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}
@@ -880,6 +880,7 @@ function renderShelf(){
     const x=document.createElement('button');x.className='x';x.type='button';x.textContent='×';x.setAttribute('aria-label','Remove '+s.title);
     x.addEventListener('click',ev=>{ev.stopPropagation();if(x.dataset.sure){saveMine(loadMine().filter(y=>y.id!==g.id));renderShelf();}else{x.dataset.sure='1';x.textContent='?';setTimeout(()=>{delete x.dataset.sure;x.textContent='×';},2500);}});
     c.append(sky,t,d,x);
+    {const bk=JSON.parse(store.get('gf-backups')||'{}');const sv=document.createElement('small');sv.className='svd';sv.textContent=g.ed?(bk[g.id]?'💾 On this iPad · ☁︎ Backed up '+new Date(bk[g.id]).toLocaleDateString():'💾 Saved on this iPad'):'';if(sv.textContent)c.appendChild(sv);}
     if(s.kind!=='shop'){const eb=document.createElement('button');eb.className='ed';eb.type='button';eb.textContent='✏️ Edit';eb.setAttribute('aria-label','Edit '+s.title);eb.addEventListener('click',ev=>{ev.stopPropagation();edOpenSaved(g.id);});c.appendChild(eb);}
     const go=()=>{playSaved(g,s);};
     c.addEventListener('click',go);c.addEventListener('keydown',e=>{if(e.key==='Enter')go();});el.appendChild(c);}
@@ -936,8 +937,8 @@ function edOpenSaved(id){const g=loadMine().find(x=>x.id===id);if(!g){note('That
   edLibs().then(()=>{const p=g.ed||Object.assign(GFEditor.fromSpec(g.spec,null),{id:g.id});p.id=g.id;edOpen(p);}).catch(()=>note('The level editor could not load. Check the internet and try again.'));}
 function edReopen(id){edOpenSaved(id);}
 function edClose(){store.set('gf-ed-open','');$('menu').classList.remove('off');setTab('mine');renderShelf();paintEdResume();topTint('#1b2648');menuMusic();}
-async function edPlay(s,p){const r=await GFStore.resolveSpec(s,'');const e=GFEditor.current();if(e)e.destroy();openGame(Engine.normalize(r),{id:p.id,mine:true,fromEd:p.id});}
-async function edWon(id){try{await edLibs();const g=loadMine().find(x=>x.id===id);if(!g||!g.ed)return;g.ed.playOk=GFEditor.specHash(GFEditor.toSpec(g.ed));await edSave(g.ed);note('You beat your own level! It\'s marked as tested ✅');}catch(e){}}
+async function edPlay(s,p,o){const r=await GFStore.resolveSpec(s,'');const e=GFEditor.current();if(e)e.destroy();openGame(Engine.normalize(r),{id:p.id,mine:true,fromEd:p.id,partial:!!(o&&o.partial)});if(o&&o.partial)note('Try this jump! (Menu takes you back to your level.)',3500);}
+async function edWon(id){try{await edLibs();const g=loadMine().find(x=>x.id===id);if(!g||!g.ed)return;await GFEditor.refreshVersions();g.ed.playOk=GFEditor.playSig(g.ed);await edSave(g.ed);note('You beat your own level! It\'s marked as tested ✅');}catch(e){}}
 // playing from My games: My Creations models live in IndexedDB, so turn their links into ones the game can load
 async function playSaved(g,s){let spec=s;if((g.spec.props||[]).some(q=>q&&q.u&&!/^(assets|samples)\//.test(q.u))){try{await edLibs();spec=Engine.normalize(await GFStore.resolveSpec(g.spec,''));}catch(e){}}
   openGame(spec,{id:g.id,mine:true,ed:!!g.ed});}
@@ -949,8 +950,12 @@ async function backupDownload(ids){try{await edLibs();}catch(e){note('Backups ne
   if(ids){const used=new Set();games.forEach(g=>(g.spec.props||[]).forEach(q=>{if(q&&q.u&&q.u.startsWith('mc:'))used.add(q.u.slice(3));}));mc=mc.filter(m=>used.has(m.id));}
   const data={gameforge:'backup',v:1,at:new Date().toISOString(),games,creations:mc.map(m=>Object.assign({},m,{glb:b64of(m.glb)}))};
   const name=(ids&&games[0]?games[0].spec.title:'GameForge backup').replace(/[^\w\- ]+/g,'').trim()||'GameForge backup';
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download=name+' '+new Date().toISOString().slice(0,10)+'.gameforge.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);
-  note('Backup made: '+games.length+' game'+(games.length===1?'':'s')+', '+mc.length+' creation'+(mc.length===1?'':'s')+'. Keep the file somewhere safe.',5000);}
+  const fname=name+' '+new Date().toISOString().slice(0,10)+'.gameforge.json',blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  const what=games.length+' game'+(games.length===1?'':'s')+', '+mc.length+' creation'+(mc.length===1?'':'s');
+  let file=null;try{file=new File([blob],fname,{type:'application/json'});}catch(e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fname});const bk=JSON.parse(store.get('gf-backups')||'{}');games.forEach(g=>{bk[g.id]=Date.now();});store.set('gf-backups',JSON.stringify(bk));renderShelf();note('Backed up ✓ '+what+'. Saved where you chose (like Files or iCloud Drive).',6000);}catch(e){note(e&&e.name==='AbortError'?'Backup cancelled: nothing was saved.':'Backup didn\'t finish: '+(e&&e.message||e),5000);}return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);
+  note('Backup file downloaded ('+what+'). Move it from Downloads to iCloud Drive or a computer to keep it safe.',6000);}
 async function backupRestore(file){try{await edLibs();const d=JSON.parse(await file.text());if(!d||d.gameforge!=='backup')throw new Error('that isn\'t a GameForge backup');
   let nc=0;for(const m of d.creations||[]){const cur=await GFStore.get(m.id),buf=bufOf(m.glb);if(cur&&cur.glb&&cur.glb.byteLength===buf.byteLength)continue;await GFStore.put(Object.assign({},m,{glb:buf}));nc++;}
   const list=loadMine();let ng=0;for(const g of d.games||[]){if(!g||!g.spec)continue;const have=list.find(x=>x.id===g.id);if(have&&JSON.stringify(have.spec)===JSON.stringify(g.spec))continue;const c=JSON.parse(JSON.stringify(g));if(have){c.id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);if(c.ed){c.ed.id=c.id;c.ed.title=(c.ed.title||'')+' (restored)';}}list.unshift(c);ng++;}
@@ -1237,7 +1242,7 @@ function openGame(s,cur){
 function startGame(){
   if(!spec)return;
   if(window.GFForge&&current&&!current.fromEd&&!current.adv&&GFForge.timeLeft('play')<=0){note('That\'s all the playing time for today. You can still create!',5000);return;}if(Engine.Audio.playing()==='arcade')Engine.Audio.stopMusic();topTint('#05060d');$('menu').classList.add('off');$('bar').hidden=false;$('ttl').textContent=spec.title;$('ttl').hidden=spec.kind==='adventure';myFinish=null;dlgClose('roomDlg');
-  if(!game){try{game=Engine.create($('stage'),spec,{onFrame:tick,onEnd:r=>{myFinish=r.win?r.time:null;if(r.win&&current&&current.fromEd)edWon(current.fromEd);},onRestart:()=>{myFinish=null;},endScreen:advEnd,endAction:m=>isPv()?(pvAgain(),true):advAction(m),onPvp:pvEvent,onPadMenu:()=>{if($('menu').classList.contains('off'))openMenu();}});}catch(e){console.error('game failed to start',e);game=null;$('stage').innerHTML='';$('menu').classList.remove('off');$('bar').hidden=true;note('Oops, that game could not start. Try another style.');return;}}
+  if(!game){try{game=Engine.create($('stage'),spec,{onFrame:tick,onEnd:r=>{myFinish=r.win?r.time:null;if(r.win&&current&&current.fromEd&&!current.partial)edWon(current.fromEd);},onRestart:()=>{myFinish=null;},endScreen:advEnd,endAction:m=>isPv()?(pvAgain(),true):advAction(m),onPvp:pvEvent,onPadMenu:()=>{if($('menu').classList.contains('off'))openMenu();}});}catch(e){console.error('game failed to start',e);game=null;$('stage').innerHTML='';$('menu').classList.remove('off');$('bar').hidden=true;note('Oops, that game could not start. Try another style.');return;}}
   else game.pause(false);
   if(!current)current={id:null,mine:false};
   const isAdv=!!current.adv||isPv();$('editBtn').hidden=isAdv||!!current.fromEd||!!current.ed;$('shareGame').hidden=isAdv;

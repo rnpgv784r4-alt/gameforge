@@ -201,9 +201,9 @@
         body.innerHTML = `<p>For the GameForge owner. Publishing changes what <b>every</b> player sees in Try a sample, so GitHub checks that you're allowed to change the game.</p>
 <p class="elbl">Type the admin password you set on the GameForge server. The server holds the GitHub key, so it never sits in this browser.</p>
 <div class="erow"><input type="password" data-w placeholder="Admin password" autocomplete="current-password"></div><div class="erow"><button class="ebig" data-inw>Unlock</button></div>
-<details><summary class="elbl">Advanced: use a GitHub token on this device instead</summary><div class="erow"><input type="password" data-g placeholder="github_pat_…" autocomplete="off"></div><div class="erow"><button class="eghost" data-in>Unlock with GitHub</button></div></details><p class="elbl err"></p>`;
+${/ghtoken/.test(location.hash) || tok() ? '' : '<!--'}<details><summary class="elbl">Advanced (owner's own device only): use a GitHub token</summary><div class="erow"><input type="password" data-g placeholder="github_pat_…" autocomplete="off"></div><div class="erow"><button class="eghost" data-in>Unlock with GitHub</button></div></details>${/ghtoken/.test(location.hash) || tok() ? '' : '-->'}<p class="elbl err"></p>`;
         $('[data-inw]', body).addEventListener('click', async () => { const t = $('[data-w]', body).value; $('.err', body).textContent = 'Checking with the GameForge server…'; try { await signInWorker(t); close(); sheet(ed); } catch (e) { $('.err', body).textContent = '⚠️ ' + e.message; } });
-        $('[data-in]', body).addEventListener('click', async () => { const t = $('[data-g]', body).value.trim(); $('.err', body).textContent = 'Checking with GitHub…'; try { await signIn(t); close(); sheet(ed); } catch (e) { $('.err', body).textContent = '⚠️ ' + e.message; } });
+        const gi = $('[data-in]', body); if (gi) gi.addEventListener('click', async () => { const t = $('[data-g]', body).value.trim(); $('.err', body).textContent = 'Checking with GitHub…'; try { await signIn(t); close(); sheet(ed); } catch (e) { $('.err', body).textContent = '⚠️ ' + e.message; } });
         return;
       }
       const res = ed.check();

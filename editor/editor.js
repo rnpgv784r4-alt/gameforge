@@ -95,6 +95,9 @@
     if (s.win === 'boss' && !s.boss) s.win = 'goal';
     return s;
   }
+  const MCV = {};
+  async function refreshVersions() { try { for (const r of await GFStore.list()) MCV[r.id] = r.v + ':' + (r.glb ? r.glb.byteLength : 0); } catch (e) {} }
+  function playSig(P) { const s = toSpec(P), used = [...new Set((s.props || []).filter(q => q.u && q.u.startsWith('mc:')).map(q => q.u.slice(3)))].sort(); return specHash(s) + '|' + used.map(id => id + '@' + (MCV[id] || '?')).join(','); }
   const specHash = s => { const j = JSON.stringify(s); let h = 0; for (let i = 0; i < j.length; i++) h = (h * 31 + j.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 
   // ---------------------------------------------------------------- the jump check
@@ -143,9 +146,9 @@
       if ((up.one > 0 && gap <= up.one) || (up.two > 0 && gap <= up.two * 0.92)) return 2;
       return 0;
     };
-    let best = new Map(); // surface -> 1 easy, 2 tricky
+    let best = new Map(), order = new Map(); // surface -> 1 easy, 2 tricky; order = when the search first reached it
     if (spawn) {
-      best.set(spawn, 1);
+      best.set(spawn, 1); order.set(spawn, 0);
       const q = [spawn];
       while (q.length) {
         const a = q.shift(), la = best.get(a);
@@ -154,7 +157,7 @@
           let l = level(a, b);
           if (!l) continue;
           l = Math.max(l, la, b.moving ? 2 : 1);
-          if (!best.has(b) || best.get(b) > l) { best.set(b, l); q.push(b); }
+          if (!best.has(b) || best.get(b) > l) { if (!order.has(b)) order.set(b, order.size); best.set(b, l); q.push(b); }
         }
       }
     }
@@ -169,12 +172,13 @@
       if (!spawn) it = { st: 'gray', msg: 'Put PIP\'s start in the level so I can check this.' };
       else if (!l) {
         const dh = src ? s.top - src.top : 0, R = reachDist(PH, dh);
-        it = { st: 'red', msg: src && R.peak < dh ? 'Too high! PIP can\'t jump that high.' : 'PIP can\'t jump that far! Move this a little closer.', fix: 'reach', src: src && src.o.id };
+        const what = s.o.t === 'prop' ? 'this ' + String(s.o.name || 'rock').replace(/^my /i, '').toLowerCase() : 'this platform';
+        it = { st: 'red', msg: src && R.peak < dh ? `Too high! Move ${what} a little lower.` : `PIP can't jump that far! Move ${what} a little closer.`, fix: 'reach', src: src && src.o.id };
       }
       else if (s.size < 0.6) it = { st: 'red', msg: 'This needs a bigger landing spot.', fix: 'size' };
       else if (s.size < 1.1) it = { st: 'yellow', msg: 'This platform needs a bigger landing spot.', fix: 'size' };
-      else if (s.moving) it = { st: 'yellow', msg: 'Moving! PIP needs good timing. Test it in Play.' };
-      else if (l === 2) it = { st: 'yellow', msg: 'Tricky jump: PIP needs a double jump or a dash. Test it!', fix: 'reach', src: src && src.o.id };
+      else if (s.moving) it = { st: 'yellow', msg: 'Try this jump! It moves, so time it.' };
+      else if (l === 2) it = { st: 'yellow', msg: 'Try this jump! PIP may need a double jump or a dash.', fix: 'reach', src: src && src.o.id };
       else it = { st: 'green', msg: s.beh === 'bounce' ? 'Bouncy! PIP can reach it.' : 'PIP can reach this.' };
       if (it.st === 'green' && s.beh === 'crumble') it.msg = 'PIP can reach it. It falls after he lands, so keep moving!';
       items[s.o.id] = it;
@@ -205,10 +209,10 @@
     if (!spawn) lv = { st: 'red', msg: 'Put PIP\'s start in your level.' };
     else if (!needs.length) lv = { st: 'red', msg: spec.win === 'coins' ? 'Add some coins to collect!' : 'Add a goal flag so PIP can finish!' };
     else if (needs.some(n => n[1].st === 'red')) lv = { st: 'red', msg: needs.find(n => n[1].st === 'red')[0] === 'goal' ? 'Can you make another path to the finish?' : 'PIP can\'t reach everything he needs yet.' };
-    else if (needs.some(n => n[1].st !== 'green' || n[1].path === 2)) lv = { st: 'yellow', msg: 'PIP can probably finish, with some tricky jumps. Test it!' };
+    else if (needs.some(n => n[1].st !== 'green' || n[1].path === 2)) lv = { st: 'yellow', msg: 'Try it! Some jumps are tricky, so play to see if PIP makes them.' };
     else lv = { st: 'green', msg: 'PIP can reach the finish! (Play it to be sure.)' };
-    lv.tested = P.playOk && P.playOk === specHash(spec);
-    return { level: lv, items, PH, surf, best };
+    lv.tested = !!P.playOk && P.playOk === playSig(P);
+    return { level: lv, items, PH, surf, best, order };
   }
 
   // ---------------------------------------------------------------- styles
@@ -296,7 +300,7 @@
 <div class="top"><button class="tb" data-a="done" aria-label="Done">←</button><button class="tb ettl disp" data-a="rename"></button>
 <button class="tb" data-a="undo" aria-label="Undo">↶</button><button class="tb" data-a="redo" aria-label="Redo">↷</button><button class="tb" data-a="menu" aria-label="More">⚙︎</button><button class="tb eplay disp" data-a="play" style="flex:0 0 auto;min-width:78px">▶ Play</button></div>
 <div class="modes disp"><button data-m="build" class="on">🛠 Build</button><button data-m="create">✨ Create</button><button data-m="play">▶ Play</button></div>
-<div class="stage"><canvas class="main"></canvas><div class="lvl"><button class="echip" data-a="issues"><span class="edot st-gray"></span><span class="lmsg">Checking…</span></button><span class="echip saved"></span></div><div class="enote"></div><div class="panel"></div></div>`;
+<div class="stage"><canvas class="main"></canvas><div class="lvl"><button class="echip" data-a="hint" aria-label="Hint" style="flex:0 0 auto">🤖</button><button class="echip" data-a="issues"><span class="edot st-gray"></span><span class="lmsg">Checking…</span></button><span class="echip saved"></span></div><div class="enote"></div><div class="panel"></div></div>`;
     document.body.appendChild(root);
     ed.root = root;
     const canvas = $('canvas.main', root), stage = $('.stage', root), panel = $('.panel', root), noteEl = $('.enote', root);
@@ -636,7 +640,7 @@
       ed.res = check(P);
       if (lastSt && lastSt !== ed.res.level.st) buddyNote(ed.res.level.st === 'green' ? 'Nice! PIP can make it all the way now.' : ed.res.level.st === 'red' ? ed.res.level.msg + ' Tap a red ✕ to see why.' : ed.res.level.msg, 4500, true);
       lastSt = ed.res.level.st;
-      const lv = ed.res.level, chip = $('.lvl .echip', root);
+      const lv = ed.res.level, chip = $('.lvl [data-a=issues]', root);
       chip.querySelector('.edot').className = 'edot st-' + lv.st;
       chip.querySelector('.lmsg').textContent = (lv.tested ? '✅ Played to the end! ' : '') + lv.msg;
       paintDots(); if (sel.size) renderPanel(true); arcs();
@@ -648,7 +652,7 @@
       queueCheck(); clearTimeout(saveT); saveT = setTimeout(save, 1500); savedLabel('Not saved yet');
     }
     ed.changed = changed;
-    function savedLabel(t) { $('.saved', root).textContent = t; }
+    function savedLabel(t) { $('.saved', root).textContent = t === 'Saved ✓' ? 'Saved on this iPad ✓' : t; }
     function plain() { const c = Object.assign({}, P); c.objs = P.objs.map(o => { const k = Object.assign({}, o); delete k.g; return k; }); return c; }
     ed.plain = plain;
     async function save() {
@@ -705,7 +709,8 @@
       if (live) { fromGroupTemp(o); res = check(P); restoreTemp(o); }
       const it = res.items[o.id]; if (!it) { need(); return; }
       const tb = live ? aabbOfGroup(o) : aabb(o);
-      const srcs = []; for (const [sf] of res.best) if (sf.o.id !== o.id) srcs.push(sf);
+      const me = res.surf.find(sf => sf.o.id === o.id), mo = me && res.order && res.order.has(me) ? res.order.get(me) : Infinity;
+      const srcs = []; for (const [sf] of res.best) if (sf.o.id !== o.id && (!res.order || (res.order.get(sf) ?? 0) < mo)) srcs.push(sf);
       let bs = null, bg = 1e9; for (const sf of srcs) { const g = gapXZ(sf.b, tb) + Math.max(0, tb[4] - sf.top) * 0.6; if (g < bg) { bg = g; bs = sf; } }
       if (!bs) { need(); return; }
       const col = { green: '#47d16a', yellow: '#ffd23f', red: '#ff4d4d', gray: '#b8bcc8' }[it.st];
@@ -852,6 +857,7 @@
         r1.appendChild(act('⬇︎', 'Drop', () => dropSel()));
         if (o.t !== 'spawn' && o.t !== 'goal') r1.appendChild(act('⧉', 'Copy', () => dup()));
         if (o.t !== 'spawn') r1.appendChild(act('🗑', 'Delete', () => del(), 'warn'));
+        if (one && it && it.st !== 'gray' && o.t !== 'spawn') r1.appendChild(act('▶', 'Try this jump', () => tryHere(o)));
       }
       r1.appendChild(act(locked ? '🔓' : '🔒', locked ? 'Unlock' : 'Lock', () => { const before = snapState(); const v = !locked; s.forEach(q => q.lock = v); commit(before); outline(); attach(); renderPanel(); note(v ? 'Locked: it won\'t move by accident.' : 'Unlocked.'); }));
       panel.appendChild(r1);
@@ -1091,6 +1097,23 @@ ${!a.engine && a.creator ? `<p class="elbl">By ${esc(a.creator)} · ${esc(String
         }));
       });
     }
+    // tap the level status: go straight to the worst jump (select it, swing the camera there); tap again for the list
+    let lastFocus = null;
+    function focusProblem() {
+      const r = ed.res; if (!r) return;
+      const bad = P.objs.filter(o => r.items[o.id] && r.items[o.id].st === 'red').concat(P.objs.filter(o => r.items[o.id] && r.items[o.id].st === 'yellow'));
+      if (!bad.length || (lastFocus && sel.has(lastFocus))) { lastFocus = null; issuesSheet(); return; }
+      const o = bad[0]; lastFocus = o.id; select([o.id]); C.tgt.set(o.x, o.y, o.z); C.dist = Math.min(C.dist, 22); placeCam(); buddyNote(r.items[o.id].msg, 5000);
+    }
+    // Bolt's hint, on demand (works in quiet mode too: quiet only stops tips nobody asked for)
+    function hint() {
+      const r = ed.res, o = r && P.objs.find(x => r.items[x.id] && r.items[x.id].st === 'red') || r && P.objs.find(x => r.items[x.id] && r.items[x.id].st === 'yellow');
+      if (o) { select([o.id]); C.tgt.set(o.x, o.y, o.z); placeCam(); buddyNote(r.items[o.id].msg + (r.items[o.id].fix ? ' Tap 💡 Show me how to fix it.' : ' Tap ▶ Try this jump.'), 7000); return; }
+      if (r && r.level.st === 'red') { buddyNote(r.level.msg, 7000); return; }
+      if (r && !r.level.tested) { buddyNote('Everything looks reachable! Tap ▶ Play and get PIP to the flag.', 6000); return; }
+      buddyNote('You beat your own level! Try adding a rock you made: ✨ Create → Create New Element.', 6000);
+    }
+    ed.hint = hint; ed.focusProblem = focusProblem;
     function issuesSheet() {
       const r = ed.res; if (!r) return;
       const bad = P.objs.filter(o => r.items[o.id] && (r.items[o.id].st === 'red' || r.items[o.id].st === 'yellow'));
@@ -1265,13 +1288,26 @@ ${s && s.t === 'prop' ? `<button class="eopt" data-k="remix"><b>🎨</b><span>Re
       opts.play(toSpec(P), plain());
     }
     ed.play = play;
+    async function tryHere(o) {
+      const r = ed.res; if (!r) return; const tb = aabb(o); let bs = null, bg = 1e9;
+      const me = r.surf.find(sf => sf.o.id === o.id), mo = me && r.order.has(me) ? r.order.get(me) : Infinity;
+      for (const [sf] of r.best) { if (sf.o.id === o.id || (r.order.get(sf) ?? 0) >= mo) continue; const g = gapXZ(sf.b, tb) + Math.max(0, tb[4] - sf.top) * 0.6; if (g < bg) { bg = g; bs = sf; } }
+      if (!bs) { buddyNote('First give PIP a way to get near here.', 5000); return; }
+      const ok = await save(); if (!ok) return;
+      // start a short run-up back from the edge PIP jumps off (inside that surface), facing the jump
+      const spec = toSpec(P), ex = Math.max(bs.b[0] + 0.5, Math.min(bs.b[3] - 0.5, (tb[0] + tb[3]) / 2)), ez = Math.max(bs.b[2] + 0.5, Math.min(bs.b[5] - 0.5, (tb[2] + tb[5]) / 2));
+      const mx = (bs.b[0] + bs.b[3]) / 2, mz = (bs.b[2] + bs.b[5]) / 2, dl = Math.hypot(mx - ex, mz - ez) || 1, run = Math.min(2.5, dl), cx = ex + (mx - ex) / dl * run, cz = ez + (mz - ez) / dl * run;
+      spec.start = [r2(cx), r2(bs.top), r2(cz), bs.o.t === 'spawn' ? 0 : 1];
+      opts.play(spec, plain(), { partial: true });
+    }
+    ed.tryHere = tryHere;
 
     root.addEventListener('click', e => {
       const b = e.target.closest('[data-a],[data-m]'); if (!b || !root.contains(b)) return;
       const a = b.dataset.a, m = b.dataset.m;
       if (a === 'done') ed.close();
       else if (a === 'undo') doUndo(); else if (a === 'redo') doRedo();
-      else if (a === 'menu') menuSheet(); else if (a === 'issues') issuesSheet(); else if (a === 'rename') renameSheet();
+      else if (a === 'menu') menuSheet(); else if (a === 'hint') hint(); else if (a === 'issues') focusProblem(); else if (a === 'rename') renameSheet();
       else if (a === 'play' || m === 'play') play();
       else if (m === 'create') createSheet();
       else if (m === 'build') { select([]); }
@@ -1291,6 +1327,7 @@ ${s && s.t === 'prop' ? `<button class="eopt" data-k="remix"><b>🎨</b><span>Re
       for (const o of P.objs) vis(o);
       runCheck(); savedLabel(P.id ? 'Saved ✓' : 'Not saved yet');
       savedHash = P.id ? specHash(plain().objs) : null;
+      await refreshVersions(); runCheck();
       try { await loadLibs(); initTC(); } catch (e) { note('Some editing tools could not load. Check the internet.', 5000); }
       await loadLib();
       if (!P.id) save();
@@ -1330,5 +1367,5 @@ ${s && s.t === 'prop' ? `<button class="eopt" data-k="remix"><b>🎨</b><span>Re
     return w;
   }
 
-  window.GFEditor = { open, fromSpec, toSpec, check, aabb, specHash, reachDist, glbInfo, budget, snapThumb, loadLibs, current: () => E, BEH };
+  window.GFEditor = { open, fromSpec, toSpec, check, aabb, specHash, playSig, refreshVersions, reachDist, glbInfo, budget, snapThumb, loadLibs, current: () => E, BEH };
 })();

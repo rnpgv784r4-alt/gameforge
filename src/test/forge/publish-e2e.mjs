@@ -37,7 +37,7 @@ async function mkctx() {
   return ctx;
 }
 const ctx = await mkctx(); const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-await page.goto('http://gf.test/'); await page.waitForTimeout(1200);
+await page.goto('http://gf.test/#ghtoken'); await page.waitForTimeout(1200);
 await page.evaluate(() => { document.querySelector('#tabs [data-t=build]').click(); document.querySelector('.wcard[data-k=lava] .wgo').click(); }); await page.waitForTimeout(400);
 await page.evaluate(() => document.getElementById('makeIt').click());
 await page.waitForFunction(() => window.GFEditor && GFEditor.current() && GFEditor.current().catalog(), null, { timeout: 20000 });
@@ -52,9 +52,9 @@ await page.evaluate(() => { document.querySelector('#gfEd .sheet [data-g]').valu
 const gate = await page.evaluate(() => ({ dis: document.querySelector('#gfEd .sheet [data-pub]').disabled, txt: document.querySelector('#gfEd .sheet .body').textContent }));
 ok('publish is locked until the level is played to the end', gate.dis && /play this version/i.test(gate.txt), gate.dis);
 // play it "to the end": mark this exact version as won (what the game's win hook does)
-await page.evaluate(async () => { const e = GFEditor.current(); e.P.playOk = GFEditor.specHash(e.toSpec()); e.runCheck(); document.querySelector('#gfEd .sheet [data-x]').click(); });
+await page.evaluate(async () => { const e = GFEditor.current(); e.P.playOk = GFEditor.playSig(e.P); e.runCheck(); document.querySelector('#gfEd .sheet [data-x]').click(); });
 await page.evaluate(() => GFEditor.current().P.objs.filter(o => o.t === 'plat').forEach(o => { o.move = null; })); // make sure the level is not red for publishing
-await page.evaluate(() => { const e = GFEditor.current(); e.P.playOk = GFEditor.specHash(e.toSpec()); e.runCheck(); GFAdmin.init({}).sheet(e); }); await page.waitForTimeout(1200);
+await page.evaluate(() => { const e = GFEditor.current(); e.P.playOk = GFEditor.playSig(e.P); e.runCheck(); GFAdmin.init({}).sheet(e); }); await page.waitForTimeout(1200);
 const lv = await page.evaluate(() => GFEditor.current().check().level);
 await page.evaluate(() => document.querySelector('#gfEd .sheet [data-pub]').click()); await page.waitForTimeout(3000);
 const pubMsg = await page.evaluate(() => document.querySelector('#gfEd .sheet .err').textContent);

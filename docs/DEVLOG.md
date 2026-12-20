@@ -6,6 +6,7 @@ To roll the live site back: reset `main` to that branch and push (ask Claude, or
 | Date | Milestone | Live build | Restore point before it |
 | --- | --- | --- | --- |
 | 2026-12-20 | iPhone Create game fix (invisible switch covered the world-card buttons) | 2026-12-20d | (earlier builds) |
+| 2026-12-20 | Milestone 5: kid-loop polish and verification (Start building starter, hints on demand, Try this jump, Playtested follows shared models, Saved vs Backed up, no GitHub key on family iPads) | 2026-12-20i | `rollback/2026-12-20-milestone4` |
 | 2026-12-20 | Milestone 4: Gameplay Zones (free 3D, side-scrolling 2.5D, vertical, curved 2.5D on a path, boss arena, fixed camera) in the engine + Zones tool, path points, templates | 2026-12-20h | `rollback/2026-12-20-milestone3` |
 | 2026-12-20 | Milestone 3: Boss Creator, Hero Creator, Blender round trip checks, game releases screen (view / compare / restore), releases through the Worker | 2026-12-20g | `rollback/2026-12-20-milestone2` |
 | 2026-12-20 | Milestone 2: VolcanoForge welcome, Parent Controls (device check + PIN), profiles, permissions, time limits, Story Studio + companion, blueprint, Adventure Map + building jobs, kids' version history, Worker publishing | 2026-12-20f | `rollback/2026-12-20-milestone1` |
@@ -106,3 +107,18 @@ t_adv, t_diff, t_break, t_bonus pass.
 - Not yet from that brief: terrain brushes, layers/parallax, atmosphere per zone, section manager, the 10-section
   Lava Volcano rebuild, rotated/polygon zones, mesh collision for sculpted terrain. Paused by the owner's newer request
   (verify one complete kid loop first).
+
+## Milestone 5 (2026-12-20i): one complete kid loop, verified (see docs/KID-TEST.md)
+- Start building (VolcanoForge welcome) opens a short Lava starter: safe start, one lava gap too wide to jump, flag.
+  "Pick a different world" keeps the full builder. Story Studio unchanged.
+- 🤖 hint button in the editor and on the Adventure Map replays Bolt's advice on demand, also in quiet mode (quiet still
+  stops unasked tips). Map shows one "👉 Next:" action. Tapping the level status goes to the worst jump.
+- Wording: sure problems say what to do ("PIP can't jump that far! Move this rock a little closer."); uncertain ones
+  say "Try this jump!".
+- ▶ Try this jump: plays from a short run-up before that jump (surface reached earlier on the path), real controller;
+  doesn't count as beating the level; Menu returns to the editor with everything kept.
+- Playtested now covers the exact version of every custom model the level uses: updating a shared rock removes the
+  badge on every level using it; beating the new version restores it.
+- "Saved on this iPad" (after read-back) vs "Backed up" (only after the share sheet reports success); a plain download
+  is reported as a download. My games cards show which.
+- The GitHub-token option no longer appears on family iPads (owner's own device: add #ghtoken to the address).
