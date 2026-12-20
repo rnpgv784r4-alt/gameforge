@@ -6,6 +6,7 @@ To roll the live site back: reset `main` to that branch and push (ask Claude, or
 | Date | Milestone | Live build | Restore point before it |
 | --- | --- | --- | --- |
 | 2026-12-20 | iPhone Create game fix (invisible switch covered the world-card buttons) | 2026-12-20d | (earlier builds) |
+| 2026-12-20 | Milestone 2: VolcanoForge welcome, Parent Controls (device check + PIN), profiles, permissions, time limits, Story Studio + companion, blueprint, Adventure Map + building jobs, kids' version history, Worker publishing | 2026-12-20f | `rollback/2026-12-20-milestone1` |
 | 2026-12-20 | Milestone 1: level editor, Lava parts library, Remix through Volcano sculpt, jump check, backups, owner publishing | 2026-12-20e | `rollback/2026-12-20-before-forge` |
 
 ## Milestone 1 (2026-12-20e)
@@ -38,3 +39,37 @@ on the untouched live version too (not caused by this work). Sculpt: starter 23/
 same two failures as the original sculpt app.
 
 Needs a real iPad/iPhone: handles vs camera on touch, drag a tile into the level, sculpt bar placement, Face ID later.
+
+## Milestone 2 (2026-12-20f)
+
+Done and tested (`forge2-e2e.mjs` 15/15, `worker-publish.mjs` 9/9, plus milestone 1 tests again: 17/17, 10/10):
+- Create a game opens the VolcanoForge welcome: Start with a story (biggest), Start building (the existing builder),
+  Continue creating (adventures, levels, an unfinished story). World cards still go straight to the builder.
+- Companion robot "Bolt": name, colour, accessory, quiet mode. Runs the interview, gives map advice, tips in the editor
+  when the level's colour changes, and job hints. Rule-based, no AI.
+- Story Studio: 13 questions, one at a time, big picture cards, Surprise me, Back, progress dots, auto-save, optional
+  typing and speech-to-text (only if a parent allows), choices filtered by the profile (morality, combat, scary).
+- Permanent content rules on every typed word (sexual, hate, gore/torture, swearing, self-harm, real-life personal
+  info) with a friendly redirect. Limitation: a word list can't catch everything, so typed text stays on the device.
+- Blueprint (editable title, story, level names) and two kinds of help: head start (real generated levels) or build it
+  myself (start + goal). Multiple worlds per adventure, mini-bosses and a final boss, twists in the middle level.
+- Adventure Map: one stop per level; statuses from the level itself (waiting, under construction, ready to test,
+  playtested = this exact version was beaten). Building jobs tick only from real level contents. "Let's build it"
+  opens the editor on the right shelf with Grab one / Remix one / Make my own.
+- Parent Controls (🛡️): setup with name, 4-digit PIN (PBKDF2-SHA256, 210,000 rounds, salted), Face ID / Touch ID via
+  WebAuthn platform authenticator (user verification required; signature checked with the stored public key; no
+  camera, no biometric data), optional second parent, child profiles. Access = device check, then PIN; 3 wrong PINs
+  -> growing waits; locks after 3 minutes or when the app is hidden. Recovery: second parent's PIN, or reset parent
+  settings (keeps creations) after the device check + typing RESET + 60 seconds. PIN-only if the device can't.
+- Presets Gentle / Classic (default) / Epic / Custom with every requested setting; live today: multiplayer and PvP,
+  voice chat, AI building, imports, exporting, Full Editor, typing, mic, guidance, building help, story themes and
+  morality. The rest are stored and marked "applies when that feature arrives".
+- Daily time limits (playing / creating / multiplayer), 2-minute warning, work saved before the stop; testing your own
+  level counts as creating.
+- Parent dashboard: per child games, levels beaten, creations with thumbnails, today's minutes, play button, private
+  reactions (Love it, Awesome idea, Clever solution, Let's play together, message) shown on the child's welcome screen.
+- Kids' version history: a snapshot of each level at most every 2 minutes (newest 10), "Older versions" in ⚙︎.
+- Publishing through the Cloudflare Worker (GitHub key stays a server secret): needs the setup in docs/PUBLISHING.md.
+
+Needs a real device: Face ID / Touch ID registration and unlock on the iPad, speech-to-text, the layout of the story
+cards and map on iPhone and iPad.

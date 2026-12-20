@@ -14,7 +14,19 @@
 (function () {
   'use strict';
   const GH = { owner: 'rnpgv784r4-alt', repo: 'gameforge', branch: 'main' };
-  const KEY = 'gf-admin-gh';
+  const KEY = 'gf-admin-gh', WKEY = 'gf-admin-key';
+  // Preferred: publish through the GameForge server (Cloudflare Worker in rooms.json). The GitHub token is a secret on
+  // the server; this device keeps only the owner's admin password. Fallback: a GitHub token kept on this device.
+  let relay = null;
+  const relayUrl = async () => { if (relay !== null) return relay; try { const r = await fetch('rooms.json', { cache: 'no-cache' }); const j = await r.json(); relay = (j && j.relay) || ''; } catch (e) { relay = ''; } return relay; };
+  const wkey = () => { try { return localStorage.getItem(WKEY) || ''; } catch (e) { return ''; } };
+  async function wpost(op, body, key) {
+    const r = await fetch((await relayUrl()) + '/publish/' + op, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: key || wkey() }, body || {})) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error === 'key' ? 'That admin password is wrong' : j.error === 'wait' ? 'Too many wrong passwords. Wait an hour.' : j.error === 'setup' ? 'The GameForge server isn\'t set up for publishing yet (needs ADMIN_KEY and GITHUB_TOKEN)' : j.error === 'missing' ? 'not found' : (j.detail || j.error || 'server error ' + r.status)); e.status = r.status === 404 && j.error === 'missing' ? 404 : r.status; throw e; }
+    return j;
+  }
+  const viaWorker = () => !!wkey();
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let ctx = null, who = null;
@@ -37,17 +49,20 @@
     who = { repo: j.full_name, push: true };
     return who;
   }
-  async function check() { if (who) return who; if (!tok()) return null; try { return await signIn(tok()); } catch (e) { return null; } }
+  async function signInWorker(k) { const j = await wpost('check', {}, k); localStorage.setItem(WKEY, k); who = { repo: j.repo + ' (through the GameForge server)', push: true, worker: true }; return who; }
+  async function check() { if (who) return who; if (wkey()) { try { return await signInWorker(wkey()); } catch (e) { if (e.status !== 401) return null; localStorage.removeItem(WKEY); } } if (!tok()) return null; try { return await signIn(tok()); } catch (e) { return null; } }
   const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   const b64txt = t => b64(new TextEncoder().encode(t));
   const fromB64 = s => { const b = atob(String(s).replace(/\s/g, '')); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
   async function readJson(path, dflt) {
+    if (viaWorker()) { try { const j = await wpost('read', { path }); return JSON.parse(new TextDecoder().decode(fromB64(j.b64))); } catch (e) { if (e.status === 404) return dflt; throw e; } }
     try { const j = await api('/contents/' + path + '?ref=' + GH.branch); return JSON.parse(new TextDecoder().decode(fromB64(j.content))); }
     catch (e) { if (e.status === 404) return dflt; throw e; }
   }
-  async function readBin(path) { const j = await api('/contents/' + path + '?ref=' + GH.branch); if (j.content) return fromB64(j.content); const r = await fetch(j.download_url); return new Uint8Array(await r.arrayBuffer()); }
+  async function readBin(path) { if (viaWorker()) return fromB64((await wpost('read', { path })).b64); const j = await api('/contents/' + path + '?ref=' + GH.branch); if (j.content) return fromB64(j.content); const r = await fetch(j.download_url); return new Uint8Array(await r.arrayBuffer()); }
   // one commit with all the files (all or nothing)
   async function commit(files, message) {
+    if (viaWorker()) return (await wpost('commit', { files, message })).sha;
     const ref = await api('/git/ref/heads/' + GH.branch), head = ref.object.sha;
     const c = await api('/git/commits/' + head);
     const tree = [];
@@ -148,31 +163,33 @@
   // ---- the sheet inside the editor
   function sheet(ed) {
     const P = ed.P;
-    ed.sheet(`<h3 class="disp">🔐 Grown-up tools</h3><div class="body"><p>Checking…</p></div><button class="ghost" data-x>Close</button>`, async (b, close) => {
+    ed.sheet(`<h3 class="disp">🔐 Grown-up tools</h3><div class="body"><p>Checking…</p></div><button class="eghost" data-x>Close</button>`, async (b, close) => {
       $('[data-x]', b).addEventListener('click', close);
       const body = $('.body', b);
       const me = await check();
       if (!me) {
         body.innerHTML = `<p>For the GameForge owner. Publishing changes what <b>every</b> player sees in Try a sample, so GitHub checks that you're allowed to change the game.</p>
-<p class="lbl">Make a fine-grained GitHub token for <b>${esc(GH.owner + '/' + GH.repo)}</b> with <b>Contents: Read and write</b> (github.com → Settings → Developer settings → Fine-grained tokens). It's kept on this device only.</p>
-<div class="row"><input type="password" placeholder="github_pat_…" autocomplete="off"></div><div class="row"><button class="big" data-in>Unlock</button></div><p class="lbl err"></p>`;
-        $('[data-in]', body).addEventListener('click', async () => { const t = $('input', body).value.trim(); $('.err', body).textContent = 'Checking with GitHub…'; try { await signIn(t); close(); sheet(ed); } catch (e) { $('.err', body).textContent = '⚠️ ' + e.message; } });
+<p class="elbl">Type the admin password you set on the GameForge server. The server holds the GitHub key, so it never sits in this browser.</p>
+<div class="erow"><input type="password" data-w placeholder="Admin password" autocomplete="current-password"></div><div class="erow"><button class="ebig" data-inw>Unlock</button></div>
+<details><summary class="elbl">Advanced: use a GitHub token on this device instead</summary><div class="erow"><input type="password" data-g placeholder="github_pat_…" autocomplete="off"></div><div class="erow"><button class="eghost" data-in>Unlock with GitHub</button></div></details><p class="elbl err"></p>`;
+        $('[data-inw]', body).addEventListener('click', async () => { const t = $('[data-w]', body).value; $('.err', body).textContent = 'Checking with the GameForge server…'; try { await signInWorker(t); close(); sheet(ed); } catch (e) { $('.err', body).textContent = '⚠️ ' + e.message; } });
+        $('[data-in]', body).addEventListener('click', async () => { const t = $('[data-g]', body).value.trim(); $('.err', body).textContent = 'Checking with GitHub…'; try { await signIn(t); close(); sheet(ed); } catch (e) { $('.err', body).textContent = '⚠️ ' + e.message; } });
         return;
       }
       const res = ed.check();
       const ready = res.level.st !== 'red' && res.level.tested;
       body.innerHTML = `<p>✅ You can publish to <b>${esc(me.repo)}</b>.</p>
-<div class="row"><button class="big" data-pub ${ready ? '' : 'disabled style="opacity:.5"'}>🚀 Publish to Try a Sample</button></div>
-<p class="lbl">${ready ? (P.sample ? 'This updates the published level "' + esc(P.sample) + '". Players see it in about a minute.' : 'This adds it to Try a sample for everyone. Players see it in about a minute.') : '⚠️ Before publishing: ' + (res.level.st === 'red' ? 'fix the red problems (' + esc(res.level.msg) + ')' : 'play this version all the way to the end.')}</p>
+<div class="erow"><button class="ebig" data-pub ${ready ? '' : 'disabled style="opacity:.5"'}>🚀 Publish to Try a Sample</button></div>
+<p class="elbl">${ready ? (P.sample ? 'This updates the published level "' + esc(P.sample) + '". Players see it in about a minute.' : 'This adds it to Try a sample for everyone. Players see it in about a minute.') : '⚠️ Before publishing: ' + (res.level.st === 'red' ? 'fix the red problems (' + esc(res.level.msg) + ')' : 'play this version all the way to the end.')}</p>
 <div class="vers"></div>
 <h3 class="disp" style="font-size:18px">Parts library</h3>
-<div class="opts"><button class="opt" data-k="addmine"><b>📦</b><span>Add a creation<small>One of My Creations becomes a GameForge Original</small></span></button>
-<button class="opt" data-k="addfile"><b>🌐</b><span>Import a model<small>A .glb from Kenney, Quaternius… with its licence</small></span></button>
-<button class="opt" data-k="replace"><b>🔁</b><span>Replace a part's model<small>Bring back a .glb you improved in Blender</small></span></button>
-<button class="opt" data-k="retire"><b>📴</b><span>Retire / restore parts<small>Old games keep working</small></span></button></div>
-<p class="lbl err"></p><button class="ghost" data-out>Sign out on this device</button>`;
+<div class="eopts"><button class="eopt" data-k="addmine"><b>📦</b><span>Add a creation<small>One of My Creations becomes a GameForge Original</small></span></button>
+<button class="eopt" data-k="addfile"><b>🌐</b><span>Import a model<small>A .glb from Kenney, Quaternius… with its licence</small></span></button>
+<button class="eopt" data-k="replace"><b>🔁</b><span>Replace a part's model<small>Bring back a .glb you improved in Blender</small></span></button>
+<button class="eopt" data-k="retire"><b>📴</b><span>Retire / restore parts<small>Old games keep working</small></span></button></div>
+<p class="elbl err"></p><button class="eghost" data-out>Sign out on this device</button>`;
       const err = t => { $('.err', body).textContent = t; };
-      $('[data-out]', body).addEventListener('click', () => { localStorage.removeItem(KEY); who = null; close(); ed.note('Signed out.'); });
+      $('[data-out]', body).addEventListener('click', () => { localStorage.removeItem(KEY); localStorage.removeItem(WKEY); who = null; close(); ed.note('Signed out.'); });
       $('[data-pub]', body).addEventListener('click', async () => {
         if (!ready) return; err('Publishing…');
         try { const r = await publish(ed, P); P.sample = r.slug; ed.changed(); await ed.save(); err('🎉 Published version ' + r.v + '! It shows in Try a sample in about a minute.'); ed.note('Published!'); }
@@ -181,28 +198,28 @@
       if (P.sample) {
         readJson('samples/index.json', { levels: [] }).then(idx => {
           const e = idx.levels.find(l => l.slug === P.sample); if (!e) return;
-          const v = $('.vers', body); v.innerHTML = '<p class="lbl">Published versions (tap to make it the live one again):</p>';
-          const row = document.createElement('div'); row.className = 'row';
-          e.versions.slice(-8).reverse().forEach(x => { const bt = document.createElement('button'); bt.className = 'ghost'; bt.textContent = 'v' + x.v + (x.v === e.v ? ' (live)' : ''); bt.disabled = x.v === e.v; bt.addEventListener('click', async () => { err('Rolling back…'); try { const nv = await rollback(P.sample, x.v); err('Done: v' + x.v + ' is live again (as v' + nv + ').'); } catch (er) { err('⚠️ ' + er.message); } }); row.appendChild(bt); });
-          const hb = document.createElement('button'); hb.className = 'ghost'; hb.textContent = e.hidden ? '👁 Show in Try a sample' : '🙈 Hide from Try a sample'; hb.addEventListener('click', async () => { err('Saving…'); try { await setHidden(P.sample, !e.hidden); err('Done.'); } catch (er) { err('⚠️ ' + er.message); } }); row.appendChild(hb);
+          const v = $('.vers', body); v.innerHTML = '<p class="elbl">Published versions (tap to make it the live one again):</p>';
+          const row = document.createElement('div'); row.className = 'erow';
+          e.versions.slice(-8).reverse().forEach(x => { const bt = document.createElement('button'); bt.className = 'eghost'; bt.textContent = 'v' + x.v + (x.v === e.v ? ' (live)' : ''); bt.disabled = x.v === e.v; bt.addEventListener('click', async () => { err('Rolling back…'); try { const nv = await rollback(P.sample, x.v); err('Done: v' + x.v + ' is live again (as v' + nv + ').'); } catch (er) { err('⚠️ ' + er.message); } }); row.appendChild(bt); });
+          const hb = document.createElement('button'); hb.className = 'eghost'; hb.textContent = e.hidden ? '👁 Show in Try a sample' : '🙈 Hide from Try a sample'; hb.addEventListener('click', async () => { err('Saving…'); try { await setHidden(P.sample, !e.hidden); err('Done.'); } catch (er) { err('⚠️ ' + er.message); } }); row.appendChild(hb);
           v.appendChild(row);
         }).catch(() => {});
       }
-      body.querySelectorAll('.opt').forEach(o => o.addEventListener('click', () => { close(); libSheet(ed, o.dataset.k); }));
+      body.querySelectorAll('.eopt').forEach(o => o.addEventListener('click', () => { close(); libSheet(ed, o.dataset.k); }));
     });
   }
   function pickFile() { return new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.glb,model/gltf-binary'; i.addEventListener('change', () => ok(i.files && i.files[0] || null)); i.click(); }); }
   function libSheet(ed, k) {
     const cat = ed.catalog() || { assets: [] }, mine = ed.mine();
     const cats = ['terrain', 'platforms', 'buildings', 'vegetation', 'decorations', 'obstacles', 'enemies', 'collectibles', 'interactive', 'effects', 'vehicles'];
-    const form = (extra) => `<div class="row"><span class="lbl">Name</span><input type="text" data-f="name" maxlength="40"></div>
-<div class="row"><span class="lbl">Kind</span><select data-f="cat">${cats.map(c => `<option>${c}</option>`).join('')}</select><span class="lbl">Does</span><select data-f="beh">${Object.keys(GFEditor.BEH).map(c => `<option>${c}</option>`).join('')}</select></div>${extra || ''}`;
+    const form = (extra) => `<div class="erow"><span class="elbl">Name</span><input type="text" data-f="name" maxlength="40"></div>
+<div class="erow"><span class="elbl">Kind</span><select data-f="cat">${cats.map(c => `<option>${c}</option>`).join('')}</select><span class="elbl">Does</span><select data-f="beh">${Object.keys(GFEditor.BEH).map(c => `<option>${c}</option>`).join('')}</select></div>${extra || ''}`;
     if (k === 'addmine' || k === 'addfile') {
       ed.sheet(`<h3 class="disp">${k === 'addmine' ? '📦 Add a creation to the library' : '🌐 Import a model'}</h3>
-${k === 'addmine' ? `<div class="row"><span class="lbl">Creation</span><select data-f="src">${mine.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>` : '<div class="row"><button class="ghost" data-file>Choose .glb…</button><span class="lbl fn"></span></div>'}
-${form(k === 'addfile' ? `<div class="row"><span class="lbl">From (link)</span><input type="text" data-f="source" placeholder="https://quaternius.com/…"></div><div class="row"><span class="lbl">Made by</span><input type="text" data-f="creator"></div><div class="row"><span class="lbl">Licence</span><select data-f="license"><option value="CC0 1.0 (public domain)">CC0 (public domain)</option><option value="CC-BY 4.0">CC-BY 4.0 (credit the maker)</option><option value="other">Something else</option></select></div>` : '')}
-<p class="lbl">It goes in <b>${k === 'addmine' ? 'GameForge Originals' : 'Building Blocks'}</b> for the <b>${esc(ed.world)}</b> world. Check how it looks next to PIP first.</p>
-<button class="big" data-go>Approve and publish</button><p class="lbl err"></p><button class="ghost" data-x>Cancel</button>`, (b, close) => {
+${k === 'addmine' ? `<div class="erow"><span class="elbl">Creation</span><select data-f="src">${mine.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>` : '<div class="erow"><button class="eghost" data-file>Choose .glb…</button><span class="elbl fn"></span></div>'}
+${form(k === 'addfile' ? `<div class="erow"><span class="elbl">From (link)</span><input type="text" data-f="source" placeholder="https://quaternius.com/…"></div><div class="erow"><span class="elbl">Made by</span><input type="text" data-f="creator"></div><div class="erow"><span class="elbl">Licence</span><select data-f="license"><option value="CC0 1.0 (public domain)">CC0 (public domain)</option><option value="CC-BY 4.0">CC-BY 4.0 (credit the maker)</option><option value="other">Something else</option></select></div>` : '')}
+<p class="elbl">It goes in <b>${k === 'addmine' ? 'GameForge Originals' : 'Building Blocks'}</b> for the <b>${esc(ed.world)}</b> world. Check how it looks next to PIP first.</p>
+<button class="ebig" data-go>Approve and publish</button><p class="elbl err"></p><button class="eghost" data-x>Cancel</button>`, (b, close) => {
         $('[data-x]', b).addEventListener('click', close);
         let file = null; const err = t => { $('.err', b).textContent = t; };
         const fb = $('[data-file]', b); if (fb) fb.addEventListener('click', async () => { file = await pickFile(); if (file) { $('.fn', b).textContent = file.name; $('[data-f=name]', b).value = file.name.replace(/\.glb$/i, '').replace(/[-_]+/g, ' '); } });
@@ -225,9 +242,9 @@ ${form(k === 'addfile' ? `<div class="row"><span class="lbl">From (link)</span><
     } else if (k === 'replace' || k === 'retire') {
       const list = cat.assets.filter(a => a.model);
       ed.sheet(`<h3 class="disp">${k === 'replace' ? '🔁 Replace a part\'s model' : '📴 Retire / restore parts'}</h3>
-<div class="row"><span class="lbl">Part</span><select data-f="id">${list.map(a => `<option value="${esc(a.id)}">${esc(a.name)}${a.retired ? ' (retired)' : ''} · v${a.version || 1}</option>`).join('')}</select></div>
-${k === 'replace' ? '<p class="lbl">Download it (📤 in its card), improve it in Blender, then choose the new .glb here. Placed copies keep their spot, size and what they do. The old file is kept so you can go back.</p><div class="row"><button class="big" data-go>Choose new .glb…</button><button class="ghost" data-back>Go back a version</button></div>' : '<div class="row"><button class="big" data-ret>Retire it</button><button class="ghost" data-un>Bring it back</button></div><p class="lbl">Retired parts leave the library but games that use them keep working.</p>'}
-<p class="lbl err"></p><button class="ghost" data-x>Close</button>`, (b, close) => {
+<div class="erow"><span class="elbl">Part</span><select data-f="id">${list.map(a => `<option value="${esc(a.id)}">${esc(a.name)}${a.retired ? ' (retired)' : ''} · v${a.version || 1}</option>`).join('')}</select></div>
+${k === 'replace' ? '<p class="elbl">Download it (📤 in its card), improve it in Blender, then choose the new .glb here. Placed copies keep their spot, size and what they do. The old file is kept so you can go back.</p><div class="erow"><button class="ebig" data-go>Choose new .glb…</button><button class="eghost" data-back>Go back a version</button></div>' : '<div class="erow"><button class="ebig" data-ret>Retire it</button><button class="eghost" data-un>Bring it back</button></div><p class="elbl">Retired parts leave the library but games that use them keep working.</p>'}
+<p class="elbl err"></p><button class="eghost" data-x>Close</button>`, (b, close) => {
         $('[data-x]', b).addEventListener('click', close);
         const err = t => { $('.err', b).textContent = t; }, id = () => $('[data-f=id]', b).value;
         const go = $('[data-go]', b); if (go) go.addEventListener('click', async () => { const f = await pickFile(); if (!f) return; try { const buf = await f.arrayBuffer(), info = GFEditor.glbInfo(buf); if (!info.ok) throw new Error('not a .glb'); const w = GFEditor.budget(info, buf.byteLength); err('Publishing…' + (w.length ? ' (⚠️ ' + w.join(', ') + ')' : '')); const e = await replaceModel(id(), buf, await GFEditor.snapThumb(buf)); err('🎉 Updated to v' + e.version + '.' + (e.flags ? ' ⚠️ ' + e.flags.join(', ') : ' Fits the phone budget ✓')); } catch (e) { err('⚠️ ' + e.message); } });
@@ -237,5 +254,5 @@ ${k === 'replace' ? '<p class="lbl">Download it (📤 in its card), improve it i
       });
     }
   }
-  window.GFAdmin = { init(c) { ctx = c; return { on: () => !!who, sheet }; }, check, signIn, publish, rollback, commit, readJson, GH };
+  window.GFAdmin = { init(c) { ctx = c; return { on: () => !!who, sheet }; }, check, signIn, signInWorker, publish, rollback, commit, readJson, GH };
 })();

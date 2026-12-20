@@ -213,26 +213,26 @@
 #gfEd .disp{font-family:Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;font-weight:400}
 #gfEd .top{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;background:#14185a;border-bottom:3px solid #0b0420}
 #gfEd .tb{min-width:44px;height:44px;border-radius:12px;background:#232a80;font-size:20px;padding:0 10px}
-#gfEd .tb:disabled{opacity:.35}#gfEd .ttl{flex:1;min-width:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none;text-align:left}
-#gfEd .play{background:linear-gradient(180deg,#ffe46a,#ffc21a);color:#0b0420;padding:0 12px;font-size:17px;white-space:nowrap;box-shadow:0 3px 0 #b8860b}#gfEd .top .tb:not(.ttl):not(.play){flex:0 0 44px;padding:0}#gfEd .top .play{flex:0 0 auto}
+#gfEd .tb:disabled{opacity:.35}#gfEd .ettl{flex:1;min-width:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none;text-align:left}
+#gfEd .eplay{background:linear-gradient(180deg,#ffe46a,#ffc21a);color:#0b0420;padding:0 12px;font-size:17px;white-space:nowrap;box-shadow:0 3px 0 #b8860b}#gfEd .top .tb:not(.ettl):not(.eplay){flex:0 0 44px;padding:0}#gfEd .top .eplay{flex:0 0 auto}
 #gfEd .modes{display:flex;gap:6px;padding:6px 8px;background:#10154a}
 #gfEd .modes button{flex:1;height:40px;border-radius:12px;background:#1d2370;font-size:16px}#gfEd .modes button.on{background:#ffd23f;color:#0b0420}
 #gfEd .stage{position:relative;flex:1;min-height:0;overflow:hidden}#gfEd canvas.main{display:block;width:100%;height:100%;touch-action:none}
 #gfEd .lvl{position:absolute;left:8px;top:8px;right:8px;display:flex;gap:6px;align-items:flex-start;pointer-events:none}
-#gfEd .chip{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:7px 11px;border-radius:14px;background:#0b0420e6;border:2px solid #fff3;font-size:14px}
-#gfEd .dot{width:13px;height:13px;border-radius:50%;flex:0 0 13px;box-shadow:0 0 0 2px #0006}
+#gfEd .echip{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:7px 11px;border-radius:14px;background:#0b0420e6;border:2px solid #fff3;font-size:14px}
+#gfEd .edot{width:13px;height:13px;border-radius:50%;flex:0 0 13px;box-shadow:0 0 0 2px #0006}
 #gfEd .st-green{background:#47d16a}#gfEd .st-yellow{background:#ffd23f}#gfEd .st-red{background:#ff4d4d}#gfEd .st-gray{background:#b8bcc8}
 #gfEd .saved{margin-left:auto;font-size:12px;opacity:.85;white-space:nowrap}
 #gfEd .panel{position:absolute;left:0;right:0;bottom:0;background:#14185af2;border-top:3px solid #0b0420;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);max-height:62%;display:flex;flex-direction:column;gap:8px;touch-action:pan-y}
-#gfEd .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#gfEd .erow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 #gfEd .act{min-width:58px;height:54px;border-radius:14px;background:#232a80;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;padding:2px 6px;gap:1px}
 #gfEd .act b{font-size:20px;line-height:1}#gfEd .act.on{background:#ffd23f;color:#0b0420}#gfEd .act.warn{background:#7a1f2b}
-#gfEd .big{height:50px;border-radius:14px;padding:0 16px;background:linear-gradient(180deg,#ffe46a,#ffc21a);color:#0b0420;font-size:17px;box-shadow:0 3px 0 #b8860b}
-#gfEd .ghost{height:46px;border-radius:14px;padding:0 14px;background:#232a80;font-size:15px}
+#gfEd .ebig{height:50px;border-radius:14px;padding:0 16px;background:linear-gradient(180deg,#ffe46a,#ffc21a);color:#0b0420;font-size:17px;box-shadow:0 3px 0 #b8860b}
+#gfEd .eghost{height:46px;border-radius:14px;padding:0 14px;background:#232a80;font-size:15px}
 #gfEd .msg{display:flex;gap:8px;align-items:center;font-size:15px}#gfEd .msg .name{font-size:17px}
 #gfEd .tabs2{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#gfEd .tabs2::-webkit-scrollbar{display:none}
 #gfEd .tabs2 button{flex:0 0 auto;height:36px;border-radius:18px;padding:0 13px;background:#232a80;font-size:14px;white-space:nowrap}#gfEd .tabs2 button.on{background:#ffd23f;color:#0b0420}
-#gfEd .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;overflow-y:auto;min-height:96px;max-height:34vh;touch-action:pan-y;padding-bottom:4px}
+#gfEd .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;overflow-y:auto;min-height:96px;max-height:34vh;touch-action:pan-y;padding-bottom:4px}
 #gfEd .tile{position:relative;background:#0b1035;border:2px solid #2c3390;border-radius:14px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;text-align:center;touch-action:pan-y}
 #gfEd .tile img,#gfEd .tile .em{width:64px;height:64px;object-fit:contain;pointer-events:none;-webkit-user-drag:none}#gfEd .tile .em{font-size:44px;line-height:64px}
 #gfEd .tile .fav{position:absolute;right:4px;top:2px;font-size:13px}
@@ -240,17 +240,17 @@
 #gfEd .sheet{position:absolute;inset:0;background:#0006;display:flex;align-items:flex-end;justify-content:center;z-index:5}
 #gfEd .sheet>div{width:min(560px,100%);max-height:88%;overflow:auto;background:#14185a;border-radius:20px 20px 0 0;border:3px solid #0b0420;padding:14px 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:10px;touch-action:pan-y}
 #gfEd .sheet h3{margin:0;font-size:22px}#gfEd .sheet p{margin:0;opacity:.9;font-weight:500}
-#gfEd .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-#gfEd .opt{min-height:56px;border-radius:14px;background:#232a80;text-align:left;padding:8px 10px;display:flex;gap:8px;align-items:center}
-#gfEd .opt.on{background:#ffd23f;color:#0b0420}#gfEd .opt b{font-size:22px}#gfEd .opt small{display:block;opacity:.8;font-weight:500;font-size:12px}
+#gfEd .eopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#gfEd .eopt{min-height:56px;border-radius:14px;background:#232a80;text-align:left;padding:8px 10px;display:flex;gap:8px;align-items:center}
+#gfEd .eopt.on{background:#ffd23f;color:#0b0420}#gfEd .eopt b{font-size:22px}#gfEd .eopt small{display:block;opacity:.8;font-weight:500;font-size:12px}
 #gfEd .pv{width:100%;height:220px;border-radius:14px;background:radial-gradient(#2a3290,#0b1035);touch-action:none}
-#gfEd .note{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:#ffd23f;color:#0b0420;border-radius:14px;padding:9px 14px;font-size:15px;box-shadow:0 4px 0 #0005;pointer-events:none;opacity:0;transition:opacity .2s;max-width:92%;text-align:center;z-index:6}
-#gfEd .note.on{opacity:1}
+#gfEd .enote{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:#ffd23f;color:#0b0420;border-radius:14px;padding:9px 14px;font-size:15px;box-shadow:0 4px 0 #0005;pointer-events:none;opacity:0;transition:opacity .2s;max-width:92%;text-align:center;z-index:6}
+#gfEd .enote.on{opacity:1}
 #gfEd .swatch{width:38px;height:38px;border-radius:50%;border:3px solid #fff4}#gfEd .swatch.on{border-color:#ffd23f}
 #gfEd .drag{position:fixed;width:70px;height:70px;pointer-events:none;z-index:70;opacity:.85}
-#gfEd .lbl{font-size:13px;opacity:.85}#gfEd .num{width:74px;flex:0 0 74px}
+#gfEd .elbl{font-size:13px;opacity:.85}#gfEd .num{width:74px;flex:0 0 74px}
 #gfEd .hide{display:none!important}
-@media (min-width:700px){#gfEd .panel{left:auto;width:430px;right:8px;bottom:8px;border-radius:18px;border:3px solid #0b0420;max-height:75%}#gfEd .grid{max-height:46vh}}
+@media (min-width:700px){#gfEd .panel{left:auto;width:430px;right:8px;bottom:8px;border-radius:18px;border:3px solid #0b0420;max-height:75%}#gfEd .egrid{max-height:46vh}}
 `;
     document.head.appendChild(s);
   }
@@ -285,17 +285,17 @@
     const world = (P.picks && P.picks.world) || 'lava';
     const root = el('div'); root.id = 'gfEd';
     root.innerHTML = `
-<div class="top"><button class="tb" data-a="done" aria-label="Done">←</button><button class="tb ttl disp" data-a="rename"></button>
-<button class="tb" data-a="undo" aria-label="Undo">↶</button><button class="tb" data-a="redo" aria-label="Redo">↷</button><button class="tb" data-a="menu" aria-label="More">⚙︎</button><button class="tb play disp" data-a="play" style="flex:0 0 auto;min-width:78px">▶ Play</button></div>
+<div class="top"><button class="tb" data-a="done" aria-label="Done">←</button><button class="tb ettl disp" data-a="rename"></button>
+<button class="tb" data-a="undo" aria-label="Undo">↶</button><button class="tb" data-a="redo" aria-label="Redo">↷</button><button class="tb" data-a="menu" aria-label="More">⚙︎</button><button class="tb eplay disp" data-a="play" style="flex:0 0 auto;min-width:78px">▶ Play</button></div>
 <div class="modes disp"><button data-m="build" class="on">🛠 Build</button><button data-m="create">✨ Create</button><button data-m="play">▶ Play</button></div>
-<div class="stage"><canvas class="main"></canvas><div class="lvl"><button class="chip" data-a="issues"><span class="dot st-gray"></span><span class="lmsg">Checking…</span></button><span class="chip saved"></span></div><div class="note"></div><div class="panel"></div></div>`;
+<div class="stage"><canvas class="main"></canvas><div class="lvl"><button class="echip" data-a="issues"><span class="edot st-gray"></span><span class="lmsg">Checking…</span></button><span class="echip saved"></span></div><div class="enote"></div><div class="panel"></div></div>`;
     document.body.appendChild(root);
     ed.root = root;
-    const canvas = $('canvas.main', root), stage = $('.stage', root), panel = $('.panel', root), noteEl = $('.note', root);
+    const canvas = $('canvas.main', root), stage = $('.stage', root), panel = $('.panel', root), noteEl = $('.enote', root);
     let noteT = 0;
     const note = (t, ms) => { noteEl.textContent = t; noteEl.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => noteEl.classList.remove('on'), ms || 2600); };
     ed.note = note;
-    $('.ttl', root).textContent = P.title;
+    $('.ettl', root).textContent = P.title;
 
     // ---- three scene
     const renderer = new T.WebGLRenderer({ canvas, antialias: true });
@@ -597,10 +597,13 @@
     // ---- check + autosave after every change
     let chkT = 0, saveT = 0, saving = null, savedHash = null;
     function queueCheck() { clearTimeout(chkT); chkT = setTimeout(runCheck, 120); }
+    let lastSt = null;
     function runCheck() {
       ed.res = check(P);
-      const lv = ed.res.level, chip = $('.lvl .chip', root);
-      chip.querySelector('.dot').className = 'dot st-' + lv.st;
+      if (lastSt && lastSt !== ed.res.level.st) buddyNote(ed.res.level.st === 'green' ? 'Nice! PIP can make it all the way now.' : ed.res.level.st === 'red' ? ed.res.level.msg + ' Tap a red ✕ to see why.' : ed.res.level.msg, 4500, true);
+      lastSt = ed.res.level.st;
+      const lv = ed.res.level, chip = $('.lvl .echip', root);
+      chip.querySelector('.edot').className = 'edot st-' + lv.st;
       chip.querySelector('.lmsg').textContent = (lv.tested ? '✅ Played to the end! ' : '') + lv.msg;
       paintDots(); if (sel.size) renderPanel(true); arcs();
     }
@@ -740,6 +743,7 @@
       try { cat = await GFStore.catalog(base); } catch (e) { cat = { assets: [] }; note('Couldn\'t load the parts library. Check the internet.'); }
       try { mine = await GFStore.list(); } catch (e) { mine = []; }
       try { favs = (await GFStore.kv('favs')) || []; } catch (e) { favs = []; }
+      try { const h = JSON.parse(localStorage.getItem('gf-ed-hint') || 'null'); localStorage.removeItem('gf-ed-hint'); if (h) { if (h.lib) lib.tab = h.lib; if (h.cat) lib.cat = h.cat; if (h.msg) setTimeout(() => buddyNote(h.msg, 7000, true), 600); } } catch (e) {}
       renderPanel();
     }
     ed.reloadMine = async () => { try { mine = await GFStore.list(); } catch (e) {} renderPanel(); };
@@ -781,15 +785,15 @@
         const aw = el('button', lib.all ? 'on' : '', '🌍 All worlds'); aw.addEventListener('click', () => { lib.all = !lib.all; renderPanel(); }); cats.appendChild(aw);
         panel.appendChild(cats);
       }
-      const sr = el('div', 'row');
+      const sr = el('div', 'erow');
       const inp = el('input'); inp.type = 'search'; inp.placeholder = 'Search parts…'; inp.value = lib.q; inp.addEventListener('input', () => { lib.q = inp.value; fill(); });
       sr.appendChild(inp);
-      if (lib.tab === 'mine') { const nb = el('button', 'ghost', '✨ New'); nb.addEventListener('click', () => createNew()); sr.appendChild(nb); const ib = el('button', 'ghost', '📥 .glb'); ib.addEventListener('click', () => importGlb()); sr.appendChild(ib); }
+      if (lib.tab === 'mine') { const nb = el('button', 'eghost', '✨ New'); nb.addEventListener('click', () => createNew()); sr.appendChild(nb); if (may('imports')) { const ib = el('button', 'eghost', '📥 .glb'); ib.addEventListener('click', () => importGlb()); sr.appendChild(ib); } }
       panel.appendChild(sr);
-      const grid = el('div', 'grid'); panel.appendChild(grid);
+      const grid = el('div', 'egrid'); panel.appendChild(grid);
       function fill() {
         grid.innerHTML = ''; const it = libItems();
-        if (!it.length) grid.appendChild(el('p', 'lbl', lib.tab === 'mine' ? 'Nothing here yet. Tap ✨ New to make your own, or pick a part and tap Remix!' : lib.tab === 'favs' ? 'Tap ★ on a part to keep it here.' : 'No parts match.'));
+        if (!it.length) grid.appendChild(el('p', 'elbl', lib.tab === 'mine' ? 'Nothing here yet. Tap ✨ New to make your own, or pick a part and tap Remix!' : lib.tab === 'favs' ? 'Tap ★ on a part to keep it here.' : 'No parts match.'));
         it.forEach(a => grid.appendChild(tile(a)));
       }
       fill();
@@ -800,12 +804,12 @@
       const o = s[0], one = s.length === 1, it = ed.res && ed.res.items[o.id];
       panel.innerHTML = '';
       const head = el('div', 'msg');
-      head.innerHTML = `<span class="dot st-${one && it ? it.st : 'gray'}"></span><span><b class="name disp">${esc(one ? nameOf(o) : s.length + ' things')}</b><br><span class="lbl">${esc(one ? (it ? it.msg : '') : o.grp ? 'A group: they move together.' : 'Move them all together.')}</span></span>`;
+      head.innerHTML = `<span class="dot st-${one && it ? it.st : 'gray'}"></span><span><b class="name disp">${esc(one ? nameOf(o) : s.length + ' things')}</b><br><span class="elbl">${esc(one ? (it ? it.msg : '') : o.grp ? 'A group: they move together.' : 'Move them all together.')}</span></span>`;
       const x = el('button', 'tb', '✕'); x.style.marginLeft = 'auto'; x.addEventListener('click', () => { clearGhost(); select([]); }); head.appendChild(x);
       panel.appendChild(head);
-      if (one && it && (it.st === 'red' || it.st === 'yellow') && it.fix) { const fb = el('button', 'big', '💡 Show me how to fix it'); fb.addEventListener('click', () => showFix(o)); panel.appendChild(fb); }
+      if (one && it && (it.st === 'red' || it.st === 'yellow') && it.fix) { const fb = el('button', 'ebig', '💡 Show me how to fix it'); fb.addEventListener('click', () => showFix(o)); panel.appendChild(fb); }
       const locked = s.some(q => q.lock);
-      const r1 = el('div', 'row');
+      const r1 = el('div', 'erow');
       if (!locked) {
         r1.appendChild(act('✥', 'Move', () => { mode = 'move'; attach(); renderPanel(); }, mode === 'move' ? 'on' : ''));
         if (o.t === 'prop' || s.length > 1) r1.appendChild(act('⟳', 'Turn', () => { mode = 'turn'; attach(); renderPanel(); }, mode === 'turn' ? 'on' : ''));
@@ -817,7 +821,7 @@
       r1.appendChild(act(locked ? '🔓' : '🔒', locked ? 'Unlock' : 'Lock', () => { const before = snapState(); const v = !locked; s.forEach(q => q.lock = v); commit(before); outline(); attach(); renderPanel(); note(v ? 'Locked: it won\'t move by accident.' : 'Unlocked.'); }));
       panel.appendChild(r1);
       if (one && !locked) {
-        const r2b = el('div', 'row');
+        const r2b = el('div', 'erow');
         if (o.t === 'prop') {
           r2b.appendChild(act('❓', 'What does it do?', () => behSheet(o)));
           r2b.appendChild(act('🎨', 'Color', () => colorSheet(o)));
@@ -829,12 +833,12 @@
         if (r2b.children.length) panel.appendChild(r2b);
       }
       if (ed.full && one && !locked) panel.appendChild(numbers(o));
-      if (ed.full && s.length > 1 && !locked) { const g = el('div', 'row'); g.appendChild(act('🔗', o.grp ? 'Ungroup' : 'Group', () => { const before = snapState(); const id = o.grp ? null : 'g' + nid(); s.forEach(q => { q.grp = id; }); commit(before); renderPanel(); note(id ? 'Grouped! Tap one to pick them all.' : 'Ungrouped.'); })); panel.appendChild(g); }
+      if (ed.full && s.length > 1 && !locked) { const g = el('div', 'erow'); g.appendChild(act('🔗', o.grp ? 'Ungroup' : 'Group', () => { const before = snapState(); const id = o.grp ? null : 'g' + nid(); s.forEach(q => { q.grp = id; }); commit(before); renderPanel(); note(id ? 'Grouped! Tap one to pick them all.' : 'Ungrouped.'); })); panel.appendChild(g); }
       if (!soft) arcs();
     }
     function numbers(o) {
-      const w = el('div', 'row');
-      const f = (lab, key, step) => { const l = el('span', 'lbl', lab); const i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.className = 'num'; i.value = key === 'ry' ? Math.round((o.ry || 0) * 180 / Math.PI) : o[key]; i.addEventListener('change', () => { const v = parseFloat(i.value); if (!isFinite(v)) return; const before = snapState(); o[key] = key === 'ry' ? v * Math.PI / 180 : v; vis(o); commit(before); outline(); attach(); }); w.append(l, i); };
+      const w = el('div', 'erow');
+      const f = (lab, key, step) => { const l = el('span', 'elbl', lab); const i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.className = 'num'; i.value = key === 'ry' ? Math.round((o.ry || 0) * 180 / Math.PI) : o[key]; i.addEventListener('change', () => { const v = parseFloat(i.value); if (!isFinite(v)) return; const before = snapState(); o[key] = key === 'ry' ? v * Math.PI / 180 : v; vis(o); commit(before); outline(); attach(); }); w.append(l, i); };
       f('X', 'x'); f('Y', 'y'); f('Z', 'z');
       if (o.t === 'prop') { f('Turn°', 'ry'); f('W', 'sx'); f('H', 'sy'); f('D', 'sz'); }
       if (o.t === 'plat') { f('W', 'w'); f('H', 'h'); f('D', 'd'); }
@@ -873,15 +877,15 @@
     function behSheet(o) {
       const a = cat && cat.assets.find(x => x.id === o.a), m = mine.find(x => 'mc:' + x.id === o.u);
       const allowed = (a && a.behs) || ['deco', 'solid', 'platform', 'move', 'bounce', 'crumble', 'danger', 'coin', 'checkpoint', 'goal'];
-      sheet(`<h3 class="disp">What does it do?</h3><p>${esc(nameOf(o))} keeps its look. Pick what it does in the game.</p><div class="opts"></div><div class="more"></div><button class="big" data-x>Done</button>`, (b, close) => {
-        const box = $('.opts', b);
+      sheet(`<h3 class="disp">What does it do?</h3><p>${esc(nameOf(o))} keeps its look. Pick what it does in the game.</p><div class="eopts"></div><div class="emore"></div><button class="ebig" data-x>Done</button>`, (b, close) => {
+        const box = $('.eopts', b);
         const paint = () => {
           box.innerHTML = '';
-          for (const k of allowed) { if (!BEH[k]) continue; const [ic, n, d] = BEH[k]; const bt = el('button', 'opt' + (o.beh === k ? ' on' : ''), `<b>${ic}</b><span>${esc(n)}<small>${esc(d)}</small></span>`); bt.addEventListener('click', () => { const before = snapState(); o.beh = k; if (k === 'move' && !o.move) o.move = { axis: 'x', dist: 3, speed: 1 }; commit(before); paint(); renderPanel(); }); box.appendChild(bt); }
-          const more = $('.more', b); more.innerHTML = '';
+          for (const k of allowed) { if (!BEH[k]) continue; const [ic, n, d] = BEH[k]; const bt = el('button', 'eopt' + (o.beh === k ? ' on' : ''), `<b>${ic}</b><span>${esc(n)}<small>${esc(d)}</small></span>`); bt.addEventListener('click', () => { const before = snapState(); o.beh = k; if (k === 'move' && !o.move) o.move = { axis: 'x', dist: 3, speed: 1 }; commit(before); paint(); renderPanel(); }); box.appendChild(bt); }
+          const more = $('.emore', b); more.innerHTML = '';
           if (o.beh === 'move') {
-            more.appendChild(el('p', 'lbl', 'Which way does it move?'));
-            const r = el('div', 'row'); [['x', '↔️ Side to side'], ['z', '↕️ Forward and back'], ['y', '⬆️ Up and down']].forEach(([k, n]) => { const bt = el('button', 'ghost' + (o.move.axis === k ? ' on' : ''), n); if (o.move.axis === k) bt.style.background = '#ffd23f', bt.style.color = '#0b0420'; bt.addEventListener('click', () => { const before = snapState(); o.move.axis = k; commit(before); paint(); }); r.appendChild(bt); }); more.appendChild(r);
+            more.appendChild(el('p', 'elbl', 'Which way does it move?'));
+            const r = el('div', 'erow'); [['x', '↔️ Side to side'], ['z', '↕️ Forward and back'], ['y', '⬆️ Up and down']].forEach(([k, n]) => { const bt = el('button', 'eghost' + (o.move.axis === k ? ' on' : ''), n); if (o.move.axis === k) bt.style.background = '#ffd23f', bt.style.color = '#0b0420'; bt.addEventListener('click', () => { const before = snapState(); o.move.axis = k; commit(before); paint(); }); r.appendChild(bt); }); more.appendChild(r);
             if (ed.full) { more.appendChild(slider('How far (m)', o.move.dist, 0.5, 10, 0.5, v => o.move.dist = v)); more.appendChild(slider('How fast', o.move.speed, 0.1, 3, 0.1, v => o.move.speed = v)); }
           }
         };
@@ -889,34 +893,34 @@
       });
     }
     function slider(label, v, min, max, step, set) {
-      const w = el('div', 'row'); const l = el('span', 'lbl', esc(label) + ': <b>' + v + '</b>'); const i = el('input'); i.type = 'range'; i.min = min; i.max = max; i.step = step; i.value = v; i.style.flex = '1';
+      const w = el('div', 'erow'); const l = el('span', 'elbl', esc(label) + ': <b>' + v + '</b>'); const i = el('input'); i.type = 'range'; i.min = min; i.max = max; i.step = step; i.value = v; i.style.flex = '1';
       let before = null; i.addEventListener('pointerdown', () => { before = snapState(); });
       i.addEventListener('input', () => { set(+i.value); l.innerHTML = esc(label) + ': <b>' + i.value + '</b>'; });
       i.addEventListener('change', () => { commit(before || snapState()); before = null; });
       w.append(l, i); return w;
     }
     function platSheet(o) {
-      sheet(`<h3 class="disp">What does it do?</h3><div class="opts"></div><div class="more"></div><button class="big" data-x>Done</button>`, (b, close) => {
+      sheet(`<h3 class="disp">What does it do?</h3><div class="eopts"></div><div class="emore"></div><button class="ebig" data-x>Done</button>`, (b, close) => {
         const paint = () => {
-          const box = $('.opts', b); box.innerHTML = '';
-          [['normal', 'platform'], ['move', 'move'], ['bounce', 'bounce'], ['crumble', 'crumble']].forEach(([k, bk]) => { const [ic, n, d] = BEH[bk]; const on = k === 'move' ? !!o.move : (!o.move && o.kind === k); const bt = el('button', 'opt' + (on ? ' on' : ''), `<b>${ic}</b><span>${n}<small>${d}</small></span>`); bt.addEventListener('click', () => { const before = snapState(); if (k === 'move') { o.kind = 'normal'; o.move = o.move || { axis: 'x', dist: 3, speed: 1 }; } else { o.kind = k; o.move = null; } vis(o); commit(before); paint(); renderPanel(); }); box.appendChild(bt); });
-          const more = $('.more', b); more.innerHTML = '';
-          if (o.move) { const r = el('div', 'row'); [['x', '↔️ Side'], ['z', '↕️ Forward'], ['y', '⬆️ Up']].forEach(([k, n]) => { const bt = el('button', 'ghost', n); if (o.move.axis === k) bt.style.background = '#ffd23f', bt.style.color = '#0b0420'; bt.addEventListener('click', () => { const before = snapState(); o.move.axis = k; commit(before); paint(); }); r.appendChild(bt); }); more.appendChild(r); if (ed.full) { more.appendChild(slider('How far (m)', o.move.dist, 0.5, 10, 0.5, v => o.move.dist = v)); more.appendChild(slider('How fast', o.move.speed, 0.1, 3, 0.1, v => o.move.speed = v)); } }
+          const box = $('.eopts', b); box.innerHTML = '';
+          [['normal', 'platform'], ['move', 'move'], ['bounce', 'bounce'], ['crumble', 'crumble']].forEach(([k, bk]) => { const [ic, n, d] = BEH[bk]; const on = k === 'move' ? !!o.move : (!o.move && o.kind === k); const bt = el('button', 'eopt' + (on ? ' on' : ''), `<b>${ic}</b><span>${n}<small>${d}</small></span>`); bt.addEventListener('click', () => { const before = snapState(); if (k === 'move') { o.kind = 'normal'; o.move = o.move || { axis: 'x', dist: 3, speed: 1 }; } else { o.kind = k; o.move = null; } vis(o); commit(before); paint(); renderPanel(); }); box.appendChild(bt); });
+          const more = $('.emore', b); more.innerHTML = '';
+          if (o.move) { const r = el('div', 'erow'); [['x', '↔️ Side'], ['z', '↕️ Forward'], ['y', '⬆️ Up']].forEach(([k, n]) => { const bt = el('button', 'eghost', n); if (o.move.axis === k) bt.style.background = '#ffd23f', bt.style.color = '#0b0420'; bt.addEventListener('click', () => { const before = snapState(); o.move.axis = k; commit(before); paint(); }); r.appendChild(bt); }); more.appendChild(r); if (ed.full) { more.appendChild(slider('How far (m)', o.move.dist, 0.5, 10, 0.5, v => o.move.dist = v)); more.appendChild(slider('How fast', o.move.speed, 0.1, 3, 0.1, v => o.move.speed = v)); } }
         };
         paint(); $('[data-x]', b).addEventListener('click', close);
       });
     }
     function enemySheet(o) {
-      sheet(`<h3 class="disp">${esc(nameOf(o))}</h3><div class="more"></div><button class="big" data-x>Done</button>`, (b, close) => {
-        const m = $('.more', b);
+      sheet(`<h3 class="disp">${esc(nameOf(o))}</h3><div class="emore"></div><button class="ebig" data-x>Done</button>`, (b, close) => {
+        const m = $('.emore', b);
         m.appendChild(slider('Hits to beat', o.hp, 1, o.boss ? 40 : 5, 1, v => o.hp = v));
         m.appendChild(slider('Speed', o.speed, 1, 8, 0.5, v => o.speed = v));
-        const sh = el('button', 'ghost', o.shoots ? '🔫 Shoots: yes' : '🔫 Shoots: no'); sh.addEventListener('click', () => { const before = snapState(); o.shoots = !o.shoots; sh.textContent = o.shoots ? '🔫 Shoots: yes' : '🔫 Shoots: no'; commit(before); }); m.appendChild(sh);
+        const sh = el('button', 'eghost', o.shoots ? '🔫 Shoots: yes' : '🔫 Shoots: no'); sh.addEventListener('click', () => { const before = snapState(); o.shoots = !o.shoots; sh.textContent = o.shoots ? '🔫 Shoots: yes' : '🔫 Shoots: no'; commit(before); }); m.appendChild(sh);
         $('[data-x]', b).addEventListener('click', () => { vis(o); close(); });
       });
     }
     function colorSheet(o) {
-      sheet(`<h3 class="disp">Pick a color</h3><div class="row sw"></div><button class="big" data-x>Done</button>`, (b, close) => {
+      sheet(`<h3 class="disp">Pick a color</h3><div class="erow sw"></div><button class="ebig" data-x>Done</button>`, (b, close) => {
         const r = $('.sw', b);
         const cur = o.t === 'plat' ? o.color : o.tint || '#ffffff';
         COLORS.forEach(c => { const s = el('button', 'swatch' + (c === cur ? ' on' : '')); s.style.background = c; s.setAttribute('aria-label', c); s.addEventListener('click', () => { const before = snapState(); if (o.t === 'plat') o.color = c; else o.tint = c === '#ffffff' ? null : c; vis(o); commit(before); [...r.children].forEach(x => x.classList.toggle('on', x === s)); }); r.appendChild(s); });
@@ -924,7 +928,7 @@
       });
     }
     function sheetFix(f) {
-      sheet(`<h3 class="disp">💡 Here's an idea</h3><p>${esc(f.say)} The green box shows where it would go.</p><div class="row"><button class="big" data-ok>Do it!</button><button class="ghost" data-no>No thanks</button></div>`, (b, close, sh) => {
+      sheet(`<h3 class="disp">💡 Here's an idea</h3><p>${esc(f.say)} The green box shows where it would go.</p><div class="erow"><button class="ebig" data-ok>Do it!</button><button class="eghost" data-no>No thanks</button></div>`, (b, close, sh) => {
         sh.style.background = 'transparent';
         $('[data-ok]', b).addEventListener('click', () => { applyFix(); close(); });
         $('[data-no]', b).addEventListener('click', () => { clearGhost(); close(); });
@@ -934,16 +938,16 @@
     // asset card: 3D preview next to PIP, then PLACE / REMIX / FAVORITE
     function assetSheet(a) {
       const key = a.mine ? 'mc:' + a.id : a.id, fav = favs.includes(key);
-      const can = a.engine ? '' : (a.remix !== false ? '<button class="ghost" data-r>✨ REMIX</button>' : '');
-      sheet(`<h3 class="disp">${esc(a.name)}</h3>${a.engine ? `<p>${esc(EM[a.engine] || '')} A game piece. Place it, then move it where you want.</p>` : '<canvas class="pv"></canvas><p class="lbl">Drag to spin it. PIP is next to it so you can see how big it is.</p>'}
-<p class="lbl">${a.beh && BEH[a.beh] ? BEH[a.beh][0] + ' ' + esc(BEH[a.beh][1]) + ': ' + esc(BEH[a.beh][2]) : ''}</p>
-<div class="row"><button class="big" data-p>➕ PLACE</button>${can}<button class="ghost" data-f>${fav ? '★ Favorite' : '☆ FAVORITE'}</button></div>
-${!a.engine && a.creator ? `<p class="lbl">By ${esc(a.creator)} · ${esc(String(a.license || '').split(':')[0])}</p>` : ''}${a.mine ? '<div class="row"><button class="ghost" data-h>🕘 Versions</button><button class="ghost" data-e>📤 Export .glb</button><button class="ghost" data-d>🗑 Delete</button></div>' : ''}`, (b, close, sh) => {
+      const can = a.engine ? '' : (a.remix !== false ? '<button class="eghost" data-r>✨ REMIX</button>' : '');
+      sheet(`<h3 class="disp">${esc(a.name)}</h3>${a.engine ? `<p>${esc(EM[a.engine] || '')} A game piece. Place it, then move it where you want.</p>` : '<canvas class="pv"></canvas><p class="elbl">Drag to spin it. PIP is next to it so you can see how big it is.</p>'}
+<p class="elbl">${a.beh && BEH[a.beh] ? BEH[a.beh][0] + ' ' + esc(BEH[a.beh][1]) + ': ' + esc(BEH[a.beh][2]) : ''}</p>
+<div class="erow"><button class="ebig" data-p>➕ PLACE</button>${can}<button class="eghost" data-f>${fav ? '★ Favorite' : '☆ FAVORITE'}</button></div>
+${!a.engine && a.creator ? `<p class="elbl">By ${esc(a.creator)} · ${esc(String(a.license || '').split(':')[0])}</p>` : ''}${a.mine ? `<div class="erow"><button class="eghost" data-h>🕘 Versions</button>${may('exporting') ? '<button class="eghost" data-e>📤 Export .glb</button>' : ''}<button class="eghost" data-d>🗑 Delete</button></div>` : ''}`, (b, close, sh) => {
         $('[data-p]', b).addEventListener('click', () => { close(); placeAsset(a); });
         const rb = $('[data-r]', b); if (rb) rb.addEventListener('click', () => { close(); remixAsset(a); });
         $('[data-f]', b).addEventListener('click', async () => { favs = favs.includes(key) ? favs.filter(x => x !== key) : favs.concat(key); try { await GFStore.kv('favs', favs); } catch (e) {} $('[data-f]', b).textContent = favs.includes(key) ? '★ Favorite' : '☆ FAVORITE'; renderPanel(); });
         if (a.mine) {
-          $('[data-e]', b).addEventListener('click', () => exportGlb('mc:' + a.id, a.name));
+          const eb = $('[data-e]', b); if (eb) eb.addEventListener('click', () => exportGlb('mc:' + a.id, a.name));
           $('[data-h]', b).addEventListener('click', () => { close(); versionsSheet(a); });
           $('[data-d]', b).addEventListener('click', async () => { const used = P.objs.filter(o => o.u === 'mc:' + a.id).length; if (!confirmIn(b, used ? `Delete "${a.name}"? It's used ${used} time(s) in this level, and those copies will turn into red boxes.` : `Delete "${a.name}" from My Creations?`)) return; await GFStore.del(a.id); close(); await ed.reloadMine(); note('Deleted.'); });
         }
@@ -970,9 +974,9 @@ ${!a.engine && a.creator ? `<p class="lbl">By ${esc(a.creator)} · ${esc(String(
     }
     async function versionsSheet(a) {
       let hs = []; try { hs = await GFStore.history(a.id); } catch (e) {}
-      sheet(`<h3 class="disp">${esc(a.name)}: older versions</h3><p>${hs.length ? 'Tap one to bring it back. The current one is kept as a version too.' : 'No older versions yet. Every time you save a remix, the old one is kept here (up to 6).'}</p><div class="opts"></div><button class="ghost" data-x>Close</button>`, (b, close) => {
-        const box = $('.opts', b);
-        hs.forEach(h => { const bt = el('button', 'opt', `${h.thumb ? `<img src="${esc(h.thumb)}" style="width:48px;height:48px">` : '<b>🕘</b>'}<span>Version ${h.v}<small>${new Date(h.at).toLocaleString()}</small></span>`); bt.addEventListener('click', async () => { try { await GFStore.restore(a.id, h.hid); delete models['mc:' + a.id]; P.objs.filter(o => o.u === 'mc:' + a.id).forEach(vis); await ed.reloadMine(); close(); note('Brought back version ' + h.v + '.'); } catch (e) { note('Could not bring it back: ' + e.message); } }); box.appendChild(bt); });
+      sheet(`<h3 class="disp">${esc(a.name)}: older versions</h3><p>${hs.length ? 'Tap one to bring it back. The current one is kept as a version too.' : 'No older versions yet. Every time you save a remix, the old one is kept here (up to 6).'}</p><div class="eopts"></div><button class="eghost" data-x>Close</button>`, (b, close) => {
+        const box = $('.eopts', b);
+        hs.forEach(h => { const bt = el('button', 'eopt', `${h.thumb ? `<img src="${esc(h.thumb)}" style="width:48px;height:48px">` : '<b>🕘</b>'}<span>Version ${h.v}<small>${new Date(h.at).toLocaleString()}</small></span>`); bt.addEventListener('click', async () => { try { await GFStore.restore(a.id, h.hid); delete models['mc:' + a.id]; P.objs.filter(o => o.u === 'mc:' + a.id).forEach(vis); await ed.reloadMine(); close(); note('Brought back version ' + h.v + '.'); } catch (e) { note('Could not bring it back: ' + e.message); } }); box.appendChild(bt); });
         $('[data-x]', b).addEventListener('click', close);
       });
     }
@@ -1027,22 +1031,24 @@ ${!a.engine && a.creator ? `<p class="lbl">By ${esc(a.creator)} · ${esc(String(
     // ---- level settings, grown-up tools
     function menuSheet() {
       sheet(`<h3 class="disp">⚙︎ Level settings</h3>
-<div class="opts">
-<button class="opt" data-k="snap"><b>🧲</b><span>Grid snapping<small>${ed.snap ? 'On: moves in ½ m steps' : 'Off: move freely'}</small></span></button>
-<button class="opt" data-k="full"><b>${ed.full ? '🧰' : '🧸'}</b><span>${ed.full ? 'Full Editor' : 'Starter Studio'}<small>${ed.full ? 'Numbers, groups and more settings' : 'Simple tools. Tap for more.'}</small></span></button>
-<button class="opt" data-k="multi"><b>👆</b><span>Pick many<small>${ed.multi ? 'On: tap things to add them' : 'Off'}</small></span></button>
-<button class="opt" data-k="win"><b>🏆</b><span>How to win<small>${esc({ goal: 'Reach the goal', coins: 'Collect all coins', boss: 'Beat the boss' }[P.base.win || 'goal'] || 'Reach the goal')}</small></span></button>
-<button class="opt" data-k="backup"><b>💾</b><span>Back up this level<small>Download a file with everything in it</small></span></button>
-<button class="opt" data-k="pub"><b>🔐</b><span>Grown-up tools<small>${opts.admin && opts.admin.on() ? 'Admin is on' : 'Publish to Try a Sample'}</small></span></button>
-</div><button class="big" data-x>Done</button>`, (b, close) => {
+<div class="eopts">
+<button class="eopt" data-k="snap"><b>🧲</b><span>Grid snapping<small>${ed.snap ? 'On: moves in ½ m steps' : 'Off: move freely'}</small></span></button>
+<button class="eopt" data-k="full"><b>${ed.full ? '🧰' : '🧸'}</b><span>${ed.full ? 'Full Editor' : 'Starter Studio'}<small>${ed.full ? 'Numbers, groups and more settings' : 'Simple tools. Tap for more.'}</small></span></button>
+<button class="eopt" data-k="multi"><b>👆</b><span>Pick many<small>${ed.multi ? 'On: tap things to add them' : 'Off'}</small></span></button>
+<button class="eopt" data-k="win"><b>🏆</b><span>How to win<small>${esc({ goal: 'Reach the goal', coins: 'Collect all coins', boss: 'Beat the boss' }[P.base.win || 'goal'] || 'Reach the goal')}</small></span></button>
+<button class="eopt" data-k="vers"><b>🕘</b><span>Older versions<small>Go back to how your level was before</small></span></button>
+<button class="eopt" data-k="backup"><b>💾</b><span>Back up this level<small>Download a file with everything in it</small></span></button>
+<button class="eopt" data-k="pub"><b>🔐</b><span>Grown-up tools<small>${opts.admin && opts.admin.on() ? 'Admin is on' : 'Publish to Try a Sample'}</small></span></button>
+</div><button class="ebig" data-x>Done</button>`, (b, close) => {
         $('[data-x]', b).addEventListener('click', close);
-        b.querySelectorAll('.opt').forEach(o => o.addEventListener('click', () => {
+        b.querySelectorAll('.eopt').forEach(o => o.addEventListener('click', () => {
           const k = o.dataset.k;
           if (k === 'snap') { ed.snap = !ed.snap; attach(); }
-          if (k === 'full') { ed.full = !ed.full; try { localStorage.setItem('gf-ed-full', ed.full ? '1' : ''); } catch (e) {} renderPanel(); }
+          if (k === 'full') { if (!ed.full && !may('advanced')) { close(); note('The Full Editor is switched off. Ask a parent!'); return; } ed.full = !ed.full; try { localStorage.setItem('gf-ed-full', ed.full ? '1' : ''); } catch (e) {} renderPanel(); }
           if (k === 'multi') ed.multi = !ed.multi;
           if (k === 'win') { const order = ['goal', 'coins', 'boss'], cur = P.base.win || 'goal'; let n = order[(order.indexOf(cur) + 1) % 3]; if (n === 'boss' && !P.objs.some(x => x.t === 'enemy' && x.boss)) n = 'goal'; const before = snapState(); P.base.win = n; commit(before); }
           if (k === 'backup') { close(); opts.backup && opts.backup(plain()); return; }
+          if (k === 'vers') { close(); versionsLevel(); return; }
           if (k === 'pub') { close(); opts.admin && opts.admin.sheet(ed); return; }
           close(); menuSheet();
         }));
@@ -1052,28 +1058,42 @@ ${!a.engine && a.creator ? `<p class="lbl">By ${esc(a.creator)} · ${esc(String(
       const r = ed.res; if (!r) return;
       const bad = P.objs.filter(o => r.items[o.id] && (r.items[o.id].st === 'red' || r.items[o.id].st === 'yellow'));
       sheet(`<h3 class="disp"><span class="dot st-${r.level.st}" style="display:inline-block"></span> ${esc(r.level.msg)}</h3>
-<p class="lbl">${r.level.tested ? '✅ You played this version to the end.' : 'The colours are my best guess from PIP\'s real jumps. Playing it to the end is the real test!'}</p>
-<p class="lbl">🟢 PIP can do it · 🟡 tricky, test it · 🔴 a problem · ⚪ not checked</p><div class="opts"></div><button class="big" data-x>OK</button>`, (b, close) => {
-        const box = $('.opts', b);
-        if (!bad.length) box.appendChild(el('p', 'lbl', 'No problems found.'));
-        bad.slice(0, 30).forEach(o => { const it = r.items[o.id]; const bt = el('button', 'opt', `<span class="dot st-${it.st}"></span><span>${esc(nameOf(o))}<small>${esc(it.msg)}</small></span>`); bt.addEventListener('click', () => { close(); select([o.id]); C.tgt.set(o.x, o.y, o.z); placeCam(); }); box.appendChild(bt); });
+<p class="elbl">${r.level.tested ? '✅ You played this version to the end.' : 'The colours are my best guess from PIP\'s real jumps. Playing it to the end is the real test!'}</p>
+<p class="elbl">🟢 PIP can do it · 🟡 tricky, test it · 🔴 a problem · ⚪ not checked</p><div class="eopts"></div><button class="ebig" data-x>OK</button>`, (b, close) => {
+        const box = $('.eopts', b);
+        if (!bad.length) box.appendChild(el('p', 'elbl', 'No problems found.'));
+        bad.slice(0, 30).forEach(o => { const it = r.items[o.id]; const bt = el('button', 'eopt', `<span class="dot st-${it.st}"></span><span>${esc(nameOf(o))}<small>${esc(it.msg)}</small></span>`); bt.addEventListener('click', () => { close(); select([o.id]); C.tgt.set(o.x, o.y, o.z); placeCam(); }); box.appendChild(bt); });
         $('[data-x]', b).addEventListener('click', close);
       });
     }
     function renameSheet() {
-      sheet(`<h3 class="disp">Name your game</h3><div class="row"><input type="text" maxlength="40"></div><button class="big" data-x>Save name</button>`, (b, close) => {
+      sheet(`<h3 class="disp">Name your game</h3><div class="erow"><input type="text" maxlength="40"></div><button class="ebig" data-x>Save name</button>`, (b, close) => {
         const i = $('input', b); i.value = P.title; setTimeout(() => i.focus(), 50);
-        $('[data-x]', b).addEventListener('click', () => { const v = i.value.trim().slice(0, 40); if (v) { P.title = v; $('.ttl', root).textContent = v; changed(); } close(); });
+        $('[data-x]', b).addEventListener('click', () => { const v = i.value.trim().slice(0, 40); if (v) { P.title = v; $('.ettl', root).textContent = v; changed(); } close(); });
       });
     }
     function createSheet() {
       const s = selected()[0];
       sheet(`<h3 class="disp">✨ Create</h3><p>Make your own parts in Volcano sculpt. They're saved in My Creations and work in all your games.</p>
-<div class="opts"><button class="opt" data-k="new"><b>✨</b><span>Create New Element<small>Start from a shape and sculpt it</small></span></button>
-${s && s.t === 'prop' ? `<button class="opt" data-k="remix"><b>🎨</b><span>Remix "${esc(s.name || 'this')}"<small>Make your own copy and change it</small></span></button>` : ''}
-<button class="opt" data-k="mine"><b>📦</b><span>My Creations<small>Place the things you made</small></span></button></div><button class="ghost" data-x>Close</button>`, (b, close) => {
+<div class="eopts"><button class="eopt" data-k="new"><b>✨</b><span>Create New Element<small>Start from a shape and sculpt it</small></span></button>
+${s && s.t === 'prop' ? `<button class="eopt" data-k="remix"><b>🎨</b><span>Remix "${esc(s.name || 'this')}"<small>Make your own copy and change it</small></span></button>` : ''}
+<button class="eopt" data-k="mine"><b>📦</b><span>My Creations<small>Place the things you made</small></span></button></div><button class="eghost" data-x>Close</button>`, (b, close) => {
         $('[data-x]', b).addEventListener('click', close);
-        b.querySelectorAll('.opt').forEach(o => o.addEventListener('click', () => { close(); const k = o.dataset.k; if (k === 'new') createNew(); else if (k === 'remix') remix(s); else { select([]); lib.tab = 'mine'; renderPanel(); } }));
+        b.querySelectorAll('.eopt').forEach(o => o.addEventListener('click', () => { close(); const k = o.dataset.k; if (k === 'new') createNew(); else if (k === 'remix') remix(s); else { select([]); lib.tab = 'mine'; renderPanel(); } }));
+      });
+    }
+    // the building buddy (VolcanoForge companion) talks through the note; quiet mode keeps it silent
+    function buddyNote(t, ms, tip) {
+      let b = null; try { b = JSON.parse(localStorage.getItem('gf-buddy') || 'null'); } catch (e) {}
+      if (tip && b && b.quiet) return; note('🤖 ' + ((b && b.name) || 'Bolt') + ': ' + t, ms);
+    }
+    function may(k) { try { return !window.GFForge || GFForge.allowed(k); } catch (e) { return true; } }
+    // kids' version history: saved snapshots of this level (made by the home page while you build)
+    async function versionsLevel() {
+      let list = []; try { list = (await GFStore.listProjects()).filter(x => x.id.startsWith('snap:' + P.id + ':')).sort((a, b) => b.updated - a.updated); } catch (e) {}
+      sheet(`<h3 class="disp">🕘 Older versions</h3><p>${list.length ? 'Tap one to go back to it. (↶ Undo brings you right back here.)' : 'No older versions yet. I keep one every few minutes while you build.'}</p><div class="eopts"></div><button class="eghost" data-x>Close</button>`, (b, close) => {
+        list.slice(0, 10).forEach(v => { const bt = el('button', 'eopt', `<b>🕘</b><span>${new Date(v.updated).toLocaleString()}<small>${v.ed.objs.length} things</small></span>`); bt.addEventListener('click', () => { const before = snapState(); for (const o of P.objs) if (o.g) objRoot.remove(o.g); P.objs = JSON.parse(JSON.stringify(v.ed.objs)); for (const o of P.objs) vis(o); sel.clear(); outline(); attach(); renderPanel(); commit(before); close(); note('Went back to that version.'); }); $('.eopts', b).appendChild(bt); });
+        $('[data-x]', b).addEventListener('click', close);
       });
     }
     // ---- play: save, then run the real game
@@ -1097,7 +1117,7 @@ ${s && s.t === 'prop' ? `<button class="opt" data-k="remix"><b>🎨</b><span>Rem
     const ro = window.ResizeObserver ? new ResizeObserver(resize) : null; if (ro) ro.observe(stage);
     ed.close = async () => { await save(); const p = plain(); ed.destroy(); opts.close && opts.close(p); };
     ed.destroy = () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); if (ro) ro.disconnect(); clearTimeout(saveT); try { if (tc) tc.dispose(); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); } catch (e) {} root.remove(); if (E === ed) E = null; };
-    ed.full = (() => { try { return localStorage.getItem('gf-ed-full') === '1'; } catch (e) { return false; } })();
+    ed.full = (() => { try { return localStorage.getItem('gf-ed-full') === '1' && (!window.GFForge || GFForge.allowed('advanced')); } catch (e) { return false; } })();
     ed.snap = true; ed.multi = false;
     ed.objs = () => P.objs; ed.toSpec = () => toSpec(P); ed.check = () => check(P); ed.selected = selected; ed.setMode = m => { mode = m; attach(); renderPanel(); }; ed.tc = () => tc;
     ed.applyFix = applyFix; ed.showFix = showFix; ed.fixFor = fixFor;

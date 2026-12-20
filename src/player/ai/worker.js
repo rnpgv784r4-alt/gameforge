@@ -22,6 +22,39 @@ export default {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
+    // Owner publishing (VolcanoForge "Publish to Try a sample" and the parts library). The GitHub write token stays
+    // here as a secret (GITHUB_TOKEN); the browser only sends the owner's admin password (secret ADMIN_KEY), checked
+    // on every call, with at most 8 wrong tries per hour per address. Only these paths can be written.
+    if (request.method === 'POST' && new URL(request.url).pathname.startsWith('/publish/')) {
+      if (!okOrigin) return reply({ error: 'origin' }, 403);
+      if (!env.ADMIN_KEY || !env.GITHUB_TOKEN) return reply({ error: 'setup' }, 501);
+      const ip = request.headers.get('CF-Connecting-IP') || 'x', kBad = 'pubbad:' + ip + ':' + new Date().toISOString().slice(0, 13);
+      if (env.LIMITS && Number(await env.LIMITS.get(kBad) || 0) >= 8) return reply({ error: 'wait' }, 429);
+      let body; try { body = await request.json(); } catch (e) { return reply({ error: 'bad' }, 400); }
+      const enc = new TextEncoder(), h = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(String(t || ''))));
+      const [x, y] = await Promise.all([h(body.key), h(env.ADMIN_KEY)]); let diff = 0; for (let i = 0; i < 32; i++) diff |= x[i] ^ y[i];
+      if (diff) { if (env.LIMITS) await env.LIMITS.put(kBad, String(Number(await env.LIMITS.get(kBad) || 0) + 1), { expirationTtl: 7200 }); return reply({ error: 'key' }, 401); }
+      const repo = env.GITHUB_REPO || 'rnpgv784r4-alt/gameforge', branch = env.GITHUB_BRANCH || 'main';
+      const gh = async (path, opt = {}) => { const r = await fetch('https://api.github.com/repos/' + repo + path, { method: opt.method || 'GET', headers: { 'Authorization': 'Bearer ' + env.GITHUB_TOKEN, 'Accept': 'application/vnd.github+json', 'User-Agent': 'gameforge-publish', 'X-GitHub-Api-Version': '2022-11-28', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) }, body: opt.body ? JSON.stringify(opt.body) : undefined }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.message || 'github ' + r.status); e.status = r.status; throw e; } return j; };
+      const okPath = p => typeof p === 'string' && !p.includes('..') && /^(samples\/[\w\-\/.]+|assets\/(models|thumbs)\/[\w\-.]+|assets\/catalog\.json)$/.test(p);
+      const op = new URL(request.url).pathname.slice(9);
+      try {
+        if (op === 'check') return reply({ ok: true, repo });
+        if (op === 'read') { if (!okPath(body.path)) return reply({ error: 'path' }, 400); try { const j = await gh('/contents/' + body.path + '?ref=' + branch); if (j.content) return reply({ b64: j.content.replace(/\s/g, '') }); const b = await (await fetch(j.download_url)).arrayBuffer(); let s2 = ''; const u = new Uint8Array(b); for (let i = 0; i < u.length; i += 32768) s2 += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return reply({ b64: btoa(s2) }); } catch (e) { if (e.status === 404) return reply({ error: 'missing' }, 404); throw e; } }
+        if (op === 'commit') {
+          const files = Array.isArray(body.files) ? body.files : [];
+          if (!files.length || files.length > 60 || files.some(f => !okPath(f.path) || typeof f.b64 !== 'string') || files.reduce((n, f) => n + f.b64.length, 0) > 25e6) return reply({ error: 'files' }, 400);
+          const ref = await gh('/git/ref/heads/' + branch), head = ref.object.sha, c = await gh('/git/commits/' + head), tree = [];
+          for (const f of files) { const bl = await gh('/git/blobs', { method: 'POST', body: { content: f.b64, encoding: 'base64' } }); tree.push({ path: f.path, mode: '100644', type: 'blob', sha: bl.sha }); }
+          const t = await gh('/git/trees', { method: 'POST', body: { base_tree: c.tree.sha, tree } });
+          const nc = await gh('/git/commits', { method: 'POST', body: { message: String(body.message || 'Publish from VolcanoForge').slice(0, 200), tree: t.sha, parents: [head] } });
+          await gh('/git/refs/heads/' + branch, { method: 'PATCH', body: { sha: nc.sha } });
+          return reply({ ok: true, sha: nc.sha });
+        }
+        return reply({ error: 'op' }, 404);
+      } catch (e) { return reply({ error: 'github', detail: String(e.message || e).slice(0, 200) }, 502); }
+    }
+
     // Playing together: hands out short-lived relay (TURN) details so two iPads can link up
     // even when the Wi-Fi blocks a direct connection. Needs TURN_KEY_ID and TURN_KEY_API_TOKEN.
     if (request.method === 'GET' && new URL(request.url).pathname === '/ice') {
