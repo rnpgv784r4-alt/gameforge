@@ -48,6 +48,8 @@
     if (s.boss) objs.push({ id: nid(), t: 'enemy', boss: true, x: s.boss.x, y: s.boss.y, z: s.boss.z, ry: 0, type: s.boss.type, color: s.boss.color, size: s.boss.size || 2, hp: s.boss.hp || 10, speed: s.boss.speed || 3, shoots: !!s.boss.shoots, name: s.boss.name, patrol: s.boss.patrol || null });
     for (const h of s.hazards || []) if (h.type !== 'lava') objs.push({ id: nid(), t: 'hazard', type: h.type, x: h.x, y: h.y, z: h.z, ry: 0, w: h.w, d: h.d, speed: h.speed || 1 });
     if (s.goal && (s.win === 'goal' || !s.win)) objs.push({ id: nid(), t: 'goal', x: s.goal.x, y: s.goal.y, z: s.goal.z, ry: 0 });
+    for (const z of s.gz || []) { const b = z.b; objs.push({ id: z.id || nid(), t: 'zone', name: z.name || '', mode: z.mode, x: (b[0] + b[3]) / 2, y: b[1], z: (b[2] + b[5]) / 2, w: b[3] - b[0], h: b[4] - b[1], d: b[5] - b[2], ry: 0, prio: z.prio, axis: z.axis, plane: z.plane, flip: !!z.flip, path: z.path || '', cam: z.cam, tr: z.tr }); }
+    for (const pa of s.paths || []) pa.pts.forEach((q, i) => objs.push({ id: nid(), t: 'pt', pid: pa.id, i, x: q[0], y: q[1], z: q[2], ry: 0, pw: pa.w }));
     return { v: 1, id: null, title: s.title || 'My Game', picks: picks || null, base, objs, updated: Date.now(), playOk: null };
   }
   function aabb(o) {
@@ -65,6 +67,8 @@
     if (o.t === 'coin') return [o.x - 0.4, o.y - 0.4, o.z - 0.4, o.x + 0.4, o.y + 0.4, o.z + 0.4];
     if (o.t === 'enemy') { const r = 0.6 * (o.size || 1); return [o.x - r, o.y, o.z - r, o.x + r, o.y + 1.6 * (o.size || 1), o.z + r]; }
     if (o.t === 'hazard') return [o.x - o.w / 2, o.y, o.z - o.d / 2, o.x + o.w / 2, o.y + 1, o.z + o.d / 2];
+    if (o.t === 'zone') return [o.x - o.w / 2, o.y, o.z - o.d / 2, o.x + o.w / 2, o.y + o.h, o.z + o.d / 2].map(r2);
+    if (o.t === 'pt') return [o.x - 0.3, o.y, o.z - 0.3, o.x + 0.3, o.y + 0.6, o.z + 0.3];
     return [o.x - 0.7, o.y, o.z - 0.7, o.x + 0.7, o.y + 3, o.z + 0.7];
   }
   function toSpec(P) {
@@ -81,7 +85,11 @@
       else if (o.t === 'hazard') s.hazards.push({ type: o.type, x: r2(o.x), y: r2(o.y), z: r2(o.z), w: r2(o.w), d: r2(o.d), speed: o.speed || 1 });
       else if (o.t === 'goal') goal = { x: r2(o.x), y: r2(o.y), z: r2(o.z) };
       else if (o.t === 'spawn') s.start = [r2(o.x), r2(o.y), r2(o.z), 0];
+      else if (o.t === 'zone') (s.gz = s.gz || []).push({ id: o.id, name: o.name || '', mode: o.mode, b: aabb(o), prio: o.prio == null ? 1 : o.prio, axis: o.axis || 'x', plane: o.plane == null ? null : o.plane, path: o.path || '', flip: !!o.flip, cam: o.cam || null, tr: o.tr || null });
     }
+    const pids = {}; for (const o of P.objs) if (o.t === 'pt') (pids[o.pid] = pids[o.pid] || []).push(o);
+    s.paths = Object.keys(pids).map(id => ({ id, w: pids[id][0].pw || 2.4, pts: pids[id].sort((a, b) => a.i - b.i).map(o => [r2(o.x), r2(o.y), r2(o.z)]) })).filter(q => q.pts.length >= 2);
+    if (!s.gz) s.gz = [];
     if (goal) s.goal = goal;
     else if (!s.props.some(p => p.beh === 'goal')) { delete s.goal; }
     if (s.win === 'boss' && !s.boss) s.win = 'goal';
@@ -429,6 +437,14 @@
       } else if (o.t === 'hazard') {
         if (o.type === 'spikes') { const n = Math.max(1, Math.round(o.w / 0.7)), k = Math.max(1, Math.round(o.d / 0.7)); for (let i = 0; i < n && i < 12; i++) for (let j = 0; j < k && j < 12; j++) { const c = new T.Mesh(GEO.cone, mat('#d9dde8')); c.position.set(-o.w / 2 + (i + 0.5) * o.w / n, 0.35, -o.d / 2 + (j + 0.5) * o.d / k); g.add(c); } }
         else { const p = new T.Mesh(GEO.cyl, mat('#555b80')); p.scale.set(0.28, 1.2, 0.28); p.position.y = 0.6; g.add(p); const bar = new T.Mesh(GEO.box, mat('#ff4d6d')); bar.scale.set(o.w, 0.4, 0.4); bar.position.y = 0.95; g.add(bar); }
+      } else if (o.t === 'zone') {
+        const c = ZCOL[o.mode] || '#29d8ff', m = new T.Mesh(GEO.box, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.16, depthWrite: false }));
+        m.scale.set(o.w, o.h, o.d); m.position.y = o.h / 2; g.add(m);
+        const e = new T.LineSegments(new T.EdgesGeometry(GEO.box), new T.LineBasicMaterial({ color: c })); e.scale.copy(m.scale); e.position.copy(m.position); g.add(e);
+        g.add(label((ZNAME[o.mode] || o.mode) + (o.name ? ': ' + o.name : ''), c, o.h + 0.6));
+        g.visible = ed.showZones !== false;
+      } else if (o.t === 'pt') {
+        const m = new T.Mesh(GEO.sph, mat('#29d8ff', true)); m.scale.setScalar(0.7); m.position.y = 0.35; g.add(m); g.visible = ed.showZones !== false; queuePaths();
       } else if (o.t === 'spawn') {
         const pad = new T.Mesh(GEO.box, mat('#f4f1e8')); pad.scale.set(6, 1, 6); pad.position.y = -0.5; g.add(pad);
         pipModel().then(w => { if (o.g !== g) return; const c = w.clone(true); c.rotation.y = Math.PI; g.add(c); need(); });
@@ -437,6 +453,22 @@
       return g;
     }
     ed.vis = vis;
+    const ZCOL = { free: '#47d16a', side: '#4dabff', vertical: '#a24dff', boss: '#ff9f1c', curve: '#29d8ff', fixed: '#ff4d4d', cinematic: '#ff4d4d' };
+    const ZNAME = { free: 'Free Roam 3D', side: 'Side Scroller 2.5D', vertical: 'Vertical Platformer', curve: 'Curved 2.5D', boss: 'Boss Arena', fixed: 'Fixed Camera', cinematic: 'Cinematic' };
+    function label(text, col, y) { const c = document.createElement('canvas'); c.width = 512; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#0b0420cc'; x.fillRect(0, 0, 512, 64); x.fillStyle = col; x.font = 'bold 34px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(text).slice(0, 28), 256, 33);
+      const s2 = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), depthTest: false, transparent: true })); s2.scale.set(6, 0.75, 1); s2.position.y = y; s2.renderOrder = 11; return s2; }
+    // path lines through each path's points (Catmull-Rom, like the game)
+    const pathRoot = new T.Group(); scene.add(pathRoot); let pathT = 0;
+    function queuePaths() { clearTimeout(pathT); pathT = setTimeout(drawPaths, 30); }
+    function drawPaths() {
+      while (pathRoot.children.length) pathRoot.remove(pathRoot.children[0]);
+      if (ed.showZones === false) { need(); return; }
+      const by = {}; for (const o of P.objs) if (o.t === 'pt') (by[o.pid] = by[o.pid] || []).push(o);
+      for (const id in by) { const pts = by[id].sort((a, b) => a.i - b.i).map(o => new T.Vector3(o.x, o.y + 0.3, o.z)); if (pts.length < 2) continue;
+        const cur = new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.5), ln = new T.Line(new T.BufferGeometry().setFromPoints(cur.getPoints(pts.length * 16)), new T.LineBasicMaterial({ color: '#29d8ff', depthTest: false })); ln.renderOrder = 9; pathRoot.add(ln); }
+      need();
+    }
+    ed.showZones = true;
     // ---- status dots over things the jump check looked at
     const dotTex = {};
     function dotMat(st) {
@@ -497,8 +529,10 @@
       if (o.t === 'plat') { o.w = r2(Math.max(0.8, o.w * g.scale.x)); o.h = r2(Math.max(0.2, o.h * g.scale.y)); o.d = r2(Math.max(0.8, o.d * g.scale.z)); }
       else if (o.t === 'prop') { o.sx = r2(Math.max(0.05, g.scale.x)); o.sy = r2(Math.max(0.05, g.scale.y)); o.sz = r2(Math.max(0.05, g.scale.z)); }
       else if (o.t === 'hazard') { o.w = r2(Math.max(0.5, o.w * g.scale.x)); o.d = r2(Math.max(0.5, o.d * g.scale.z)); }
+      else if (o.t === 'zone') { o.w = r2(Math.max(2, o.w * g.scale.x)); o.h = r2(Math.max(2, o.h * g.scale.y)); o.d = r2(Math.max(2, o.d * g.scale.z)); }
       else if (o.t === 'enemy') { o.size = r2(Math.max(0.5, Math.min(3.5, (o.size || 1) * g.scale.y))); }
       if (o.t !== 'prop') o.ry = 0;
+      if (o.t === 'pt') queuePaths();
     }
     let dragFrom = null;
     function initTC() {
@@ -777,7 +811,7 @@
       if (soft) return;
       panel.innerHTML = '';
       const libs = el('div', 'tabs2');
-      [['originals', '⭐ GameForge Originals'], ['blocks', '🧱 Building Blocks'], ['mine', '🎨 My Creations'], ['favs', '★ Favorites']].forEach(([k, n]) => { const b = el('button', lib.tab === k ? 'on' : '', esc(n)); b.addEventListener('click', () => { lib.tab = k; lib.cat = 'all'; renderPanel(); }); libs.appendChild(b); });
+      [['originals', '⭐ GameForge Originals'], ['blocks', '🧱 Building Blocks'], ['mine', '🎨 My Creations'], ['favs', '★ Favorites'], ['zones', '🧭 Zones']].forEach(([k, n]) => { const b = el('button', lib.tab === k ? 'on' : '', esc(n)); b.addEventListener('click', () => { lib.tab = k; lib.cat = 'all'; renderPanel(); }); libs.appendChild(b); });
       panel.appendChild(libs);
       if (lib.tab === 'originals' || lib.tab === 'blocks') {
         const cats = el('div', 'tabs2'); const have = new Set((cat ? cat.assets : []).filter(a => a.lib === lib.tab && (lib.all || !a.worlds || a.worlds.includes(world))).map(a => a.cat));
@@ -785,6 +819,7 @@
         const aw = el('button', lib.all ? 'on' : '', '🌍 All worlds'); aw.addEventListener('click', () => { lib.all = !lib.all; renderPanel(); }); cats.appendChild(aw);
         panel.appendChild(cats);
       }
+      if (lib.tab === 'zones') { zonesPanel(); return; }
       const sr = el('div', 'erow');
       const inp = el('input'); inp.type = 'search'; inp.placeholder = 'Search parts…'; inp.value = lib.q; inp.addEventListener('input', () => { lib.q = inp.value; fill(); });
       sr.appendChild(inp);
@@ -799,7 +834,7 @@
       fill();
     }
     function act(icon, label, fn, cls) { const b = el('button', 'act' + (cls ? ' ' + cls : ''), `<b>${icon}</b>${esc(label)}`); b.addEventListener('click', fn); return b; }
-    function nameOf(o) { return o.t === 'prop' ? o.name || 'Part' : o.t === 'plat' ? (o.kind === 'bounce' ? 'Bounce pad' : o.kind === 'crumble' ? 'Crumbly block' : 'Block platform') : o.t === 'coin' ? 'Coin' : o.t === 'cp' ? 'Checkpoint' : o.t === 'goal' ? 'Goal flag' : o.t === 'spawn' ? 'PIP\'s start' : o.t === 'enemy' ? (o.boss ? (o.name || 'Boss') : o.type[0].toUpperCase() + o.type.slice(1)) : o.t === 'hazard' ? (o.type === 'spikes' ? 'Spike trap' : 'Spinning bar') : 'Thing'; }
+    function nameOf(o) { return o.t === 'prop' ? o.name || 'Part' : o.t === 'plat' ? (o.kind === 'bounce' ? 'Bounce pad' : o.kind === 'crumble' ? 'Crumbly block' : 'Block platform') : o.t === 'coin' ? 'Coin' : o.t === 'cp' ? 'Checkpoint' : o.t === 'goal' ? 'Goal flag' : o.t === 'spawn' ? 'PIP\'s start' : o.t === 'enemy' ? (o.boss ? (o.name || 'Boss') : o.type[0].toUpperCase() + o.type.slice(1)) : o.t === 'hazard' ? (o.type === 'spikes' ? 'Spike trap' : 'Spinning bar') : o.t === 'zone' ? (ZNAME[o.mode] || 'Zone') + (o.name ? ': ' + o.name : '') : o.t === 'pt' ? 'Path point ' + (o.i + 1) : 'Thing'; }
     function toolsPanel(s, soft) {
       const o = s[0], one = s.length === 1, it = ed.res && ed.res.items[o.id];
       panel.innerHTML = '';
@@ -813,7 +848,7 @@
       if (!locked) {
         r1.appendChild(act('✥', 'Move', () => { mode = 'move'; attach(); renderPanel(); }, mode === 'move' ? 'on' : ''));
         if (o.t === 'prop' || s.length > 1) r1.appendChild(act('⟳', 'Turn', () => { mode = 'turn'; attach(); renderPanel(); }, mode === 'turn' ? 'on' : ''));
-        if (['prop', 'plat', 'hazard', 'enemy'].includes(o.t) || s.length > 1) r1.appendChild(act('⤢', 'Size', () => { mode = 'size'; attach(); renderPanel(); }, mode === 'size' ? 'on' : ''));
+        if (['prop', 'plat', 'hazard', 'enemy', 'zone'].includes(o.t) || s.length > 1) r1.appendChild(act('⤢', 'Size', () => { mode = 'size'; attach(); renderPanel(); }, mode === 'size' ? 'on' : ''));
         r1.appendChild(act('⬇︎', 'Drop', () => dropSel()));
         if (o.t !== 'spawn' && o.t !== 'goal') r1.appendChild(act('⧉', 'Copy', () => dup()));
         if (o.t !== 'spawn') r1.appendChild(act('🗑', 'Delete', () => del(), 'warn'));
@@ -830,6 +865,8 @@
           r2b.appendChild(act('❓', 'What does it do?', () => platSheet(o)));
           r2b.appendChild(act('🎨', 'Color', () => colorSheet(o)));
         } else if (o.t === 'enemy' && ed.full) r2b.appendChild(act('⚙︎', 'Settings', () => enemySheet(o)));
+        else if (o.t === 'zone') { r2b.appendChild(act('🧭', 'Zone settings', () => zoneSheet(o))); r2b.appendChild(act('💾', 'Save template', () => saveTemplate(o))); }
+        else if (o.t === 'pt') r2b.appendChild(act('➕', 'Add point', () => addPoint(o)));
         if (r2b.children.length) panel.appendChild(r2b);
       }
       if (ed.full && one && !locked) panel.appendChild(numbers(o));
@@ -1098,6 +1135,77 @@ ${s && s.t === 'prop' ? `<button class="eopt" data-k="remix"><b>🎨</b><span>Re
         $('[data-x]', b).addEventListener('click', close);
       });
     }
+    // ---- Gameplay Zones tool: zones change how an area plays (and the camera); curved zones follow a path of points
+    function zonesPanel() {
+      const r = el('div', 'erow'); const sh = el('button', 'eghost', ed.showZones ? '👁 Hide zones' : '👁 Show zones');
+      sh.addEventListener('click', () => { ed.showZones = !ed.showZones; for (const o of P.objs) if (o.t === 'zone' || o.t === 'pt') vis(o); drawPaths(); renderPanel(); }); r.appendChild(sh);
+      panel.appendChild(r);
+      const grid = el('div', 'egrid'); panel.appendChild(grid);
+      [['free', '🌍', 'Free Roam 3D'], ['side', '➡️', 'Side Scroller 2.5D'], ['vertical', '⬆️', 'Vertical Platformer'], ['curve', '〰️', 'Curved 2.5D (with a path)'], ['boss', '👹', 'Boss Arena'], ['fixed', '🎥', 'Fixed Camera']].forEach(([m, e, n]) => {
+        const t = el('button', 'tile', `<span class="em">${e}</span><span>${esc(n)}</span>`); t.style.borderColor = ZCOL[m]; t.addEventListener('click', () => addZone(m)); grid.appendChild(t); });
+      GFStore.kv('zoneTpl').then(list => { (list || []).forEach((tp, k) => { const t = el('button', 'tile', `<span class="em">📐</span><span>${esc(tp.name)}</span>`); t.addEventListener('click', () => templateSheet(tp)); grid.appendChild(t); }); }).catch(() => {});
+      panel.appendChild(el('p', 'elbl', 'Draw a zone around an area to change how it plays. Zones are invisible in the game. Tap 📐 to use a saved template.'));
+    }
+    const ZDEF = { side: { dist: 13, h: 2.5, look: 1.5 }, vertical: { dist: 16, h: 1, look: 0.5 }, curve: { dist: 12, h: 2.5, look: 1.5 }, fixed: { dist: 14, h: 6, look: 0 }, boss: { dist: 13, h: 3, look: 0 }, free: { dist: 13, h: 3, look: 0 } };
+    function addZone(mode, at) {
+      at = at || dropPoint(); const before = snapState();
+      const z = { id: nid(), t: 'zone', mode, name: '', x: r2(at.x), y: r2(at.y - 1), z: r2(at.z), w: mode === 'boss' ? 18 : 24, h: mode === 'vertical' ? 24 : 10, d: mode === 'boss' ? 18 : 10, ry: 0, prio: mode === 'boss' ? 3 : 2, axis: 'x', plane: null, flip: false, path: '', cam: Object.assign({}, ZDEF[mode]), tr: { type: 'smooth', dur: 0.8 } };
+      P.objs.push(z); vis(z);
+      if (mode === 'curve') { const pid = 'path' + nid(); z.path = pid; z.w = 26; z.d = 26; [[-10, -8], [-2, -6], [5, 0], [9, 9]].forEach(([dx, dz], i) => { const q = { id: nid(), t: 'pt', pid, i, x: r2(at.x + dx), y: r2(at.y), z: r2(at.z + dz), ry: 0, pw: 2.4 }; P.objs.push(q); vis(q); }); }
+      select([z.id]); commit(before); buddyNote(mode === 'curve' ? 'Drag the blue dots to bend the path. PIP will follow it with left and right.' : 'Size the box around the area. When PIP walks in, the game switches to ' + ZNAME[mode] + '.', 6000, true);
+      return z;
+    }
+    function addPoint(o) {
+      const before = snapState(), pts = P.objs.filter(q => q.t === 'pt' && q.pid === o.pid).sort((a, b) => a.i - b.i);
+      pts.filter(q => q.i > o.i).forEach(q => q.i++);
+      const nx = pts.find(q => q.i === o.i + 2), q = { id: nid(), t: 'pt', pid: o.pid, i: o.i + 1, x: r2(nx ? (o.x + nx.x) / 2 : o.x + 4), y: o.y, z: r2(nx ? (o.z + nx.z) / 2 : o.z), ry: 0, pw: o.pw || 2.4 };
+      P.objs.push(q); vis(q); select([q.id]); commit(before);
+    }
+    function zoneSheet(z) {
+      sheet(`<h3 class="disp">🧭 Zone settings</h3><div class="erow"><span class="elbl">Name</span><input type="text" maxlength="30" data-n></div><p class="elbl">How it plays</p><div class="eopts m"></div><div class="emore"></div><button class="ebig" data-x>Done</button>`, (b, close) => {
+        const n = $('[data-n]', b); n.value = z.name || ''; n.addEventListener('change', () => { const v = n.value.trim(); if (window.GFForge && !GFForge.check(v).ok) { n.value = z.name || ''; return; } const before = snapState(); z.name = v; vis(z); commit(before); });
+        const paint = () => {
+          const m = $('.m', b); m.innerHTML = '';
+          Object.keys(ZNAME).filter(k => k !== 'cinematic').forEach(k => { const bt = el('button', 'eopt' + (z.mode === k ? ' on' : ''), `<span>${esc(ZNAME[k])}</span>`); bt.style.borderLeft = '6px solid ' + ZCOL[k]; bt.addEventListener('click', () => { const before = snapState(); z.mode = k; z.cam = Object.assign({}, ZDEF[k], z.cam || {}); vis(z); commit(before); paint(); }); m.appendChild(bt); });
+          const more = $('.emore', b); more.innerHTML = '';
+          if (z.mode === 'side' || z.mode === 'vertical') { const r = el('div', 'erow'); [['x', '↔️ Runs east–west'], ['z', '↕️ Runs north–south']].forEach(([k, t]) => { const bt = el('button', 'eghost', t); if ((z.axis || 'x') === k) { bt.style.background = '#ffd23f'; bt.style.color = '#0b0420'; } bt.addEventListener('click', () => { const before = snapState(); z.axis = k; commit(before); paint(); }); r.appendChild(bt); }); const fl = el('button', 'eghost', z.flip ? '⇄ Flipped' : '⇄ Flip direction'); fl.addEventListener('click', () => { const before = snapState(); z.flip = !z.flip; commit(before); paint(); }); r.appendChild(fl); more.appendChild(r); }
+          if (z.mode === 'curve') more.appendChild(el('p', 'elbl', 'PIP follows the blue path. Tap a dot to move it or ➕ to add one.'));
+          z.cam = z.cam || Object.assign({}, ZDEF[z.mode]); z.tr = z.tr || { type: 'smooth', dur: 0.8 };
+          more.appendChild(slider('Camera distance', z.cam.dist, 4, 40, 1, v => { z.cam.dist = v; }));
+          more.appendChild(slider('Camera height', z.cam.h, -4, 20, 0.5, v => { z.cam.h = v; }));
+          if (ed.full) { more.appendChild(slider('Look ahead', z.cam.look, 0, 8, 0.5, v => { z.cam.look = v; })); more.appendChild(slider('Priority (higher wins where zones overlap)', z.prio == null ? 1 : z.prio, 0, 9, 1, v => { z.prio = v; })); }
+          const tr = el('div', 'erow'); tr.appendChild(el('span', 'elbl', 'Switch: ')); [['smooth', 'Smooth'], ['instant', 'Instant'], ['fade', 'Fade'], ['cinematic', 'Cinematic']].forEach(([k, t]) => { const bt = el('button', 'eghost', t); if (z.tr.type === k) { bt.style.background = '#ffd23f'; bt.style.color = '#0b0420'; } bt.addEventListener('click', () => { const before = snapState(); z.tr.type = k; commit(before); paint(); }); tr.appendChild(bt); }); more.appendChild(tr);
+          if (ed.full) more.appendChild(slider('Switch time (s)', z.tr.dur, 0, 4, 0.1, v => { z.tr.dur = v; }));
+          const cv = el('button', 'eghost', '🎥 Use this view as the camera'); cv.addEventListener('click', () => { const before = snapState(); z.cam.pos = [r2(cam.position.x), r2(cam.position.y), r2(cam.position.z)]; if (z.mode !== 'fixed') z.mode = 'fixed'; vis(z); commit(before); paint(); note('Fixed camera set from this view.'); }); more.appendChild(cv);
+        };
+        paint(); $('[data-x]', b).addEventListener('click', close);
+      });
+    }
+    // templates: a zone's settings, optionally with everything inside it (positions kept relative to the zone)
+    async function saveTemplate(z) {
+      const nm = prompt('Template name', z.name || ZNAME[z.mode]); if (!nm) return; if (window.GFForge && !GFForge.check(nm).ok) { note('Pick a different name.'); return; }
+      const b = aabb(z), inside = P.objs.filter(o => o !== z && o.t !== 'spawn' && o.t !== 'zone' && (o.t !== 'pt' || o.pid === z.path) && o.x >= b[0] && o.x <= b[3] && o.z >= b[2] && o.z <= b[5] && o.y >= b[1] - 1 && o.y <= b[4]);
+      const rel = inside.map(o => { const c = JSON.parse(JSON.stringify(Object.assign({}, o, { g: null }))); delete c.g; c.x = r2(c.x - z.x); c.y = r2(c.y - z.y); c.z = r2(c.z - z.z); return c; });
+      const tp = { id: nid(), name: nm.slice(0, 30), v: 1, at: Date.now(), zone: Object.assign(JSON.parse(JSON.stringify(Object.assign({}, z, { g: null }))), { x: 0, y: 0, z: 0 }), items: rel };
+      delete tp.zone.g;
+      try { const list = (await GFStore.kv('zoneTpl')) || []; list.unshift(tp); await GFStore.kv('zoneTpl', list.slice(0, 40)); note('Saved template "' + tp.name + '" (' + rel.length + ' things inside).'); } catch (e) { note('Could not save the template: ' + e.message); }
+    }
+    function templateSheet(tp) {
+      const z = selected().find(o => o.t === 'zone');
+      sheet(`<h3 class="disp">📐 ${esc(tp.name)}</h3><p>${esc(ZNAME[tp.zone.mode] || '')} · ${tp.items.length} things inside</p><div class="eopts">${z ? '<button class="eopt" data-k="set"><span>⚙︎ Settings only<small>Use its mode, camera and switch on the zone you picked</small></span></button>' : ''}<button class="eopt" data-k="all"><span>📦 Complete section<small>Add the zone and everything in it here</small></span></button></div><button class="eghost" data-x>Close</button>`, (b, close) => {
+        $('[data-x]', b).addEventListener('click', close);
+        b.querySelectorAll('[data-k]').forEach(x => x.addEventListener('click', () => {
+          const before = snapState();
+          if (x.dataset.k === 'set') { Object.assign(z, { mode: tp.zone.mode, axis: tp.zone.axis, flip: tp.zone.flip, cam: JSON.parse(JSON.stringify(tp.zone.cam || {})), tr: JSON.parse(JSON.stringify(tp.zone.tr || {})), prio: tp.zone.prio }); vis(z); }
+          else { const at = dropPoint(), map = {}, nz = Object.assign(JSON.parse(JSON.stringify(tp.zone)), { id: nid(), x: r2(at.x), y: r2(at.y - 1), z: r2(at.z) }); if (nz.path) nz.path = map[nz.path] = 'path' + nid(); P.objs.push(nz); vis(nz);
+            for (const it of tp.items) { const c = JSON.parse(JSON.stringify(it)); c.id = nid(); c.x = r2(c.x + nz.x); c.y = r2(c.y + nz.y); c.z = r2(c.z + nz.z); if (c.pid) c.pid = map[c.pid] || (map[c.pid] = 'path' + nid()); P.objs.push(c); vis(c); }
+            select([nz.id]); }
+          commit(before); close(); note('Template used. Everything stays editable.');
+        }));
+      });
+    }
+    ed.addZone = addZone; ed.saveTemplate = saveTemplate; ed.templateSheet = templateSheet; ed.addPoint = addPoint;
+
     // ---- Boss Creator: a guided sheet over the engine's boss (look, size, toughness, attack, movement, name)
     // Teaches fair fights: a warning before attacks (bosses glow before they shoot), rest time, and a weakness.
     function bossCreator() {

@@ -6,6 +6,7 @@ To roll the live site back: reset `main` to that branch and push (ask Claude, or
 | Date | Milestone | Live build | Restore point before it |
 | --- | --- | --- | --- |
 | 2026-12-20 | iPhone Create game fix (invisible switch covered the world-card buttons) | 2026-12-20d | (earlier builds) |
+| 2026-12-20 | Milestone 4: Gameplay Zones (free 3D, side-scrolling 2.5D, vertical, curved 2.5D on a path, boss arena, fixed camera) in the engine + Zones tool, path points, templates | 2026-12-20h | `rollback/2026-12-20-milestone3` |
 | 2026-12-20 | Milestone 3: Boss Creator, Hero Creator, Blender round trip checks, game releases screen (view / compare / restore), releases through the Worker | 2026-12-20g | `rollback/2026-12-20-milestone2` |
 | 2026-12-20 | Milestone 2: VolcanoForge welcome, Parent Controls (device check + PIN), profiles, permissions, time limits, Story Studio + companion, blueprint, Adventure Map + building jobs, kids' version history, Worker publishing | 2026-12-20f | `rollback/2026-12-20-milestone1` |
 | 2026-12-20 | Milestone 1: level editor, Lava parts library, Remix through Volcano sculpt, jump check, backups, owner publishing | 2026-12-20e | `rollback/2026-12-20-before-forge` |
@@ -90,3 +91,18 @@ cards and map on iPhone and iPad.
   Worker routes tested (`worker-publish.mjs` 13/13).
 Tests this round: forge-e2e 17/17, forge2-e2e 15/15, publish-e2e 10/10, boss-e2e 6/6, blender-e2e 9/9; t_tabs, t_link,
 t_adv, t_diff, t_break, t_bonus pass.
+
+## Milestone 4 (2026-12-20h): Gameplay Zones (foundation of the world-building brief)
+
+- Engine: zones (`gz`) and paths in the level format. Side-scrolling 2.5D locks depth to a plane and maps left/right to
+  the zone's direction; vertical tracks up and down; curved 2.5D follows a Catmull-Rom path inside a corridor, with the
+  camera turning along it; boss arena / free roam use the normal 3D camera; fixed camera from a saved view. Smooth,
+  instant, fade or cinematic switches with blending, 0.6 m hysteresis (no flicker at edges), instant switch after a
+  teleport/respawn, the stick's push carries over while the camera turns. `zones-engine.mjs` 10/10 (3D → 2.5D → curve
+  → boss arena → and back, depth lock, side camera, no flicker).
+- Editor: 🧭 Zones shelf, coloured see-through boxes with labels, Show/Hide zones, Zone settings (mode, direction,
+  flip, camera distance/height, look-ahead and priority in Full Editor, switch type/time, "use this view as the
+  camera"), path points with ➕ Add point, templates (settings only / complete section). `zones-editor.mjs` 7/7.
+- Not yet from that brief: terrain brushes, layers/parallax, atmosphere per zone, section manager, the 10-section
+  Lava Volcano rebuild, rotated/polygon zones, mesh collision for sculpted terrain. Paused by the owner's newer request
+  (verify one complete kid loop first).

@@ -834,6 +834,14 @@ function normalize(r){
   // the game use the same box. Platform-like props become platforms wearing the model; the rest become coins,
   // checkpoints, the goal or plain scenery.
   if(r.start)s.start=pt(r.start);
+  // Gameplay Zones: boxes that change how an area plays (free 3D, side-scrolling 2.5D on a plane, vertical climbing,
+  // curved 2.5D along a path, boss arena, fixed camera) and how the camera moves into them. Paths are the curves
+  // (Catmull-Rom through their points) that curved zones follow.
+  s.paths=arr(r.paths,24).map(q=>{q=q||{};return{id:txt(q.id,40,''),pts:arr(q.pts,64).map(pt).filter(Boolean),w:clamp(q.w,0.5,20,2.4)};}).filter(q=>q.id&&q.pts.length>=2);
+  s.gz=arr(r.gz,40).map(z=>{z=z||{};const b=Array.isArray(z.b)&&z.b.length===6?z.b.map(Number):null;if(!b||b.some(v=>!isFinite(v)))return null;const c=z.cam||{},t=z.tr||{};
+    return{id:txt(z.id,40,''),name:txt(z.name,30,''),mode:one(z.mode,['free','side','vertical','curve','boss','fixed','cinematic'],'free'),b:[Math.min(b[0],b[3]),Math.min(b[1],b[4]),Math.min(b[2],b[5]),Math.max(b[0],b[3]),Math.max(b[1],b[4]),Math.max(b[2],b[5])],
+      prio:Math.round(clamp(z.prio,0,99,1)),axis:one(z.axis,['x','z'],'x'),plane:z.plane==null||!isFinite(+z.plane)?null:P(z.plane),path:txt(z.path,40,''),flip:!!z.flip,
+      cam:{dist:clamp(c.dist,3,80,13),h:clamp(c.h,-10,40,2.5),look:clamp(c.look,0,10,1.5),fov:clamp(c.fov,25,100,50),pos:pt(c.pos)},tr:{type:one(t.type,['smooth','instant','fade','cinematic'],'smooth'),dur:clamp(t.dur,0,5,0.8)}};}).filter(Boolean);
   // Runs again on its own output (the game normalizes a level it is given): prop platforms are dropped above and
   // rebuilt here from s.props, and prop coins/checkpoints live in their own lists, so nothing doubles up.
   s.props=[];s.deco=[];s.propCoins=[];s.propCps=[];s.goalMdl=null;
@@ -1455,6 +1463,49 @@ function create(root,spec,hooks){
     const s={src:p,w:p.w,h:p.h,d:p.d,base:new T.Vector3(p.x,p.y,p.z),move:p.move,g,pad,kind,dx:0,dy:0,dz:0,static:!p.move,crumbleT:-1,gone:false,back:0,minX:0,maxX:0,minY:0,maxY:0,minZ:0,maxZ:0};
     setSolid(s,p.x,p.y,p.z);solids.push(s);if(p.stand)VOL.stand.push(s);return s;
   }
+  // ---- Gameplay Zones (see normalize): which zone PIP is in, how left/right maps to the world, the depth lock, and
+  // the camera. Hysteresis (0.6 m) stops flicking at a zone's edge; the camera blends between zones.
+  const ZN={cur:null,blend:9,dur:0,from:null,fromLook:null,look:null,last:null,paths:{}};
+  function zPath(id){if(ZN.paths[id])return ZN.paths[id];const P=(S.paths||[]).find(q=>q.id===id);if(!P)return null;const pts=P.pts.map(a=>new T.Vector3(a[0],a[1],a[2])),out=[];
+    for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+      for(let k=0;k<16;k++){const t=k/16,t2=t*t,t3=t2*t;out.push(new T.Vector3().addScaledVector(p0,-0.5*t3+t2-0.5*t).addScaledVector(p1,1.5*t3-2.5*t2+1).addScaledVector(p2,-1.5*t3+2*t2+0.5*t).addScaledVector(p3,0.5*t3-0.5*t2));}}
+    out.push(pts[pts.length-1].clone());return ZN.paths[id]={pts:out,w:P.w};}
+  function zClosest(Pth,p){let bi=0,bd=1e9;for(let i=0;i<Pth.pts.length-1;i++){const a=Pth.pts[i],b=Pth.pts[i+1],ab=b.clone().sub(a);ab.y=0;const L=ab.lengthSq()||1e-6;let t=((p.x-a.x)*ab.x+(p.z-a.z)*ab.z)/L;t=Math.max(0,Math.min(1,t));
+      const c=a.clone().lerp(b,t),d=Math.hypot(p.x-c.x,p.z-c.z)+Math.abs(p.y-c.y)*0.15;if(d<bd){bd=d;bi=i+t;}}
+    const i=Math.min(Pth.pts.length-2,Math.floor(bi)),a=Pth.pts[i],b=Pth.pts[i+1],c=a.clone().lerp(b,bi-i),tg=b.clone().sub(a);tg.y=0;tg.normalize();return{c,t:tg};}
+  const zIn=(Z,p,m)=>p.x>=Z.b[0]-m&&p.x<=Z.b[3]+m&&p.y>=Z.b[1]-m&&p.y<=Z.b[4]+m&&p.z>=Z.b[2]-m&&p.z<=Z.b[5]+m;
+  function zoneNow(){const G=S.gz;if(!G||!G.length)return null;const p=pl.p;let best=null;
+    for(const Z of G)if(zIn(Z,p,0)&&(!best||Z.prio>best.prio||(Z.prio===best.prio&&(Z.b[3]-Z.b[0])*(Z.b[5]-Z.b[2])<(best.b[3]-best.b[0])*(best.b[5]-best.b[2]))))best=Z;
+    const cur=ZN.cur;if(cur&&cur!==best&&zIn(cur,p,0.6)&&(!best||best.prio<=cur.prio))return cur;return best;}
+  // the world direction that "right" moves PIP in, and the side the camera sits on
+  function zFrame(Z){if(Z.mode==='curve'){const Pth=zPath(Z.path);if(Pth){const k=zClosest(Pth,pl.p);let tg=k.t;if(Z.flip)tg=tg.clone().negate();return{t:tg,c:k.c,w:Pth.w};}}
+    const tg=Z.axis==='z'?new T.Vector3(0,0,Z.flip?1:-1):new T.Vector3(Z.flip?-1:1,0,0);return{t:tg,c:null,w:0};}
+  const zLocked=Z=>Z&&(Z.mode==='side'||Z.mode==='vertical'||Z.mode==='curve');
+  // left/right on the stick; while the camera is still turning (or the stick isn't sideways) keep whatever part of
+  // the old push runs along the path, so walking into a cave keeps PIP going
+  function zoneMove(ix,mx,mz){const Z=ZN.cur;if(!zLocked(Z))return null;const f=zFrame(Z),u=Math.abs(ix)>=0.25&&ZN.blend>=ZN.dur?ix:Math.max(-1,Math.min(1,(Math.abs(ix)>=0.25?ix:0)+mx*f.t.x+mz*f.t.z));return[f.t.x*u,f.t.z*u];}
+  function zoneConstrain(dt){const Z=ZN.cur;if(!zLocked(Z))return;const f=zFrame(Z),k=Math.min(1,dt*10);
+    if(Z.mode==='curve'&&f.c){const n=new T.Vector3(-f.t.z,0,f.t.x),off=(pl.p.x-f.c.x)*n.x+(pl.p.z-f.c.z)*n.z,lim=f.w/2;const want=Math.max(-lim,Math.min(lim,off*0.6));
+      pl.p.x+=n.x*(want-off)*k;pl.p.z+=n.z*(want-off)*k;const vn=pl.v.x*n.x+pl.v.z*n.z;pl.v.x-=n.x*vn;pl.v.z-=n.z*vn;return;}
+    const plane=Z.plane!=null?Z.plane:Z.axis==='z'?(Z.b[0]+Z.b[3])/2:(Z.b[2]+Z.b[5])/2;
+    if(Z.axis==='z'){pl.p.x+=(plane-pl.p.x)*k;pl.v.x=0;}else{pl.p.z+=(plane-pl.p.z)*k;pl.v.z=0;}}
+  function zoneTrack(){const Z=zoneNow(),was=ZN.cur,jumped=ZN.last&&ZN.last.distanceTo(pl.p)>8;ZN.last=(ZN.last||new T.Vector3()).copy(pl.p);
+    if(Z!==was){ZN.cur=Z;const tr=(Z&&Z.tr)||(was&&was.tr)||{type:'smooth',dur:0.8};ZN.dur=jumped||tr.type==='instant'?0:tr.type==='cinematic'?Math.max(1.2,tr.dur):tr.dur;ZN.blend=0;
+      ZN.from=camera.position.clone();ZN.cam=zLocked(Z)||(Z&&(Z.mode==='fixed'||Z.mode==='cinematic'))?camera.position.clone():null;ZN.fromLook=ZN.look?ZN.look.clone():pl.p.clone().add(new T.Vector3(0,1.3,0));
+      if(tr.type==='fade'&&!jumped){const f=q('.gf-flash');if(f){f.style.background='#000';f.style.opacity='0.85';setTimeout(()=>{f.style.opacity='0';setTimeout(()=>{f.style.background='';},300);},Math.max(150,tr.dur*500));}}
+      if(!zLocked(Z)&&zLocked(was)){yaw=Math.atan2(camera.position.x-pl.p.x,camera.position.z-pl.p.z);CAMR.lastYaw=yaw;CAMR.moveYaw=yaw;CAMR.tg=null;}
+      if(hooks.onZone)try{hooks.onZone(Z?{id:Z.id,name:Z.name,mode:Z.mode}:null);}catch(e){}}}
+  function zoneCam(dt){const Z=ZN.cur;ZN.blend+=dt;let want=null,look=null;
+    if(Z&&(zLocked(Z)||Z.mode==='fixed'||Z.mode==='cinematic')){const f=zFrame(Z),n=new T.Vector3(-f.t.z,0,f.t.x),C=Z.cam,base=pl.p.clone();
+      if(Z.mode==='fixed'||Z.mode==='cinematic'){want=C.pos?new T.Vector3(C.pos[0],C.pos[1],C.pos[2]):new T.Vector3((Z.b[0]+Z.b[3])/2,Z.b[4]+2,Z.b[5]+4);look=base.clone().add(new T.Vector3(0,1.2,0));}
+      else{const lead=f.t.clone().multiplyScalar(C.look*Math.sign(pl.v.x*f.t.x+pl.v.z*f.t.z||1));const up=Z.mode==='vertical'?Math.max(-2,Math.min(3,pl.v.y*0.25)):0;
+        look=base.clone().add(lead).add(new T.Vector3(0,1.3+up,0));want=look.clone().addScaledVector(n,C.dist).add(new T.Vector3(0,C.h,0));}
+      if(!ZN.look)ZN.look=look.clone();ZN.look.lerp(look,1-Math.exp(-8*dt));if(!ZN.cam)ZN.cam=want.clone();ZN.cam.lerp(want,1-Math.exp(-10*dt));camera.position.copy(ZN.cam);want=ZN.cam.clone();}
+    else{ZN.look=new T.Vector3(pl.p.x,pl.p.y+1.3,pl.p.z);ZN.cam=null;}
+    if(ZN.from&&ZN.blend<ZN.dur){const k0=ZN.blend/ZN.dur,k=k0*k0*(3-2*k0),cur=want||camera.position.clone(),lk=(look||ZN.look).clone();
+      camera.position.copy(ZN.from.clone().lerp(cur,k));lk.copy(ZN.fromLook.clone().lerp(lk,k));camera.lookAt(lk);return;}
+    if(want)camera.lookAt(ZN.look);}
+
   // ---- placed models (level editor props) ----
   const PROPM={inv:null};let buildVer=0;
   function propModel(m,parent,ox,oy,oz){if(!m||!m.u)return;const ver=buildVer;
@@ -1481,7 +1532,7 @@ function create(root,spec,hooks){
   }
   function build(){
     root.classList.toggle('gf-adv',!!S.adv);
-    volcanoOff();VOL.stand=[];buildVer++;
+    volcanoOff();VOL.stand=[];buildVer++;ZN.paths={};ZN.cur=null;ZN.from=null;
     clearZones();
     scene.remove(world);world.traverse(o=>{if(o.isMesh&&!o.geometry.userData.keep)o.geometry.dispose();});
     world=new T.Group();scene.add(world);
@@ -2958,7 +3009,7 @@ function create(root,spec,hooks){
       if(il>0.15&&!inp.mwalk&&!fp()){if(!CAMR.held){CAMR.held=true;CAMR.moveYaw=yaw;}else{CAMR.moveYaw+=manualD;const fw=Math.max(0,-iz/il-0.6)/0.4;if(fw>0)CAMR.moveYaw=lerpA(CAMR.moveYaw,yaw,Math.min(1,fw*2.5*dt));}}
       else{CAMR.held=false;CAMR.moveYaw=yaw;}
       const by=CAMR.moveYaw,fx=-Math.sin(by),fz=-Math.cos(by),rx=Math.cos(by),rz=-Math.sin(by);
-      let mx=rx*ix-fx*iz,mz=rz*ix-fz*iz;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml;}
+      zoneTrack();let mx=rx*ix-fx*iz,mz=rz*ix-fz*iz;{const zd=zoneMove(ix,mx,mz);if(zd){mx=zd[0];mz=zd[1];}}const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml;}
       pl.dashCd-=dt;pl.dashBuf-=dt;
       if(pl.dashBuf>0&&pl.dashCd<=0&&(pl.ground||!pl.airDash)){pl.dashBuf=0;pl.dashCd=0.7;pl.dashT=0.2;if(!pl.ground)pl.airDash=true;
         const dx=ml>0.1?mx/ml:Math.sin(pl.ry),dz=ml>0.1?mz/ml:Math.cos(pl.ry);pl.v.x=dx*Math.max(18,spd*2.4);pl.v.z=dz*Math.max(18,spd*2.4);pl.v.y=Math.max(pl.v.y,1.5);pl.ry=Math.atan2(dx,dz);emit('dash');
@@ -2980,7 +3031,7 @@ function create(root,spec,hooks){
         else pl.v.y=Math.max(pl.v.y,-2.4);}
       if(ADV.on&&ADV.deep)deepStep(dt,g*(pl.dashT>0?0.3:1)*ADV.gMul);
       const wasG=!!pl.ground,vy0=pl.v.y;pl.ground=null;
-      VOL.slide=null;pl.touchHurt=null;moveAxis('x',pl.v.x*dt);moveAxis('z',pl.v.z*dt);moveAxis('y',pl.v.y*dt);
+      VOL.slide=null;pl.touchHurt=null;moveAxis('x',pl.v.x*dt);moveAxis('z',pl.v.z*dt);moveAxis('y',pl.v.y*dt);zoneConstrain(dt);
       if(pl.touchHurt&&pl.inv<=0){const h=pl.touchHurt,dx=pl.p.x-(h.minX+h.maxX)/2,dz=pl.p.z-(h.minZ+h.maxZ)/2,l=Math.hypot(dx,dz)||1;hurt(1,false,{x:dx/l,z:dz/l},'lava');}
       if(VOL.slide&&!pl.ground){const[sx,sz]=VOL.slide,into=pl.v.x*sx+pl.v.z*sz;if(into<0){pl.v.x-=into*sx;pl.v.z-=into*sz;}pl.v.x+=sx*16*dt;pl.v.z+=sz*16*dt;}
       if(S.theme.floor==='grass'&&pl.p.y<0){pl.p.y=0;if(pl.v.y<0)pl.v.y=0;pl.ground=GROUND;}
@@ -3081,7 +3132,7 @@ function create(root,spec,hooks){
       const CD=CAM_DIST*(ADV.on&&ADV.camK?ADV.camK:1),f=camRay(tg,tg.clone().addScaledVector(dir,CD+0.4)),armWant=Math.max(1.8,(CD+0.4)*f-0.4);
       CAMR.arm+=(armWant-CAMR.arm)*Math.min(1,dt*(armWant<CAMR.arm?25:3.5));
       const cp=tg.clone().addScaledVector(dir,CAMR.arm);
-      camera.position.lerp(cp,1-Math.exp(-(armWant<CAMR.arm+0.5?18:10)*dt));camera.lookAt(tg);}
+      camera.position.lerp(cp,1-Math.exp(-(armWant<CAMR.arm+0.5?18:10)*dt));camera.lookAt(tg);if(mode==='play'&&S.gz&&S.gz.length)zoneCam(dt);}
     CAMR.lastYaw=yaw;
     if(lavaFx())stepLava(dt);
     if(PIP.mixers.length)stepPips(dt);
@@ -3122,6 +3173,7 @@ function create(root,spec,hooks){
     debug(cmd,a,b,c){if(cmd==='volcano'){const v=VOL.att;if(v&&a!=null){VOL.et=a>0?ERUPT.quiet+ERUPT.up+0.5:0;VOL.erupt=a;v.setEruption(a);}return{st:VOL.st,spot:VOL.spot,on:!!v,cone:VOL.cone?VOL.cone.visible:null,ter:!!VOL.ter,erupt:+VOL.erupt.toFixed(3),et:+VOL.et.toFixed(2),hold:VOL.hold,diag:v?{plates:v.diagnostics.plates,active:v.diagnostics.activePlates,lavaTop:v.diagnostics.lavaTop,fountain:v.diagnostics.fountainActions,fog:v.diagnostics.renderer.fogDepthVarying,rev:v.diagnostics.renderer.revision}:null,pos:VOL.holder?[VOL.holder.position.x,VOL.holder.position.y,VOL.holder.position.z]:null,mem:renderer.info?{...renderer.info.memory,programs:renderer.info.programs?renderer.info.programs.length:null,calls:renderer.info.render.calls}:null,fog:scene.fog?{type:scene.fog.type||(scene.fog.isFogExp2?'FogExp2':'Fog'),exp2:!!scene.fog.isFogExp2}:null};}if(cmd==='cam')return{idleT:CAMR.idleT||0,yaw,pitch,ry:pl.ry,moveYaw:CAMR.moveYaw,gain:CAMR.gain,arm:CAMR.arm,held:CAMR.held,boost:CAMR.boost,reset:CAMR.reset};
       if(cmd==='face'){pl.ry=+a||0;CAMR.idleT=0;return true;}
       if(cmd==='setcam'){yaw=a;if(b!==undefined)pitch=b;CAMR.lastYaw=yaw;CAMR.manualT=0;if(!CAMR.looked){CAMR.gain=0;CAMR.vel=0;}CAMR.looked=true;return true;}
+      if(cmd==='zone')return{cur:ZN.cur?{id:ZN.cur.id,mode:ZN.cur.mode,name:ZN.cur.name}:null,cam:[camera.position.x,camera.position.y,camera.position.z],blend:+ZN.blend.toFixed(2),dur:ZN.dur};
       if(cmd==='tp'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.safe.set(a,b,c);pl.ground=null;return true;}
       if(cmd==='stick')return{on:!!inp.joy,id:inp.joy?inp.joy.id:null,jx:+inp.jx.toFixed(2),jy:+inp.jy.toFixed(2),cam:!!inp.cam};
       if(cmd==='pos'){pl.p.set(a,b,c);pl.v.set(0,0,0);pl.ground=null;return true;}
