@@ -1,0 +1,4028 @@
+{
+ "version": 1,
+ "hash": "926a35dfe2",
+ "libs": {
+  "originals": "GameForge Originals",
+  "blocks": "Building Blocks",
+  "mine": "My Creations"
+ },
+ "cats": [
+  "terrain",
+  "platforms",
+  "buildings",
+  "vegetation",
+  "decorations",
+  "obstacles",
+  "enemies",
+  "collectibles",
+  "interactive",
+  "effects",
+  "vehicles"
+ ],
+ "behaviours": [
+  "deco",
+  "solid",
+  "platform",
+  "move",
+  "bounce",
+  "crumble",
+  "danger",
+  "coin",
+  "checkpoint",
+  "goal"
+ ],
+ "assets": [
+  {
+   "id": "kn-platform",
+   "name": "Platform",
+   "lib": "blocks",
+   "cat": "platforms",
+   "model": "assets/models/kn-platform.glb",
+   "thumb": "assets/thumbs/kn-platform.png",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    3.0,
+    0.83,
+    3.0
+   ],
+   "lb": [
+    -1.5,
+    0.0,
+    -1.5,
+    1.5,
+    0.825,
+    1.5
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "move",
+    "bounce",
+    "crumble",
+    "solid",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 144,
+   "tex": 512,
+   "kb": 23.1,
+   "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer (Kenney 3D Platformer Kit, models/platform.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-platform-medium",
+   "name": "Platform (medium)",
+   "lib": "blocks",
+   "cat": "platforms",
+   "model": "assets/models/kn-platform-medium.glb",
+   "thumb": "assets/thumbs/kn-platform-medium.png",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    4.5,
+    0.83,
+    4.5
+   ],
+   "lb": [
+    -2.25,
+    0.0,
+    -2.25,
+    2.25,
+    0.825,
+    2.25
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "move",
+    "bounce",
+    "crumble",
+    "solid",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 188,
+   "tex": 512,
+   "kb": 27.5,
+   "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer (Kenney 3D Platformer Kit, models/platform-medium.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-platform-large",
+   "name": "Platform (large)",
+   "lib": "blocks",
+   "cat": "platforms",
+   "model": "assets/models/kn-platform-large.glb",
+   "thumb": "assets/thumbs/kn-platform-large.png",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    7.5,
+    0.83,
+    7.5
+   ],
+   "lb": [
+    -3.75,
+    0.0,
+    -3.75,
+    3.75,
+    0.825,
+    3.75
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "move",
+    "solid",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 254,
+   "tex": 512,
+   "kb": 33.5,
+   "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer (Kenney 3D Platformer Kit, models/platform-large.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-platform-round",
+   "name": "Round Grass Platform",
+   "lib": "blocks",
+   "cat": "platforms",
+   "model": "assets/models/kn-platform-round.glb",
+   "thumb": "assets/thumbs/kn-platform-round.png",
+   "worlds": [
+    "jungle",
+    "candy",
+    "city"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    7.0,
+    0.7,
+    7.0
+   ],
+   "lb": [
+    -3.5,
+    0.0,
+    -3.5,
+    3.5,
+    0.7,
+    3.5
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "move",
+    "solid",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 124,
+   "tex": 512,
+   "kb": 21.1,
+   "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer (Kenney 3D Platformer Kit, models/platform-grass-large-round.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-platform-falling",
+   "name": "Falling Platform",
+   "lib": "blocks",
+   "cat": "platforms",
+   "model": "assets/models/kn-platform-falling.glb",
+   "thumb": "assets/thumbs/kn-platform-falling.png",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    3.3,
+    0.75,
+    3.3
+   ],
+   "lb": [
+    -1.65,
+    0.0,
+    -1.65,
+    1.65,
+    0.75,
+    1.65
+   ],
+   "beh": "crumble",
+   "behs": [
+    "crumble",
+    "platform",
+    "move",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 180,
+   "tex": 512,
+   "kb": 26.7,
+   "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer (Kenney 3D Platformer Kit, models/platform-falling.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-brick",
+   "name": "Brick Block",
+   "lib": "blocks",
+   "cat": "obstacles",
+   "model": "assets/models/kn-brick.glb",
+   "thumb": "assets/thumbs/kn-brick.png",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.5,
+    1.5,
+    1.5
+   ],
+   "lb": [
+    -0.75,
+    0.0,
+    -0.75,
+    0.75,
+    1.5,
+    0.75
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "platform",
+    "crumble",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 188,
+   "tex": 512,
+   "kb": 31.9,
+   "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer (Kenney 3D Platformer Kit, models/brick.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-block-coin",
+   "name": "Coin Block",
+   "lib": "blocks",
+   "cat": "interactive",
+   "model": "assets/models/kn-block-coin.glb",
+   "thumb": "assets/thumbs/kn-block-coin.png",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.63,
+    1.5,
+    1.62
+   ],
+   "lb": [
+    -0.813,
+    0.0,
+    -0.812,
+    0.813,
+    1.5,
+    0.812
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "platform",
+    "bounce",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 788,
+   "tex": 512,
+   "kb": 74.6,
+   "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer (Kenney 3D Platformer Kit, models/block-coin.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-coin",
+   "name": "Coin",
+   "lib": "blocks",
+   "cat": "collectibles",
+   "model": "assets/models/kn-coin.glb",
+   "thumb": "assets/thumbs/kn-coin.png",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    0.83,
+    0.83,
+    0.33
+   ],
+   "lb": [
+    -0.415,
+    -0.0,
+    -0.167,
+    0.415,
+    0.833,
+    0.167
+   ],
+   "beh": "coin",
+   "behs": [
+    "coin",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "surface",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 252,
+   "tex": 512,
+   "kb": 31.6,
+   "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer (Kenney 3D Platformer Kit, models/coin.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-flag",
+   "name": "Finish Flag",
+   "lib": "blocks",
+   "cat": "interactive",
+   "model": "assets/models/kn-flag.glb",
+   "thumb": "assets/thumbs/kn-flag.png",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    0.32,
+    1.98,
+    1.1
+   ],
+   "lb": [
+    -0.16,
+    0.0,
+    -0.16,
+    0.16,
+    1.976,
+    0.936
+   ],
+   "beh": "goal",
+   "behs": [
+    "goal",
+    "deco",
+    "checkpoint"
+   ],
+   "collision": "box",
+   "place": "surface",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 132,
+   "tex": 512,
+   "kb": 23.0,
+   "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer (Kenney 3D Platformer Kit, models/flag.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-cloud",
+   "name": "Puffy Cloud",
+   "lib": "blocks",
+   "cat": "effects",
+   "model": "assets/models/kn-cloud.glb",
+   "thumb": "assets/thumbs/kn-cloud.png",
+   "worlds": [
+    "candy",
+    "snow",
+    "city",
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "lb": [
+    -1.0,
+    0.0,
+    -1.0,
+    1.0,
+    2.0,
+    1.0
+   ],
+   "beh": "deco",
+   "behs": [
+    "deco",
+    "platform",
+    "bounce"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 204,
+   "tex": 512,
+   "kb": 33.2,
+   "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer (Kenney 3D Platformer Kit, models/cloud.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-grass",
+   "name": "Grass Tuft",
+   "lib": "blocks",
+   "cat": "vegetation",
+   "model": "assets/models/kn-grass.glb",
+   "thumb": "assets/thumbs/kn-grass.png",
+   "worlds": [
+    "jungle",
+    "city",
+    "candy"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.02,
+    0.62,
+    1.07
+   ],
+   "lb": [
+    -0.511,
+    0.0,
+    -0.536,
+    0.511,
+    0.619,
+    0.536
+   ],
+   "beh": "deco",
+   "behs": [
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 72,
+   "tex": 512,
+   "kb": 18.8,
+   "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer (Kenney 3D Platformer Kit, models/grass.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-wall-high",
+   "name": "Tall Wall",
+   "lib": "blocks",
+   "cat": "buildings",
+   "model": "assets/models/kn-wall-high.glb",
+   "thumb": "assets/thumbs/kn-wall-high.png",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.25,
+    2.55,
+    1.05
+   ],
+   "lb": [
+    -1.125,
+    0.0,
+    -0.525,
+    1.125,
+    2.55,
+    0.525
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "deco",
+    "platform"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 208,
+   "tex": 512,
+   "kb": 29.2,
+   "source": "https://github.com/KenneyNL/Starter-Kit-FPS (Kenney FPS Kit, models/wall-high.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-wall-low",
+   "name": "Low Wall",
+   "lib": "blocks",
+   "cat": "buildings",
+   "model": "assets/models/kn-wall-low.glb",
+   "thumb": "assets/thumbs/kn-wall-low.png",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    3.3,
+    1.2,
+    1.05
+   ],
+   "lb": [
+    -1.65,
+    0.0,
+    -0.525,
+    1.65,
+    1.2,
+    0.525
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "deco",
+    "platform"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 178,
+   "tex": 512,
+   "kb": 26.2,
+   "source": "https://github.com/KenneyNL/Starter-Kit-FPS (Kenney FPS Kit, models/wall-low.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-platform-grass",
+   "name": "Grassy Platform",
+   "lib": "blocks",
+   "cat": "platforms",
+   "model": "assets/models/kn-platform-grass.glb",
+   "thumb": "assets/thumbs/kn-platform-grass.png",
+   "worlds": [
+    "jungle",
+    "candy",
+    "city"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    7.8,
+    0.75,
+    7.8
+   ],
+   "lb": [
+    -3.9,
+    0.0,
+    -3.9,
+    3.9,
+    0.75,
+    3.9
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "move",
+    "solid",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 180,
+   "tex": 512,
+   "kb": 25.9,
+   "source": "https://github.com/KenneyNL/Starter-Kit-FPS (Kenney FPS Kit, models/platform-large-grass.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-enemy-flying",
+   "name": "Flying Bot",
+   "lib": "blocks",
+   "cat": "enemies",
+   "model": "assets/models/kn-enemy-flying.glb",
+   "thumb": "assets/thumbs/kn-enemy-flying.png",
+   "worlds": [
+    "space",
+    "city",
+    "haunted",
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.68,
+    1.23,
+    1.06
+   ],
+   "lb": [
+    -0.84,
+    0.0,
+    -0.453,
+    0.84,
+    1.225,
+    0.609
+   ],
+   "beh": "danger",
+   "behs": [
+    "danger",
+    "deco",
+    "move"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 544,
+   "tex": 512,
+   "kb": 65.7,
+   "source": "https://github.com/KenneyNL/Starter-Kit-FPS (Kenney FPS Kit, models/enemy-flying.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-stone-block",
+   "name": "Stone Block",
+   "lib": "blocks",
+   "cat": "platforms",
+   "model": "assets/models/kn-stone-block.glb",
+   "thumb": "assets/thumbs/kn-stone-block.png",
+   "worlds": [
+    "lava",
+    "jungle",
+    "haunted",
+    "snow"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "lb": [
+    -1.0,
+    0.0,
+    -1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "move",
+    "solid",
+    "crumble",
+    "bounce",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 12,
+   "tex": 512,
+   "kb": 13.0,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene (Kenney Mini Arena, models/block.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-stairs",
+   "name": "Stone Stairs",
+   "lib": "blocks",
+   "cat": "platforms",
+   "model": "assets/models/kn-stairs.glb",
+   "thumb": "assets/thumbs/kn-stairs.png",
+   "worlds": [
+    "lava",
+    "jungle",
+    "haunted",
+    "snow"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.0,
+    1.0,
+    2.0
+   ],
+   "lb": [
+    -1.0,
+    0.0,
+    -1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "solid",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 44,
+   "tex": 512,
+   "kb": 15.3,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene (Kenney Mini Arena, models/stairs.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-rubble",
+   "name": "Rubble",
+   "lib": "blocks",
+   "cat": "decorations",
+   "model": "assets/models/kn-rubble.glb",
+   "thumb": "assets/thumbs/kn-rubble.png",
+   "worlds": [
+    "lava",
+    "jungle",
+    "haunted",
+    "snow"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.54,
+    0.82,
+    1.69
+   ],
+   "lb": [
+    -0.772,
+    0.0,
+    -0.847,
+    0.772,
+    0.825,
+    0.847
+   ],
+   "beh": "deco",
+   "behs": [
+    "deco",
+    "solid"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 120,
+   "tex": 512,
+   "kb": 23.1,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene (Kenney Mini Arena, models/bricks.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-column",
+   "name": "Stone Column",
+   "lib": "blocks",
+   "cat": "buildings",
+   "model": "assets/models/kn-column.glb",
+   "thumb": "assets/thumbs/kn-column.png",
+   "worlds": [
+    "lava",
+    "jungle",
+    "haunted",
+    "snow"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.21,
+    2.0,
+    1.2
+   ],
+   "lb": [
+    -0.603,
+    0.0,
+    -0.6,
+    0.603,
+    2.0,
+    0.6
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "platform",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 168,
+   "tex": 512,
+   "kb": 27.0,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene (Kenney Mini Arena, models/column.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-column-broken",
+   "name": "Broken Column",
+   "lib": "blocks",
+   "cat": "buildings",
+   "model": "assets/models/kn-column-broken.glb",
+   "thumb": "assets/thumbs/kn-column-broken.png",
+   "worlds": [
+    "lava",
+    "jungle",
+    "haunted",
+    "snow"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.2,
+    1.43,
+    1.2
+   ],
+   "lb": [
+    -0.6,
+    0.0,
+    -0.6,
+    0.6,
+    1.431,
+    0.6
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "solid",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 148,
+   "tex": 512,
+   "kb": 24.2,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene (Kenney Mini Arena, models/column-damaged.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-stone-wall",
+   "name": "Stone Wall",
+   "lib": "blocks",
+   "cat": "buildings",
+   "model": "assets/models/kn-stone-wall.glb",
+   "thumb": "assets/thumbs/kn-stone-wall.png",
+   "worlds": [
+    "lava",
+    "jungle",
+    "haunted",
+    "snow"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.0,
+    2.0,
+    1.2
+   ],
+   "lb": [
+    -1.0,
+    0.0,
+    -0.6,
+    1.0,
+    2.0,
+    0.6
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "deco",
+    "platform"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 174,
+   "tex": 512,
+   "kb": 25.8,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene (Kenney Mini Arena, models/wall.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-stone-gate",
+   "name": "Stone Gate",
+   "lib": "blocks",
+   "cat": "buildings",
+   "model": "assets/models/kn-stone-gate.glb",
+   "thumb": "assets/thumbs/kn-stone-gate.png",
+   "worlds": [
+    "lava",
+    "jungle",
+    "haunted",
+    "snow"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.0,
+    2.0,
+    1.2
+   ],
+   "lb": [
+    -1.0,
+    0.0,
+    -0.6,
+    1.0,
+    2.0,
+    0.6
+   ],
+   "beh": "deco",
+   "behs": [
+    "deco",
+    "solid"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 322,
+   "tex": 512,
+   "kb": 40.6,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene (Kenney Mini Arena, models/wall-gate.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-wall-corner",
+   "name": "Wall Corner",
+   "lib": "blocks",
+   "cat": "buildings",
+   "model": "assets/models/kn-wall-corner.glb",
+   "thumb": "assets/thumbs/kn-wall-corner.png",
+   "worlds": [
+    "lava",
+    "jungle",
+    "haunted",
+    "snow"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.6,
+    2.0,
+    1.6
+   ],
+   "lb": [
+    -1.0,
+    -0.0,
+    -1.0,
+    0.6,
+    2.0,
+    0.6
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 226,
+   "tex": 512,
+   "kb": 32.2,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene (Kenney Mini Arena, models/wall-corner.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-statue",
+   "name": "Statue",
+   "lib": "blocks",
+   "cat": "decorations",
+   "model": "assets/models/kn-statue.glb",
+   "thumb": "assets/thumbs/kn-statue.png",
+   "worlds": [
+    "lava",
+    "jungle",
+    "haunted",
+    "snow"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.4,
+    2.67,
+    1.4
+   ],
+   "lb": [
+    -0.7,
+    0.0,
+    -0.7,
+    0.7,
+    2.673,
+    0.7
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 549,
+   "tex": 512,
+   "kb": 60.0,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene (Kenney Mini Arena, models/statue.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-trophy",
+   "name": "Trophy",
+   "lib": "blocks",
+   "cat": "collectibles",
+   "model": "assets/models/kn-trophy.glb",
+   "thumb": "assets/thumbs/kn-trophy.png",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.14,
+    0.95,
+    0.9
+   ],
+   "lb": [
+    -0.569,
+    0.0,
+    -0.452,
+    0.569,
+    0.955,
+    0.452
+   ],
+   "beh": "goal",
+   "behs": [
+    "goal",
+    "coin",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "surface",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 244,
+   "tex": 512,
+   "kb": 33.4,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene (Kenney Mini Arena, models/trophy.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-banner",
+   "name": "Banner",
+   "lib": "blocks",
+   "cat": "decorations",
+   "model": "assets/models/kn-banner.glb",
+   "thumb": "assets/thumbs/kn-banner.png",
+   "worlds": [
+    "lava",
+    "jungle",
+    "haunted",
+    "snow"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.2,
+    2.05,
+    0.45
+   ],
+   "lb": [
+    -0.6,
+    0.0,
+    -0.2,
+    0.6,
+    2.05,
+    0.25
+   ],
+   "beh": "deco",
+   "behs": [
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 228,
+   "tex": 512,
+   "kb": 31.8,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene (Kenney Mini Arena, models/banner.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-tree",
+   "name": "Tree",
+   "lib": "blocks",
+   "cat": "vegetation",
+   "model": "assets/models/kn-tree.glb",
+   "thumb": "assets/thumbs/kn-tree.png",
+   "worlds": [
+    "jungle",
+    "snow",
+    "city",
+    "candy",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.3,
+    3.83,
+    1.3
+   ],
+   "lb": [
+    -0.65,
+    0.0,
+    -0.651,
+    0.65,
+    3.834,
+    0.651
+   ],
+   "beh": "deco",
+   "behs": [
+    "deco",
+    "solid"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 330,
+   "tex": 512,
+   "kb": 43.6,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Basic-Scene (Kenney Mini Arena, models/tree.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-building-a",
+   "name": "House",
+   "lib": "blocks",
+   "cat": "buildings",
+   "model": "assets/models/kn-building-a.glb",
+   "thumb": "assets/thumbs/kn-building-a.png",
+   "worlds": [
+    "city"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    4.0,
+    3.8,
+    4.0
+   ],
+   "lb": [
+    -2.0,
+    0.0,
+    -2.0,
+    2.0,
+    3.8,
+    2.0
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "platform",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 452,
+   "tex": 512,
+   "kb": 48.8,
+   "source": "https://github.com/KenneyNL/Starter-Kit-City-Builder (Kenney City Builder Kit, models/building-small-a.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-building-b",
+   "name": "Shop Building",
+   "lib": "blocks",
+   "cat": "buildings",
+   "model": "assets/models/kn-building-b.glb",
+   "thumb": "assets/thumbs/kn-building-b.png",
+   "worlds": [
+    "city"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    4.0,
+    6.51,
+    4.0
+   ],
+   "lb": [
+    -2.0,
+    0.0,
+    -2.0,
+    2.0,
+    6.506,
+    2.0
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "platform",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 600,
+   "tex": 512,
+   "kb": 58.6,
+   "source": "https://github.com/KenneyNL/Starter-Kit-City-Builder (Kenney City Builder Kit, models/building-small-b.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-building-c",
+   "name": "Tall Building",
+   "lib": "blocks",
+   "cat": "buildings",
+   "model": "assets/models/kn-building-c.glb",
+   "thumb": "assets/thumbs/kn-building-c.png",
+   "worlds": [
+    "city"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    4.0,
+    7.0,
+    4.0
+   ],
+   "lb": [
+    -2.0,
+    0.0,
+    -2.0,
+    2.0,
+    7.0,
+    2.0
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "platform",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 834,
+   "tex": 512,
+   "kb": 78.5,
+   "source": "https://github.com/KenneyNL/Starter-Kit-City-Builder (Kenney City Builder Kit, models/building-small-c.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-building-d",
+   "name": "Corner Shop",
+   "lib": "blocks",
+   "cat": "buildings",
+   "model": "assets/models/kn-building-d.glb",
+   "thumb": "assets/thumbs/kn-building-d.png",
+   "worlds": [
+    "city"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    4.0,
+    4.0,
+    4.2
+   ],
+   "lb": [
+    -2.0,
+    0.0,
+    -2.0,
+    2.0,
+    4.0,
+    2.2
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "platform",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 448,
+   "tex": 512,
+   "kb": 48.5,
+   "source": "https://github.com/KenneyNL/Starter-Kit-City-Builder (Kenney City Builder Kit, models/building-small-d.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-garage",
+   "name": "Garage",
+   "lib": "blocks",
+   "cat": "buildings",
+   "model": "assets/models/kn-garage.glb",
+   "thumb": "assets/thumbs/kn-garage.png",
+   "worlds": [
+    "city"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    4.0,
+    2.2,
+    4.0
+   ],
+   "lb": [
+    -2.0,
+    0.0,
+    -2.0,
+    2.0,
+    2.2,
+    2.0
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "platform",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 196,
+   "tex": 512,
+   "kb": 28.8,
+   "source": "https://github.com/KenneyNL/Starter-Kit-City-Builder (Kenney City Builder Kit, models/building-garage.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-park",
+   "name": "Park Trees",
+   "lib": "blocks",
+   "cat": "vegetation",
+   "model": "assets/models/kn-park.glb",
+   "thumb": "assets/thumbs/kn-park.png",
+   "worlds": [
+    "city",
+    "jungle"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    4.0,
+    2.54,
+    4.0
+   ],
+   "lb": [
+    -2.0,
+    0.0,
+    -2.0,
+    2.0,
+    2.544,
+    2.0
+   ],
+   "beh": "deco",
+   "behs": [
+    "deco",
+    "solid"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 380,
+   "tex": 512,
+   "kb": 47.3,
+   "source": "https://github.com/KenneyNL/Starter-Kit-City-Builder (Kenney City Builder Kit, models/grass-trees.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-park-tall",
+   "name": "Tall Park Trees",
+   "lib": "blocks",
+   "cat": "vegetation",
+   "model": "assets/models/kn-park-tall.glb",
+   "thumb": "assets/thumbs/kn-park-tall.png",
+   "worlds": [
+    "city",
+    "jungle"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    4.29,
+    3.04,
+    4.02
+   ],
+   "lb": [
+    -2.0,
+    0.0,
+    -2.0,
+    2.288,
+    3.039,
+    2.025
+   ],
+   "beh": "deco",
+   "behs": [
+    "deco",
+    "solid"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 472,
+   "tex": 512,
+   "kb": 55.9,
+   "source": "https://github.com/KenneyNL/Starter-Kit-City-Builder (Kenney City Builder Kit, models/grass-trees-tall.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-fountain",
+   "name": "Fountain",
+   "lib": "blocks",
+   "cat": "decorations",
+   "model": "assets/models/kn-fountain.glb",
+   "thumb": "assets/thumbs/kn-fountain.png",
+   "worlds": [
+    "city",
+    "candy"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    4.0,
+    2.14,
+    4.0
+   ],
+   "lb": [
+    -2.0,
+    0.0,
+    -2.0,
+    2.0,
+    2.144,
+    2.0
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "deco",
+    "bounce"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 152,
+   "tex": 512,
+   "kb": 23.8,
+   "source": "https://github.com/KenneyNL/Starter-Kit-City-Builder (Kenney City Builder Kit, models/pavement-fountain.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-street",
+   "name": "Street with Lights",
+   "lib": "blocks",
+   "cat": "terrain",
+   "model": "assets/models/kn-street.glb",
+   "thumb": "assets/thumbs/kn-street.png",
+   "worlds": [
+    "city"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    4.0,
+    2.2,
+    4.0
+   ],
+   "lb": [
+    -2.0,
+    -0.0,
+    -2.0,
+    2.0,
+    2.2,
+    2.0
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 190,
+   "tex": 512,
+   "kb": 27.8,
+   "source": "https://github.com/KenneyNL/Starter-Kit-City-Builder (Kenney City Builder Kit, models/road-straight-lightposts.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-truck-red",
+   "name": "Red Truck",
+   "lib": "blocks",
+   "cat": "vehicles",
+   "model": "assets/models/kn-truck-red.glb",
+   "thumb": "assets/thumbs/kn-truck-red.png",
+   "worlds": [
+    "city"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.4,
+    2.08,
+    4.48
+   ],
+   "lb": [
+    -1.2,
+    -0.0,
+    -2.24,
+    1.2,
+    2.08,
+    2.24
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "platform",
+    "move",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 946,
+   "tex": 512,
+   "kb": 100.4,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Racing (Kenney Racing Kit, models/vehicle-truck-red.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-truck-yellow",
+   "name": "Yellow Truck",
+   "lib": "blocks",
+   "cat": "vehicles",
+   "model": "assets/models/kn-truck-yellow.glb",
+   "thumb": "assets/thumbs/kn-truck-yellow.png",
+   "worlds": [
+    "city"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.4,
+    2.48,
+    4.48
+   ],
+   "lb": [
+    -1.2,
+    -0.0,
+    -2.24,
+    1.2,
+    2.48,
+    2.24
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "platform",
+    "move",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 989,
+   "tex": 512,
+   "kb": 101.4,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Racing (Kenney Racing Kit, models/vehicle-truck-yellow.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-motorcycle",
+   "name": "Motorcycle",
+   "lib": "blocks",
+   "cat": "vehicles",
+   "model": "assets/models/kn-motorcycle.glb",
+   "thumb": "assets/thumbs/kn-motorcycle.png",
+   "worlds": [
+    "city"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.64,
+    1.9,
+    3.65
+   ],
+   "lb": [
+    -0.818,
+    -0.0,
+    -1.676,
+    0.818,
+    1.899,
+    1.976
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "deco",
+    "move"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 960,
+   "tex": 512,
+   "kb": 105.0,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Racing (Kenney Racing Kit, models/vehicle-motorcycle.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "kn-bump",
+   "name": "Jump Ramp",
+   "lib": "blocks",
+   "cat": "interactive",
+   "model": "assets/models/kn-bump.glb",
+   "thumb": "assets/thumbs/kn-bump.png",
+   "worlds": [
+    "city",
+    "candy",
+    "space"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    3.38,
+    0.59,
+    3.38
+   ],
+   "lb": [
+    -1.69,
+    0.0,
+    -1.69,
+    1.69,
+    0.587,
+    1.69
+   ],
+   "beh": "bounce",
+   "behs": [
+    "bounce",
+    "platform",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 166,
+   "tex": 512,
+   "kb": 27.6,
+   "source": "https://github.com/KenneyNL/Starter-Kit-Racing (Kenney Racing Kit, models/track-bump.glb)",
+   "creator": "Kenney (kenney.nl)",
+   "license": "CC0 1.0 (public domain): free to use, change and share, no credit needed",
+   "version": 1
+  },
+  {
+   "id": "volcanic-rock-small",
+   "name": "Volcanic Rock (small)",
+   "lib": "originals",
+   "cat": "terrain",
+   "model": "assets/models/volcanic-rock-small.glb",
+   "thumb": "assets/thumbs/volcanic-rock-small.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.19,
+    0.82,
+    1.04
+   ],
+   "lb": [
+    -0.559,
+    0.0,
+    -0.533,
+    0.628,
+    0.817,
+    0.504
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "deco",
+    "platform",
+    "danger",
+    "crumble"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 1280,
+   "tex": 0,
+   "kb": 136.0,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "volcanic-rock-medium",
+   "name": "Volcanic Rock",
+   "lib": "originals",
+   "cat": "terrain",
+   "model": "assets/models/volcanic-rock-medium.glb",
+   "thumb": "assets/thumbs/volcanic-rock-medium.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.7,
+    1.2,
+    2.49
+   ],
+   "lb": [
+    -1.304,
+    0.0,
+    -1.229,
+    1.393,
+    1.203,
+    1.263
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "solid",
+    "deco",
+    "move",
+    "bounce",
+    "crumble",
+    "danger"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 1280,
+   "tex": 0,
+   "kb": 136.0,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "volcanic-rock-large",
+   "name": "Big Volcanic Rock",
+   "lib": "originals",
+   "cat": "terrain",
+   "model": "assets/models/volcanic-rock-large.glb",
+   "thumb": "assets/thumbs/volcanic-rock-large.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    4.61,
+    1.81,
+    4.34
+   ],
+   "lb": [
+    -2.184,
+    0.0,
+    -2.147,
+    2.421,
+    1.814,
+    2.196
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "solid",
+    "deco",
+    "move",
+    "crumble"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 1280,
+   "tex": 0,
+   "kb": 136.0,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "lava-rock",
+   "name": "Glowing Lava Rock",
+   "lib": "originals",
+   "cat": "obstacles",
+   "model": "assets/models/lava-rock.glb",
+   "thumb": "assets/thumbs/lava-rock.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.69,
+    1.24,
+    1.54
+   ],
+   "lb": [
+    -0.885,
+    0.024,
+    -0.765,
+    0.804,
+    1.262,
+    0.775
+   ],
+   "beh": "danger",
+   "behs": [
+    "danger",
+    "deco",
+    "solid",
+    "platform"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 1280,
+   "tex": 0,
+   "kb": 124.0,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "ember-boulder",
+   "name": "Ember Boulder",
+   "lib": "originals",
+   "cat": "platforms",
+   "model": "assets/models/ember-boulder.glb",
+   "thumb": "assets/thumbs/ember-boulder.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    3.46,
+    1.29,
+    3.01
+   ],
+   "lb": [
+    -1.715,
+    0.0,
+    -1.383,
+    1.743,
+    1.293,
+    1.632
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "solid",
+    "deco",
+    "move",
+    "bounce",
+    "crumble",
+    "danger"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 1280,
+   "tex": 0,
+   "kb": 131.2,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "stepping-stone",
+   "name": "Stepping Stone",
+   "lib": "originals",
+   "cat": "platforms",
+   "model": "assets/models/stepping-stone.glb",
+   "thumb": "assets/thumbs/stepping-stone.png",
+   "worlds": [
+    "lava",
+    "jungle",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.61,
+    0.43,
+    2.22
+   ],
+   "lb": [
+    -1.336,
+    0.0,
+    -1.098,
+    1.276,
+    0.432,
+    1.119
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "move",
+    "bounce",
+    "crumble",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 1280,
+   "tex": 0,
+   "kb": 136.0,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "basalt-column-1",
+   "name": "Basalt Column (short)",
+   "lib": "originals",
+   "cat": "platforms",
+   "model": "assets/models/basalt-column-1.glb",
+   "thumb": "assets/thumbs/basalt-column-1.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.16,
+    1.0,
+    2.22
+   ],
+   "lb": [
+    -1.129,
+    0.0,
+    -1.163,
+    1.033,
+    1.0,
+    1.06
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "solid",
+    "move",
+    "bounce",
+    "crumble",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 24,
+   "tex": 0,
+   "kb": 3.5,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "basalt-column-2",
+   "name": "Basalt Column",
+   "lib": "originals",
+   "cat": "platforms",
+   "model": "assets/models/basalt-column-2.glb",
+   "thumb": "assets/thumbs/basalt-column-2.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.02,
+    2.2,
+    2.37
+   ],
+   "lb": [
+    -0.991,
+    0.0,
+    -1.189,
+    1.033,
+    2.2,
+    1.177
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "solid",
+    "move",
+    "crumble",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 24,
+   "tex": 0,
+   "kb": 3.5,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "basalt-column-3",
+   "name": "Basalt Column (tall)",
+   "lib": "originals",
+   "cat": "platforms",
+   "model": "assets/models/basalt-column-3.glb",
+   "thumb": "assets/thumbs/basalt-column-3.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.3,
+    3.6,
+    2.04
+   ],
+   "lb": [
+    -1.099,
+    0.0,
+    -1.034,
+    1.2,
+    3.6,
+    1.008
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "solid",
+    "crumble",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 24,
+   "tex": 0,
+   "kb": 3.5,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "basalt-cluster",
+   "name": "Basalt Cluster",
+   "lib": "originals",
+   "cat": "terrain",
+   "model": "assets/models/basalt-cluster.glb",
+   "thumb": "assets/thumbs/basalt-cluster.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    5.53,
+    1.6,
+    5.39
+   ],
+   "lb": [
+    -2.726,
+    0.0,
+    -2.828,
+    2.803,
+    1.6,
+    2.559
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "solid",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 120,
+   "tex": 0,
+   "kb": 13.6,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "crumbling-slab",
+   "name": "Crumbling Slab",
+   "lib": "originals",
+   "cat": "platforms",
+   "model": "assets/models/crumbling-slab.glb",
+   "thumb": "assets/thumbs/crumbling-slab.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.61,
+    0.43,
+    2.6
+   ],
+   "lb": [
+    -1.3,
+    0.0,
+    -1.304,
+    1.313,
+    0.427,
+    1.3
+   ],
+   "beh": "crumble",
+   "behs": [
+    "crumble",
+    "platform",
+    "move",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 1304,
+   "tex": 0,
+   "kb": 138.7,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "rock-bridge",
+   "name": "Rock Bridge",
+   "lib": "originals",
+   "cat": "platforms",
+   "model": "assets/models/rock-bridge.glb",
+   "thumb": "assets/thumbs/rock-bridge.png",
+   "worlds": [
+    "lava",
+    "jungle"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    7.81,
+    2.68,
+    1.92
+   ],
+   "lb": [
+    -3.89,
+    0.02,
+    -0.949,
+    3.919,
+    2.703,
+    0.968
+   ],
+   "beh": "platform",
+   "behs": [
+    "platform",
+    "solid",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 2880,
+   "tex": 0,
+   "kb": 304.8,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "lava-crater",
+   "name": "Lava Crater",
+   "lib": "originals",
+   "cat": "terrain",
+   "model": "assets/models/lava-crater.glb",
+   "thumb": "assets/thumbs/lava-crater.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    6.33,
+    1.38,
+    6.32
+   ],
+   "lb": [
+    -3.045,
+    0.0,
+    -3.164,
+    3.281,
+    1.381,
+    3.16
+   ],
+   "beh": "solid",
+   "behs": [
+    "solid",
+    "deco",
+    "platform"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 2898,
+   "tex": 0,
+   "kb": 306.6,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "lava-geyser",
+   "name": "Lava Geyser",
+   "lib": "originals",
+   "cat": "interactive",
+   "model": "assets/models/lava-geyser.glb",
+   "thumb": "assets/thumbs/lava-geyser.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.9,
+    0.92,
+    2.81
+   ],
+   "lb": [
+    -1.437,
+    0.0,
+    -1.445,
+    1.467,
+    0.92,
+    1.361
+   ],
+   "beh": "bounce",
+   "behs": [
+    "bounce",
+    "platform",
+    "danger",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 60,
+   "tex": 0,
+   "kb": 7.4,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "lava-mushroom",
+   "name": "Lava Mushroom",
+   "lib": "originals",
+   "cat": "interactive",
+   "model": "assets/models/lava-mushroom.glb",
+   "thumb": "assets/thumbs/lava-mushroom.png",
+   "worlds": [
+    "lava",
+    "haunted",
+    "jungle"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.4,
+    1.4,
+    2.4
+   ],
+   "lb": [
+    -1.2,
+    0.0,
+    -1.2,
+    1.2,
+    1.4,
+    1.2
+   ],
+   "beh": "bounce",
+   "behs": [
+    "bounce",
+    "platform",
+    "deco",
+    "danger"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 220,
+   "tex": 0,
+   "kb": 19.7,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "lava-pool",
+   "name": "Lava Pool",
+   "lib": "originals",
+   "cat": "obstacles",
+   "model": "assets/models/lava-pool.glb",
+   "thumb": "assets/thumbs/lava-pool.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    4.4,
+    0.32,
+    4.35
+   ],
+   "lb": [
+    -2.202,
+    0.0,
+    -2.173,
+    2.194,
+    0.321,
+    2.174
+   ],
+   "beh": "danger",
+   "behs": [
+    "danger",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 982,
+   "tex": 0,
+   "kb": 104.4,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "lava-river",
+   "name": "Lava River",
+   "lib": "originals",
+   "cat": "obstacles",
+   "model": "assets/models/lava-river.glb",
+   "thumb": "assets/thumbs/lava-river.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    10.0,
+    0.13,
+    2.89
+   ],
+   "lb": [
+    -5.0,
+    0.03,
+    -1.447,
+    5.0,
+    0.159,
+    1.447
+   ],
+   "beh": "danger",
+   "behs": [
+    "danger",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 600,
+   "tex": 0,
+   "kb": 63.4,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "obsidian-spikes",
+   "name": "Obsidian Spikes",
+   "lib": "originals",
+   "cat": "obstacles",
+   "model": "assets/models/obsidian-spikes.glb",
+   "thumb": "assets/thumbs/obsidian-spikes.png",
+   "worlds": [
+    "lava",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.65,
+    1.72,
+    1.58
+   ],
+   "lb": [
+    -0.81,
+    -0.124,
+    -0.826,
+    0.838,
+    1.6,
+    0.757
+   ],
+   "beh": "danger",
+   "behs": [
+    "danger",
+    "solid",
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 110,
+   "tex": 0,
+   "kb": 9.2,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "magma-crystals",
+   "name": "Magma Crystals",
+   "lib": "originals",
+   "cat": "decorations",
+   "model": "assets/models/magma-crystals.glb",
+   "thumb": "assets/thumbs/magma-crystals.png",
+   "worlds": [
+    "lava",
+    "space"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.54,
+    1.57,
+    1.29
+   ],
+   "lb": [
+    -0.766,
+    0.0,
+    -0.712,
+    0.776,
+    1.565,
+    0.578
+   ],
+   "beh": "deco",
+   "behs": [
+    "deco",
+    "solid",
+    "danger"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 512,
+   "tex": 0,
+   "kb": 48.8,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "charred-tree",
+   "name": "Charred Tree",
+   "lib": "originals",
+   "cat": "vegetation",
+   "model": "assets/models/charred-tree.glb",
+   "thumb": "assets/thumbs/charred-tree.png",
+   "worlds": [
+    "lava",
+    "haunted"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.45,
+    2.86,
+    0.97
+   ],
+   "lb": [
+    -0.656,
+    0.0,
+    -0.41,
+    0.793,
+    2.863,
+    0.564
+   ],
+   "beh": "deco",
+   "behs": [
+    "deco",
+    "solid"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 120,
+   "tex": 0,
+   "kb": 9.9,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "ember-torch",
+   "name": "Ember Torch",
+   "lib": "originals",
+   "cat": "decorations",
+   "model": "assets/models/ember-torch.glb",
+   "thumb": "assets/thumbs/ember-torch.png",
+   "worlds": [
+    "lava",
+    "haunted",
+    "jungle"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.0,
+    2.44,
+    0.87
+   ],
+   "lb": [
+    -0.5,
+    0.0,
+    -0.433,
+    0.5,
+    2.439,
+    0.433
+   ],
+   "beh": "deco",
+   "behs": [
+    "deco",
+    "solid"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 68,
+   "tex": 0,
+   "kb": 7.9,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "smoke-plume",
+   "name": "Smoke Plume",
+   "lib": "originals",
+   "cat": "effects",
+   "model": "assets/models/smoke-plume.glb",
+   "thumb": "assets/thumbs/smoke-plume.png",
+   "worlds": [
+    "lava"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    2.6,
+    4.85,
+    2.45
+   ],
+   "lb": [
+    -1.2,
+    -0.1,
+    -1.1,
+    1.4,
+    4.75,
+    1.35
+   ],
+   "beh": "deco",
+   "behs": [
+    "deco"
+   ],
+   "collision": "box",
+   "place": "ground",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 320,
+   "tex": 0,
+   "kb": 23.4,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "treasure-chest",
+   "name": "Treasure Chest",
+   "lib": "originals",
+   "cat": "collectibles",
+   "model": "assets/models/treasure-chest.glb",
+   "thumb": "assets/thumbs/treasure-chest.png",
+   "worlds": [
+    "lava",
+    "jungle",
+    "haunted",
+    "candy",
+    "snow",
+    "city",
+    "space"
+   ],
+   "kinds": [
+    "race",
+    "boss",
+    "coins"
+   ],
+   "style": "stylized",
+   "dims": [
+    1.0,
+    0.95,
+    0.76
+   ],
+   "lb": [
+    -0.5,
+    0.0,
+    -0.37,
+    0.5,
+    0.95,
+    0.39
+   ],
+   "beh": "coin",
+   "behs": [
+    "coin",
+    "deco",
+    "goal",
+    "solid"
+   ],
+   "collision": "box",
+   "place": "surface",
+   "remix": true,
+   "ops": [
+    "sculpt",
+    "smooth",
+    "flatten",
+    "paint",
+    "tint",
+    "add-shapes",
+    "resize-parts",
+    "effects"
+   ],
+   "tris": 80,
+   "tex": 0,
+   "kb": 8.3,
+   "source": "tools/assets/originals.py",
+   "creator": "GameForge",
+   "license": "GameForge Original (owned by the site owner)",
+   "version": 1
+  },
+  {
+   "id": "gf-spawn",
+   "name": "PIP Start",
+   "lib": "originals",
+   "cat": "interactive",
+   "engine": "spawn",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-goal",
+   "name": "Goal Flag",
+   "lib": "originals",
+   "cat": "interactive",
+   "engine": "goal",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-coin",
+   "name": "Coin",
+   "lib": "originals",
+   "cat": "collectibles",
+   "engine": "coin",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-checkpoint",
+   "name": "Checkpoint",
+   "lib": "originals",
+   "cat": "interactive",
+   "engine": "checkpoint",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-robot",
+   "name": "Robot",
+   "lib": "originals",
+   "cat": "enemies",
+   "engine": "enemy:robot",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-slime",
+   "name": "Slime",
+   "lib": "originals",
+   "cat": "enemies",
+   "engine": "enemy:slime",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-drone",
+   "name": "Drone",
+   "lib": "originals",
+   "cat": "enemies",
+   "engine": "enemy:drone",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-monster",
+   "name": "Monster",
+   "lib": "originals",
+   "cat": "enemies",
+   "engine": "enemy:monster",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-ghost",
+   "name": "Ghost",
+   "lib": "originals",
+   "cat": "enemies",
+   "engine": "enemy:ghost",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-spikes",
+   "name": "Spike Trap",
+   "lib": "originals",
+   "cat": "obstacles",
+   "engine": "hazard:spikes",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-spinner",
+   "name": "Spinning Bar",
+   "lib": "originals",
+   "cat": "obstacles",
+   "engine": "hazard:spinner",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-box",
+   "name": "Block Platform",
+   "lib": "originals",
+   "cat": "platforms",
+   "engine": "platform",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-bounce",
+   "name": "Bounce Pad",
+   "lib": "originals",
+   "cat": "interactive",
+   "engine": "platform:bounce",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  },
+  {
+   "id": "gf-crumble",
+   "name": "Crumbly Block",
+   "lib": "originals",
+   "cat": "platforms",
+   "engine": "platform:crumble",
+   "worlds": [
+    "lava",
+    "space",
+    "candy",
+    "jungle",
+    "snow",
+    "city",
+    "haunted"
+   ],
+   "remix": false,
+   "thumb": null,
+   "source": "GameForge engine",
+   "creator": "GameForge",
+   "license": "GameForge Original",
+   "version": 1
+  }
+ ]
+}
