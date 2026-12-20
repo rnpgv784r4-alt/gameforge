@@ -116,6 +116,35 @@
     e.hidden = hidden; await commit([{ path: 'samples/index.json', b64: b64txt(JSON.stringify(idx, null, 1)) }], (hidden ? 'Hide' : 'Show') + ' sample ' + slug);
   }
 
+  // ---- whole-game releases (restore points are rollback/... branches); restore = a new commit with that release's files
+  async function releases() {
+    if (viaWorker()) return wpost('releases', {});
+    const br = await api('/branches?per_page=100'), out = [];
+    for (const b of br.filter(x => /^rollback\//.test(x.name)).slice(-30)) { const c = await api('/commits/' + b.commit.sha); out.push({ name: b.name, sha: b.commit.sha, at: c.commit.committer.date, msg: c.commit.message.split('\n')[0] }); }
+    const m = await api('/commits/' + GH.branch); return { releases: out, live: { sha: m.sha, at: m.commit.committer.date, msg: m.commit.message.split('\n')[0] } };
+  }
+  async function compare(name) { if (viaWorker()) return wpost('compare', { name }); const c = await api('/compare/' + encodeURIComponent(name) + '...' + GH.branch); return { ahead: c.ahead_by, commits: (c.commits || []).map(x => x.commit.message.split('\n')[0]).slice(-20), files: (c.files || []).map(f => f.status + ' ' + f.filename).slice(0, 60) }; }
+  async function restoreRelease(name) {
+    if (viaWorker()) return wpost('restore', { name });
+    const rel = await api('/commits/' + encodeURIComponent(name)), ref = await api('/git/ref/heads/' + GH.branch);
+    const nc = await api('/git/commits', { method: 'POST', body: { message: 'Restore release ' + name + ' (from VolcanoForge grown-up tools)', tree: rel.commit.tree.sha, parents: [ref.object.sha] } });
+    await api('/git/refs/heads/' + GH.branch, { method: 'PATCH', body: { sha: nc.sha } }); return { ok: true, sha: nc.sha };
+  }
+  function releasesSheet(ed) {
+    ed.sheet(`<h3 class="disp">🕘 Game releases</h3><p class="elbl">Restore points saved before each update. Restoring puts that version of the whole game live (in about a minute) as a new step, so you can undo it the same way.</p><div class="eopts"><p class="elbl">Loading…</p></div><div class="det"></div><p class="elbl err"></p><button class="eghost" data-x>Close</button>`, async (b, close) => {
+      $('[data-x]', b).addEventListener('click', close); const err = t => { $('.err', b).textContent = t; };
+      try {
+        const r = await releases(), box = $('.eopts', b); box.innerHTML = `<p class="elbl">Live now: ${esc(r.live.msg)} (${new Date(r.live.at).toLocaleString()})</p>`;
+        r.releases.slice().reverse().forEach(x => { const bt = document.createElement('button'); bt.className = 'eopt'; bt.innerHTML = `<b>🕘</b><span>${esc(x.name.replace('rollback/', ''))}<small>${esc(x.msg)} · ${new Date(x.at).toLocaleDateString()}</small></span>`;
+          bt.addEventListener('click', async () => { const d = $('.det', b); d.innerHTML = '<p class="elbl">Checking what changed…</p>';
+            try { const c = await compare(x.name); d.innerHTML = `<p><b>${esc(x.name)}</b>: ${c.ahead} update${c.ahead === 1 ? '' : 's'} since then.</p><p class="elbl">${c.commits.map(esc).join('<br>')}</p><details><summary class="elbl">${c.files.length} files changed</summary><p class="elbl">${c.files.map(esc).join('<br>')}</p></details><button class="ebig" data-r>Restore this release</button>`;
+              $('[data-r]', d).addEventListener('click', async () => { if (!confirm('Put "' + x.name + '" live for everyone? (You can restore the current version later.)')) return; err('Restoring…'); try { await restoreRelease(x.name); err('Done. The game goes back to that release in about a minute.'); } catch (e) { err('⚠️ ' + e.message); } });
+            } catch (e) { d.innerHTML = ''; err('⚠️ ' + e.message); } });
+          box.appendChild(bt); });
+      } catch (e) { err('⚠️ ' + e.message); }
+    });
+  }
+
   // ---- parts library
   async function glbBounds(buf) {
     await GFEditor.loadLibs();
@@ -139,6 +168,7 @@
     return e;
   }
   async function replaceModel(id, buf, thumb) {
+    if (!GFEditor.glbInfo(buf).ok) throw new Error('that file isn\'t a .glb model, so the part was left as it was');
     const cat = await readJson('assets/catalog.json', null), e = cat && cat.assets.find(a => a.id === id); if (!e) throw new Error('part not found');
     const v = (e.version || 1), oldPath = 'assets/models/' + id + '.v' + v + '.glb', old = await readBin(e.model);
     e.versions = (e.versions || []).concat({ v, file: oldPath, at: new Date().toISOString() });
@@ -186,6 +216,7 @@
 <div class="eopts"><button class="eopt" data-k="addmine"><b>📦</b><span>Add a creation<small>One of My Creations becomes a GameForge Original</small></span></button>
 <button class="eopt" data-k="addfile"><b>🌐</b><span>Import a model<small>A .glb from Kenney, Quaternius… with its licence</small></span></button>
 <button class="eopt" data-k="replace"><b>🔁</b><span>Replace a part's model<small>Bring back a .glb you improved in Blender</small></span></button>
+<button class="eopt" data-k="rel"><b>🕘</b><span>Game releases<small>See, compare and restore earlier versions of the whole game</small></span></button>
 <button class="eopt" data-k="retire"><b>📴</b><span>Retire / restore parts<small>Old games keep working</small></span></button></div>
 <p class="elbl err"></p><button class="eghost" data-out>Sign out on this device</button>`;
       const err = t => { $('.err', body).textContent = t; };
@@ -205,7 +236,7 @@
           v.appendChild(row);
         }).catch(() => {});
       }
-      body.querySelectorAll('.eopt').forEach(o => o.addEventListener('click', () => { close(); libSheet(ed, o.dataset.k); }));
+      body.querySelectorAll('.eopt').forEach(o => o.addEventListener('click', () => { close(); if (o.dataset.k === 'rel') releasesSheet(ed); else libSheet(ed, o.dataset.k); }));
     });
   }
   function pickFile() { return new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.glb,model/gltf-binary'; i.addEventListener('change', () => ok(i.files && i.files[0] || null)); i.click(); }); }
@@ -254,5 +285,5 @@ ${k === 'replace' ? '<p class="elbl">Download it (📤 in its card), improve it 
       });
     }
   }
-  window.GFAdmin = { init(c) { ctx = c; return { on: () => !!who, sheet }; }, check, signIn, signInWorker, publish, rollback, commit, readJson, GH };
+  window.GFAdmin = { init(c) { ctx = c; return { on: () => !!who, sheet }; }, check, signIn, signInWorker, publish, rollback, commit, readJson, replaceModel, restoreModel, setRetired, addToLibrary, releases, compare, restoreRelease, GH };
 })();

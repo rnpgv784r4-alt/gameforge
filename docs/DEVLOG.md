@@ -6,6 +6,7 @@ To roll the live site back: reset `main` to that branch and push (ask Claude, or
 | Date | Milestone | Live build | Restore point before it |
 | --- | --- | --- | --- |
 | 2026-12-20 | iPhone Create game fix (invisible switch covered the world-card buttons) | 2026-12-20d | (earlier builds) |
+| 2026-12-20 | Milestone 3: Boss Creator, Hero Creator, Blender round trip checks, game releases screen (view / compare / restore), releases through the Worker | 2026-12-20g | `rollback/2026-12-20-milestone2` |
 | 2026-12-20 | Milestone 2: VolcanoForge welcome, Parent Controls (device check + PIN), profiles, permissions, time limits, Story Studio + companion, blueprint, Adventure Map + building jobs, kids' version history, Worker publishing | 2026-12-20f | `rollback/2026-12-20-milestone1` |
 | 2026-12-20 | Milestone 1: level editor, Lava parts library, Remix through Volcano sculpt, jump check, backups, owner publishing | 2026-12-20e | `rollback/2026-12-20-before-forge` |
 
@@ -73,3 +74,19 @@ Done and tested (`forge2-e2e.mjs` 15/15, `worker-publish.mjs` 9/9, plus mileston
 
 Needs a real device: Face ID / Touch ID registration and unlock on the iPad, speech-to-text, the layout of the story
 cards and map on iPhone and iPad.
+
+## Milestone 3 (2026-12-20g)
+
+- Boss Creator (✨ Create → 👹): guided 7 steps over what the engine's bosses really support: look (robot, slime,
+  drone, monster, ghost) and colour, size, shoots or charges, guards or paces, hits to beat, speed, name (checked by the
+  permanent rules). The buddy teaches fair fights (warnings, checkpoints, room to dodge). Saved for later: original boss
+  geometry from VolcanoSculpt, attack sequences, phases, weak points (the level format keeps room for them).
+- Hero Creator (✨ Create → 🦸): colour, run speed, jump power, hearts. The jump check uses the same numbers.
+- Blender round trip, tested end to end (`blender-e2e.mjs` 9/9): export → outside change → reimport with preview and
+  phone budget → placed copies keep spot and behaviour and use the new model → previous version restored → a bad file
+  never replaces the part.
+- Grown-up tools → 🕘 Game releases: lists the rollback/ restore points and what's live, shows the changes since each,
+  and restores one as a new commit (so a restore can itself be undone). Works through the Worker or a GitHub token.
+  Worker routes tested (`worker-publish.mjs` 13/13).
+Tests this round: forge-e2e 17/17, forge2-e2e 15/15, publish-e2e 10/10, boss-e2e 6/6, blender-e2e 9/9; t_tabs, t_link,
+t_adv, t_diff, t_break, t_bonus pass.

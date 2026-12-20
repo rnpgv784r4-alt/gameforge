@@ -45,7 +45,7 @@
     for (const c of s.coins || []) objs.push({ id: nid(), t: 'coin', x: c[0], y: c[1], z: c[2], ry: 0 });
     for (const c of s.checkpoints || []) objs.push({ id: nid(), t: 'cp', x: c[0], y: c[1], z: c[2], ry: 0 });
     for (const e of s.enemies || []) objs.push({ id: nid(), t: 'enemy', x: e.x, y: e.y, z: e.z, ry: 0, type: e.type, color: e.color, size: e.size || 1, hp: e.hp || 1, speed: e.speed || 3, shoots: !!e.shoots });
-    if (s.boss) objs.push({ id: nid(), t: 'enemy', boss: true, x: s.boss.x, y: s.boss.y, z: s.boss.z, ry: 0, type: s.boss.type, color: s.boss.color, size: s.boss.size || 2, hp: s.boss.hp || 10, speed: s.boss.speed || 3, shoots: !!s.boss.shoots, name: s.boss.name });
+    if (s.boss) objs.push({ id: nid(), t: 'enemy', boss: true, x: s.boss.x, y: s.boss.y, z: s.boss.z, ry: 0, type: s.boss.type, color: s.boss.color, size: s.boss.size || 2, hp: s.boss.hp || 10, speed: s.boss.speed || 3, shoots: !!s.boss.shoots, name: s.boss.name, patrol: s.boss.patrol || null });
     for (const h of s.hazards || []) if (h.type !== 'lava') objs.push({ id: nid(), t: 'hazard', type: h.type, x: h.x, y: h.y, z: h.z, ry: 0, w: h.w, d: h.d, speed: h.speed || 1 });
     if (s.goal && (s.win === 'goal' || !s.win)) objs.push({ id: nid(), t: 'goal', x: s.goal.x, y: s.goal.y, z: s.goal.z, ry: 0 });
     return { v: 1, id: null, title: s.title || 'My Game', picks: picks || null, base, objs, updated: Date.now(), playOk: null };
@@ -77,7 +77,7 @@
       else if (o.t === 'prop') s.props.push({ a: o.a, u: o.u, name: o.name, x: r2(o.x), y: r2(o.y), z: r2(o.z), ry: r2(o.ry || 0), sx: r2(o.sx), sy: r2(o.sy), sz: r2(o.sz), beh: o.beh, move: o.beh === 'move' ? (o.move || { axis: 'x', dist: 3, speed: 1 }) : null, tint: o.tint || null, b: aabb(o), lb: o.lb });
       else if (o.t === 'coin') s.coins.push([r2(o.x), r2(o.y), r2(o.z)]);
       else if (o.t === 'cp') s.checkpoints.push([r2(o.x), r2(o.y), r2(o.z)]);
-      else if (o.t === 'enemy') { const e = { type: o.type, x: r2(o.x), y: r2(o.y), z: r2(o.z), color: o.color, size: o.size, hp: o.hp, speed: o.speed, shoots: !!o.shoots }; if (o.boss) s.boss = Object.assign(e, { name: o.name || 'Big Boss' }); else s.enemies.push(e); }
+      else if (o.t === 'enemy') { const e = { type: o.type, x: r2(o.x), y: r2(o.y), z: r2(o.z), color: o.color, size: o.size, hp: o.hp, speed: o.speed, shoots: !!o.shoots, patrol: o.patrol || null }; if (o.boss) s.boss = Object.assign(e, { name: o.name || 'Big Boss' }); else s.enemies.push(e); }
       else if (o.t === 'hazard') s.hazards.push({ type: o.type, x: r2(o.x), y: r2(o.y), z: r2(o.z), w: r2(o.w), d: r2(o.d), speed: o.speed || 1 });
       else if (o.t === 'goal') goal = { x: r2(o.x), y: r2(o.y), z: r2(o.z) };
       else if (o.t === 'spawn') s.start = [r2(o.x), r2(o.y), r2(o.z), 0];
@@ -1077,9 +1077,11 @@ ${!a.engine && a.creator ? `<p class="elbl">By ${esc(a.creator)} · ${esc(String
       sheet(`<h3 class="disp">✨ Create</h3><p>Make your own parts in Volcano sculpt. They're saved in My Creations and work in all your games.</p>
 <div class="eopts"><button class="eopt" data-k="new"><b>✨</b><span>Create New Element<small>Start from a shape and sculpt it</small></span></button>
 ${s && s.t === 'prop' ? `<button class="eopt" data-k="remix"><b>🎨</b><span>Remix "${esc(s.name || 'this')}"<small>Make your own copy and change it</small></span></button>` : ''}
-<button class="eopt" data-k="mine"><b>📦</b><span>My Creations<small>Place the things you made</small></span></button></div><button class="eghost" data-x>Close</button>`, (b, close) => {
+<button class="eopt" data-k="mine"><b>📦</b><span>My Creations<small>Place the things you made</small></span></button>
+<button class="eopt" data-k="boss"><b>👹</b><span>Boss Creator<small>Design the big bad guy, step by step</small></span></button>
+<button class="eopt" data-k="hero"><b>🦸</b><span>Hero Creator<small>Colour, speed and jump power</small></span></button></div><button class="eghost" data-x>Close</button>`, (b, close) => {
         $('[data-x]', b).addEventListener('click', close);
-        b.querySelectorAll('.eopt').forEach(o => o.addEventListener('click', () => { close(); const k = o.dataset.k; if (k === 'new') createNew(); else if (k === 'remix') remix(s); else { select([]); lib.tab = 'mine'; renderPanel(); } }));
+        b.querySelectorAll('.eopt').forEach(o => o.addEventListener('click', () => { close(); const k = o.dataset.k; if (k === 'new') createNew(); else if (k === 'remix') remix(s); else if (k === 'boss') bossCreator(); else if (k === 'hero') heroCreator(); else { select([]); lib.tab = 'mine'; renderPanel(); } }));
       });
     }
     // the building buddy (VolcanoForge companion) talks through the note; quiet mode keeps it silent
@@ -1096,6 +1098,59 @@ ${s && s.t === 'prop' ? `<button class="eopt" data-k="remix"><b>🎨</b><span>Re
         $('[data-x]', b).addEventListener('click', close);
       });
     }
+    // ---- Boss Creator: a guided sheet over the engine's boss (look, size, toughness, attack, movement, name)
+    // Teaches fair fights: a warning before attacks (bosses glow before they shoot), rest time, and a weakness.
+    function bossCreator() {
+      let b = P.objs.find(o => o.t === 'enemy' && o.boss);
+      const draft = b ? Object.assign({}, b, { g: null }) : { t: 'enemy', boss: true, type: 'robot', color: '#7a4dff', size: 3, hp: 15, speed: 3, shoots: true, name: 'Magma Mech', ry: 0 };
+      const steps = [
+        ['What does your boss look like?', () => cards([['robot', '🤖 Robot'], ['slime', '🟢 Slime'], ['drone', '🛸 Drone'], ['monster', '👾 Monster'], ['ghost', '👻 Ghost']], 'type').concat([swatches()])],
+        ['How big is it?', () => cards([[2, '🐣 Big'], [3, '🦍 Huge'], [4, '🦖 Giant'], [5, '🏔️ Enormous']], 'size')],
+        ['What makes it dangerous?', () => cards([[true, '🔫 It shoots at PIP (it glows first, so PIP can dodge)'], [false, '💨 It charges at PIP']], 'shoots')],
+        ['How does it move?', () => cards([[null, '🛡️ Guards its spot'], ['x', '↔️ Paces side to side'], ['z', '↕️ Paces forward and back']], 'patrolAxis')],
+        ['How tough is it?', () => cards([[8, '💥 8 hits: a quick fight'], [15, '⚔️ 15 hits: a real battle'], [25, '🔥 25 hits: epic!'], [40, '🌋 40 hits: legendary']], 'hp')],
+        ['How fast is it?', () => cards([[2, '🐢 Slow and strong'], [3, '🚶 Steady'], [5, '🏃 Quick'], [7, '⚡ Lightning fast']], 'speed')],
+        ['What\'s its name?', () => { const w = el('div', 'erow'); const i = el('input'); i.type = 'text'; i.maxLength = 30; i.value = draft.name || ''; i.addEventListener('input', () => { draft.name = i.value; }); w.appendChild(i); return [w]; }],
+      ];
+      if (draft.patrol) draft.patrolAxis = draft.patrol.axis; else if (!('patrolAxis' in draft)) draft.patrolAxis = null;
+      let i = 0;
+      function cards(list, key) { const box = el('div', 'eopts'); list.forEach(([v, n]) => { const bt = el('button', 'eopt' + (draft[key] === v ? ' on' : ''), `<span>${esc(n)}</span>`); bt.addEventListener('click', () => { draft[key] = v; box.querySelectorAll('.eopt').forEach(x => x.classList.toggle('on', x === bt)); }); box.appendChild(bt); }); return [box]; }
+      function swatches() { const r = el('div', 'erow'); ['#7a4dff', '#ff4d4d', '#ff9f1c', '#47d16a', '#29d8ff', '#ff6fae', '#222233'].forEach(c => { const sw = el('button', 'swatch' + (draft.color === c ? ' on' : '')); sw.style.background = c; sw.addEventListener('click', () => { draft.color = c; r.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', x === sw)); }); r.appendChild(sw); }); return r; }
+      const tipFor = () => draft.hp >= 25 && draft.speed >= 5 ? 'That\'s a tough one! Add a checkpoint before the fight so players can try again quickly.' : draft.shoots ? 'Good boss design: it glows before it shoots, so players know when to dodge. Give PIP somewhere to hide!' : 'A charging boss is easy to see coming. Make the arena big enough to dodge.';
+      function show() {
+        sheet(`<h3 class="disp">👹 Boss Creator · ${i + 1}/${steps.length}</h3><p>${esc(steps[i][0])}</p><div class="body"></div><div class="erow"><button class="eghost" data-back>${i ? '← Back' : 'Cancel'}</button><button class="ebig" data-next>${i === steps.length - 1 ? 'Make my boss!' : 'Next →'}</button></div>`, (bx, close) => {
+          steps[i][1]().forEach(n => $('.body', bx).appendChild(n));
+          $('[data-back]', bx).addEventListener('click', () => { close(); if (i) { i--; show(); } });
+          $('[data-next]', bx).addEventListener('click', () => {
+            if (i < steps.length - 1) { close(); i++; show(); return; }
+            const nm = String(draft.name || '').trim() || 'Big Boss', c = window.GFForge ? GFForge.check(nm) : { ok: true };
+            if (!c.ok) { note(c.say, 5000); return; }
+            draft.name = nm.slice(0, 30); draft.patrol = draft.patrolAxis ? { axis: draft.patrolAxis, dist: 3, speed: 1 } : null; delete draft.patrolAxis;
+            const before = snapState();
+            if (b) { Object.assign(b, draft, { id: b.id, g: b.g }); vis(b); select([b.id]); }
+            else { const at = dropPoint(); b = addObj(Object.assign({}, draft), at); }
+            if (P.base.win !== 'boss') P.base.win = 'boss';
+            commit(before); close(); buddyNote(draft.name + ' is ready! ' + tipFor(), 7000);
+          });
+        });
+      }
+      show();
+    }
+    // ---- Hero Creator: PIP's colour and how he moves (the jump check uses the same numbers as the game)
+    function heroCreator() {
+      const pl = P.base.player = Object.assign({ speed: 6, jump: 6, gravity: 5, hp: 5, color: '#ff5a36' }, P.base.player || {});
+      sheet(`<h3 class="disp">🦸 Hero Creator</h3><p>Change how your hero looks and moves. The jump colours update to match.</p><div class="erow sw"></div><div class="emore"></div><button class="ebig" data-x>Done</button>`, (bx, close) => {
+        ['#ff5a36', '#2f6bff', '#47d16a', '#ffd23f', '#c58cff', '#ff6fae', '#29d8ff', '#f4f1e8'].forEach(c => { const sw = el('button', 'swatch' + (pl.color === c ? ' on' : '')); sw.style.background = c; sw.addEventListener('click', () => { const before = snapState(); pl.color = c; commit(before); bx.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', x === sw)); }); $('.sw', bx).appendChild(sw); });
+        const m = $('.emore', bx);
+        m.appendChild(slider('Run speed', pl.speed, 1, 10, 1, v => { pl.speed = v; }));
+        m.appendChild(slider('Jump power', pl.jump, 1, 10, 1, v => { pl.jump = v; }));
+        m.appendChild(slider('Hearts', pl.hp, 3, 10, 1, v => { pl.hp = v; }));
+        const ph = el('p', 'elbl'); const paint = () => { const k = window.Engine && Engine.physics ? Engine.physics({ player: pl }) : null; ph.textContent = k ? `Jumps ${k.jumpH.toFixed(1)} m high, runs ${k.run.toFixed(1)} m/s.` : ''; };
+        paint(); m.addEventListener('input', paint); m.appendChild(ph);
+        $('[data-x]', bx).addEventListener('click', () => { close(); runCheck(); });
+      });
+    }
+    ed.bossCreator = bossCreator; ed.heroCreator = heroCreator;
     // ---- play: save, then run the real game
     async function play() {
       const ok = await save(); if (!ok) return;
