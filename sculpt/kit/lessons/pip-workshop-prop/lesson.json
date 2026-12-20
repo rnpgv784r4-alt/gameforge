@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "id": "pip-workshop-prop",
+  "title": "Build Spaceman PIP",
+  "world": "Outer Space",
+  "model": "models/pip-workshop-prop.glb",
+  "preview": "previews/pip-workshop-prop.png",
+  "coordinateSystem": {
+    "up": "+Y",
+    "front": "+Z",
+    "unit": "meter",
+    "origin": "ground center"
+  },
+  "parts": {
+    "Antenna": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "SuitBody": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "Pelvis": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "Helmet": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "VisorTrim": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "Visor": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "LEye": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "LBrow": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "REye": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "RBrow": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "LSole": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "LBoot": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "LToeStripe": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "LKnee": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "RSole": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "RBoot": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "RToeStripe": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "RKnee": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "LShoulder": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "LArm": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "LGlove": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "LEar": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "LEarCenter": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "RShoulder": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "RArm": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "RGlove": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "REar": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "REarCenter": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "Backpack": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "ChestPanel": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "ChestLight1": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "ChestLight2": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "ChestLight3": {
+      "introducedStep": 4,
+      "role": "geometry"
+    },
+    "AntennaTip": {
+      "introducedStep": 4,
+      "role": "geometry"
+    }
+  },
+  "steps": [
+    {
+      "id": "pip-workshop-prop-01",
+      "action": "stack",
+      "instruction": "Stack a round helmet on the suit.",
+      "hint": "Make the helmet wider than the body for a toy-like silhouette.",
+      "partNames": [
+        "Helmet",
+        "Pelvis",
+        "SuitBody"
+      ],
+      "targetNames": [
+        "SuitBody",
+        "Helmet"
+      ],
+      "partsAsset": "lessons/pip-workshop-prop/01-parts.glb"
+    },
+    {
+      "id": "pip-workshop-prop-02",
+      "action": "place",
+      "instruction": "Add the dark visor and two mint eyes.",
+      "hint": "Look from the front so the visor faces you.",
+      "partNames": [
+        "LBrow",
+        "LEye",
+        "RBrow",
+        "REye",
+        "Visor",
+        "VisorTrim"
+      ],
+      "targetNames": [
+        "Visor",
+        "LEye",
+        "REye"
+      ],
+      "partsAsset": "lessons/pip-workshop-prop/02-parts.glb"
+    },
+    {
+      "id": "pip-workshop-prop-03",
+      "action": "mirror",
+      "instruction": "Make one boot, then mirror it across the middle.",
+      "hint": "Both soles should touch the floor.",
+      "partNames": [
+        "LBoot",
+        "LKnee",
+        "LSole",
+        "LToeStripe",
+        "RBoot",
+        "RKnee",
+        "RSole",
+        "RToeStripe"
+      ],
+      "targetNames": [
+        "LBoot",
+        "RBoot"
+      ],
+      "partsAsset": "lessons/pip-workshop-prop/03-parts.glb"
+    },
+    {
+      "id": "pip-workshop-prop-04",
+      "action": "detail",
+      "instruction": "Add the backpack, gloves, and antenna. Pick your suit colors.",
+      "hint": "Try a different backpack color to make it your own.",
+      "partNames": [
+        "Antenna",
+        "AntennaTip",
+        "Backpack",
+        "ChestLight1",
+        "ChestLight2",
+        "ChestLight3",
+        "ChestPanel",
+        "LArm",
+        "LEar",
+        "LEarCenter",
+        "LGlove",
+        "LShoulder",
+        "RArm",
+        "REar",
+        "REarCenter",
+        "RGlove",
+        "RShoulder"
+      ],
+      "targetNames": [
+        "Backpack",
+        "AntennaTip"
+      ],
+      "partsAsset": "lessons/pip-workshop-prop/04-parts.glb"
+    }
+  ],
+  "collisionHints": [],
+  "originalReference": "models/Pip-Comet-Original-Rigged.glb",
+  "usage": "Static workshop prop. Use the separate original asset if selecting an animated playable PIP; no skin retarget promised."
+}

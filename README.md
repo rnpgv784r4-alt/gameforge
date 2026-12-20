@@ -12,3 +12,10 @@
 - `src/test/t_deps.py` — the out-of-date check with the internet faked: all current, things stale (upload = warning, Monday = fail), end-of-life soon, offline, one lookup not answering.
 - `node src/volcano/test/run.mjs models/volcano-v2.glb` — Volcano V2 adapter on the real asset: plates never overlap, draw calls 325 → 19, attach/dispose restores the model exactly, game-owned fog, collider normals (see `src/volcano/INTEGRATION.md`).
 - `src/volcano/lavaleap/` — Lava Leap through the volcano: course generator and jump-margin table, a scripted bot that plays every jump at early/nominal/late take-off and runs the whole course spawn → Captain Clank in the real engine (three r128), rock-bypass check (see `src/volcano/LAVA-LEAP.md`).
+
+## Volcano sculpt (editor)
+
+`sculpt/` is the Volcano sculpt editor (three.js r160, separate from the game's r128), served at
+https://rnpgv784r4-alt.github.io/gameforge/sculpt/ — Starter Studio for kids and the Full Editor. It shares the
+game's site, so designs saved on a device can be placed in that device's GameForge builder worlds. The source of truth
+is the editor's own page; copy `index.html`, `kit/` and `volcano-v2.glb.b64.txt` here when it changes.

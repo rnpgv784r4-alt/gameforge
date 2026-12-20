@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "id": "mini-volcano",
+  "title": "Mini Eruption",
+  "world": "Lava Volcano",
+  "model": "models/mini-volcano.glb",
+  "preview": "previews/mini-volcano.png",
+  "coordinateSystem": {
+    "up": "+Y",
+    "front": "+Z",
+    "unit": "meter",
+    "origin": "ground center"
+  },
+  "parts": {
+    "CraterMountain": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "LavaRibbon": {
+      "introducedStep": 2,
+      "role": "effect"
+    },
+    "LavaCore": {
+      "introducedStep": 2,
+      "role": "effect"
+    },
+    "Landing1": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "Landing2": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "Landing3": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "Landing4": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "LavaPool": {
+      "introducedStep": 2,
+      "role": "effect"
+    },
+    "FlowSpark1": {
+      "introducedStep": 2,
+      "role": "effect"
+    },
+    "FlowSpark2": {
+      "introducedStep": 2,
+      "role": "effect"
+    },
+    "FlowSpark3": {
+      "introducedStep": 2,
+      "role": "effect"
+    },
+    "SmokePuff1": {
+      "introducedStep": 3,
+      "role": "effect"
+    },
+    "SmokePuff2": {
+      "introducedStep": 3,
+      "role": "effect"
+    },
+    "SmokePuff3": {
+      "introducedStep": 3,
+      "role": "effect"
+    },
+    "SmokePuff4": {
+      "introducedStep": 3,
+      "role": "effect"
+    }
+  },
+  "steps": [
+    {
+      "id": "mini-volcano-01",
+      "action": "sculpt",
+      "instruction": "Shape a mountain, then press a crater into the top. Add ledges on one side.",
+      "hint": "Leave room to land on the side away from the lava.",
+      "partNames": [
+        "CraterMountain",
+        "Landing1",
+        "Landing2",
+        "Landing3",
+        "Landing4"
+      ],
+      "targetNames": [
+        "CraterMountain",
+        "Landing1"
+      ],
+      "partsAsset": "lessons/mini-volcano/01-parts.glb"
+    },
+    {
+      "id": "mini-volcano-02",
+      "action": "draw_path",
+      "instruction": "Draw a lava path from the crater down to the base.",
+      "hint": "Use the glowing path as a tracing guide, or make your own route.",
+      "partNames": [
+        "FlowSpark1",
+        "FlowSpark2",
+        "FlowSpark3",
+        "LavaCore",
+        "LavaPool",
+        "LavaRibbon"
+      ],
+      "targetNames": [
+        "LavaRibbon",
+        "LavaCore"
+      ],
+      "partsAsset": "lessons/mini-volcano/02-parts.glb"
+    },
+    {
+      "id": "mini-volcano-03",
+      "action": "place_effect",
+      "instruction": "Place a smoke vent at the crater.",
+      "hint": "Keep smoke above the jump route.",
+      "partNames": [
+        "SmokePuff1",
+        "SmokePuff2",
+        "SmokePuff3",
+        "SmokePuff4"
+      ],
+      "targetNames": [
+        "SmokePuff1"
+      ],
+      "partsAsset": "lessons/mini-volcano/03-parts.glb"
+    }
+  ],
+  "collisionHints": [
+    {
+      "type": "boxes",
+      "parts": [
+        "Landing1",
+        "Landing2",
+        "Landing3",
+        "Landing4"
+      ],
+      "purpose": "Optional jump platforms; check against actual player settings."
+    }
+  ],
+  "effects": {
+    "lavaPath": [
+      [
+        0.17,
+        1.22,
+        0.21
+      ],
+      [
+        0.27,
+        1.37,
+        0.39
+      ],
+      [
+        0.32,
+        1.26,
+        0.58
+      ],
+      [
+        0.41,
+        1.03,
+        0.73
+      ],
+      [
+        0.5,
+        0.77,
+        0.95
+      ],
+      [
+        0.66,
+        0.55,
+        1.13
+      ],
+      [
+        0.73,
+        0.31,
+        1.4
+      ],
+      [
+        0.88,
+        0.11,
+        1.65
+      ],
+      [
+        1.12,
+        0.065,
+        1.78
+      ]
+    ],
+    "lavaWidth": 0.216,
+    "lavaDefault": "visual-only",
+    "smokeOrigin": [
+      -0.08,
+      1.48,
+      -0.06
+    ],
+    "runtimeNote": "GLB includes visual lava pulse clips and static smoke markers. Implement editor/runtime flow and billowing smoke via the existing effects system; do not run both treatments by default."
+  }
+}

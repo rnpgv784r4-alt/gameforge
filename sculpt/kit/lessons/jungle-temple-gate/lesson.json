@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "id": "jungle-temple-gate",
+  "title": "Vine-Covered Gate",
+  "world": "Jungle Temple",
+  "model": "models/jungle-temple-gate.glb",
+  "preview": "previews/jungle-temple-gate.png",
+  "coordinateSystem": {
+    "up": "+Y",
+    "front": "+Z",
+    "unit": "meter",
+    "origin": "ground center"
+  },
+  "parts": {
+    "HangingVine": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "LeftStone1": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "LeftStone2": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "LeftStone3": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "LeftFoot": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "RightStone1": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "RightStone2": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "RightStone3": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "RightFoot": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "Lintel": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "RoofStep": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "Crown": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "Frieze01": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "Frieze02": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "Frieze03": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "Frieze04": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "Frieze05": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "Frieze06": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "Frieze07": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "RoofMoss1": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "RoofMoss2": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "RoofMoss3": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "RoofMoss4": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "VineLeaf0-1": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "VineLeaf0+1": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "VineLeaf1-1": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "VineLeaf1+1": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "VineLeaf2-1": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "VineLeaf2+1": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "VineLeaf3-1": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "VineLeaf3+1": {
+      "introducedStep": 3,
+      "role": "geometry"
+    }
+  },
+  "steps": [
+    {
+      "id": "jungle-temple-gate-01",
+      "action": "duplicate",
+      "instruction": "Stack three stones on one side. Copy the stack to make a second pillar.",
+      "hint": "Keep a gap wide enough for a player.",
+      "partNames": [
+        "LeftFoot",
+        "LeftStone1",
+        "LeftStone2",
+        "LeftStone3",
+        "RightFoot",
+        "RightStone1",
+        "RightStone2",
+        "RightStone3"
+      ],
+      "targetNames": [
+        "LeftStone1",
+        "RightStone1"
+      ],
+      "partsAsset": "lessons/jungle-temple-gate/01-parts.glb"
+    },
+    {
+      "id": "jungle-temple-gate-02",
+      "action": "place",
+      "instruction": "Bridge the pillars with a long stone. Stack two smaller capstones above it.",
+      "hint": "Turn on snap if the beam is hard to line up.",
+      "partNames": [
+        "Crown",
+        "Frieze01",
+        "Frieze02",
+        "Frieze03",
+        "Frieze04",
+        "Frieze05",
+        "Frieze06",
+        "Frieze07",
+        "Lintel",
+        "RoofStep"
+      ],
+      "targetNames": [
+        "Lintel",
+        "RoofStep",
+        "Crown"
+      ],
+      "partsAsset": "lessons/jungle-temple-gate/02-parts.glb"
+    },
+    {
+      "id": "jungle-temple-gate-03",
+      "action": "detail",
+      "instruction": "Add a vine and dab moss onto the roof.",
+      "hint": "Keep vines clear of the opening.",
+      "partNames": [
+        "HangingVine",
+        "RoofMoss1",
+        "RoofMoss2",
+        "RoofMoss3",
+        "RoofMoss4",
+        "VineLeaf0+1",
+        "VineLeaf0-1",
+        "VineLeaf1+1",
+        "VineLeaf1-1",
+        "VineLeaf2+1",
+        "VineLeaf2-1",
+        "VineLeaf3+1",
+        "VineLeaf3-1"
+      ],
+      "targetNames": [
+        "HangingVine",
+        "RoofMoss1"
+      ],
+      "partsAsset": "lessons/jungle-temple-gate/03-parts.glb"
+    }
+  ],
+  "collisionHints": [
+    {
+      "type": "boxes",
+      "parts": [
+        "LeftStone1",
+        "LeftStone2",
+        "LeftStone3",
+        "RightStone1",
+        "RightStone2",
+        "RightStone3",
+        "LeftFoot",
+        "RightFoot",
+        "Lintel"
+      ],
+      "purpose": "Do not put one box across the doorway."
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "id": "gumdrop-platform",
+  "title": "Gumdrop Platform",
+  "world": "Candy Land",
+  "model": "models/gumdrop-platform.glb",
+  "preview": "previews/gumdrop-platform.png",
+  "coordinateSystem": {
+    "up": "+Y",
+    "front": "+Z",
+    "unit": "meter",
+    "origin": "ground center"
+  },
+  "parts": {
+    "GumdropBody": {
+      "introducedStep": 1,
+      "role": "geometry"
+    },
+    "SyrupBand": {
+      "introducedStep": 2,
+      "role": "geometry"
+    },
+    "SugarDot01": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot02": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot03": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot04": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot05": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot06": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot07": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot08": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot09": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot10": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot11": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot12": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot13": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot14": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot15": {
+      "introducedStep": 3,
+      "role": "geometry"
+    },
+    "SugarDot16": {
+      "introducedStep": 3,
+      "role": "geometry"
+    }
+  },
+  "steps": [
+    {
+      "id": "gumdrop-platform-01",
+      "action": "shape",
+      "instruction": "Squash a round shape into a gumdrop. Flatten the top and bottom.",
+      "hint": "Try a wider shape before you flatten.",
+      "partNames": [
+        "GumdropBody"
+      ],
+      "targetNames": [
+        "GumdropBody"
+      ],
+      "partsAsset": "lessons/gumdrop-platform/01-parts.glb"
+    },
+    {
+      "id": "gumdrop-platform-02",
+      "action": "material",
+      "instruction": "Pick a candy color and add a syrup stripe.",
+      "hint": "Use a darker version of your main color.",
+      "partNames": [
+        "SyrupBand"
+      ],
+      "targetNames": [
+        "SyrupBand"
+      ],
+      "partsAsset": "lessons/gumdrop-platform/02-parts.glb"
+    },
+    {
+      "id": "gumdrop-platform-03",
+      "action": "duplicate",
+      "instruction": "Add a sugar dot. Duplicate it around the sides.",
+      "hint": "Three dots are enough to finish. Leave the landing clear.",
+      "partNames": [
+        "SugarDot01",
+        "SugarDot02",
+        "SugarDot03",
+        "SugarDot04",
+        "SugarDot05",
+        "SugarDot06",
+        "SugarDot07",
+        "SugarDot08",
+        "SugarDot09",
+        "SugarDot10",
+        "SugarDot11",
+        "SugarDot12",
+        "SugarDot13",
+        "SugarDot14",
+        "SugarDot15",
+        "SugarDot16"
+      ],
+      "targetNames": [
+        "SugarDot01",
+        "SugarDot02",
+        "SugarDot03"
+      ],
+      "partsAsset": "lessons/gumdrop-platform/03-parts.glb"
+    }
+  ],
+  "collisionHints": [
+    {
+      "type": "box",
+      "center": [
+        0,
+        0.345,
+        0
+      ],
+      "size": [
+        0.86,
+        0.69,
+        0.86
+      ],
+      "purpose": "optional conservative landing collider; confirm in game"
+    }
+  ]
+}
